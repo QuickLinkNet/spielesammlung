@@ -1,0 +1,32 @@
+import type { ComponentType, LazyExoticComponent } from 'react'
+import type { PlayerResult, User } from '../../core/types'
+
+export type GameCategory = 'gedaechtnis' | 'rechnen' | 'buchstaben' | 'logik'
+
+/** Was jedes Spiel von der Plattform bekommt. */
+export interface GameProps {
+  /** Angemeldetes Konto an diesem Gerät */
+  me: User
+  /** Alle Konten – für Mitspieler am selben Gerät oder online */
+  accounts: User[]
+  /** Ergebnis einer Runde am selben Gerät speichern (Online-Spiele speichert der Server selbst) */
+  onFinish: (results: PlayerResult[], effort?: number) => void
+  /** Zurück zur Spieleübersicht */
+  onExit: () => void
+}
+
+/** Eintrag in der Spiele-Liste (src/games/registry.ts). */
+export interface GameDefinition {
+  id: string
+  title: string
+  emoji: string
+  color: string
+  description: string
+  category: GameCategory
+  minAge: number
+  maxPlayers: number
+  /** Gibt es einen Online-Modus (Server-Engine in api/src/Games)? */
+  online: boolean
+  status: 'ready' | 'soon'
+  component?: LazyExoticComponent<ComponentType<GameProps>>
+}

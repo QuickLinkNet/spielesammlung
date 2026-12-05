@@ -1,0 +1,30 @@
+import { request } from './client'
+
+export type RoomStatus = 'waiting' | 'playing' | 'finished' | 'closed'
+
+/** Online-Raum; TGame ist die spielspezifische Sicht, die der Server liefert. */
+export interface Room<TGame = unknown> {
+  code: string
+  gameId: string
+  status: RoomStatus
+  hostId: number
+  version: number
+  deckLabel: string
+  pairs: number
+  playerIds: number[]
+  game: TGame | null
+}
+
+type One<T> = { room: Room<T> }
+
+export const roomsApi = {
+  list: <T>() => request<{ rooms: Room<T>[] }>('GET', 'rooms').then((r) => r.rooms),
+  create: <T>(gameId: string, options: Record<string, unknown>) =>
+    request<One<T>>('POST', 'rooms', { gameId, ...options }).then((r) => r.room),
+  get: <T>(code: string) => request<One<T>>('GET', `rooms/${code}`).then((r) => r.room),
+  join: <T>(code: string) => request<One<T>>('POST', `rooms/${code}/join`).then((r) => r.room),
+  start: <T>(code: string) => request<One<T>>('POST', `rooms/${code}/start`).then((r) => r.room),
+  act: <T>(code: string, action: Record<string, unknown>) =>
+    request<One<T>>('POST', `rooms/${code}/act`, action).then((r) => r.room),
+  leave: (code: string) => request('POST', `rooms/${code}/leave`),
+}

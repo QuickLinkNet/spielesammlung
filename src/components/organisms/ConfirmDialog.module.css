@@ -1,0 +1,2 @@
+.message { text-align: center; color: var(--color-ink-soft); font-size: 1.1rem; line-height: 1.45; }
+.actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }

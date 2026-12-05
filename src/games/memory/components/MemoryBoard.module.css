@@ -1,0 +1,12 @@
+.board {
+  --cols: var(--cols-p); --rows: var(--rows-p);
+  flex: 1; min-height: 0; width: 100%; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(6px, 1.4vmin, 14px); align-content: center;
+  /* Höhe begrenzt die Breite: Platz minus Kopfzeile, geteilt durch Zeilen. */
+  max-width: calc((100dvh - 170px) / var(--rows) * var(--cols));
+}
+@media (orientation: landscape) {
+  .board { --cols: var(--cols-l); --rows: var(--rows-l); }
+}
+.waiting { filter: saturate(0.85); }

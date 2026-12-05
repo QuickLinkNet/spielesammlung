@@ -1,0 +1,8 @@
+.dots { display: flex; gap: 18px; justify-content: center; }
+.shake { animation: shake 0.45s; }
+.dot {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 4px solid color-mix(in srgb, var(--accent, var(--color-primary)) 55%, #fff);
+  transition: transform 0.15s, background 0.15s;
+}
+.filled { background: var(--accent, var(--color-primary)); border-color: var(--accent, var(--color-primary)); transform: scale(1.15); }

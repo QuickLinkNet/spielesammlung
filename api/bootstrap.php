@@ -14,7 +14,12 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
-// Http.php bündelt Request/Json/Router/HttpError (kleine Klassen, eine Datei).
-require __DIR__ . '/src/Support/Http.php';
+if (PHP_VERSION_ID < 80100) {
+    http_response_code(500);
+    exit('Spielewelt braucht PHP 8.1 oder neuer.');
+}
 
-return Spiele\Support\Config::load(__DIR__);
+$config = Spiele\Core\Config::load(__DIR__);
+date_default_timezone_set($config->string('timezone'));
+
+return $config;

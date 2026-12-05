@@ -1,0 +1,4 @@
+.avatars { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.title { font-size: clamp(1.5rem, 5vw, 2.3rem); }
+.detail { color: var(--color-ink-soft); font-size: 1.1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }

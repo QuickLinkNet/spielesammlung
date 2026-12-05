@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { totalStars, useAuth } from '../core/AuthContext'
-import { ApiError } from '../core/api'
+import { totalStars, useAuth } from '../core/auth/context'
+import { errorMessage } from '../core/api/client'
 import type { User } from '../core/types'
 import { PlayerCard } from '../components/molecules/PlayerCard'
 import { PinPad } from '../components/organisms/PinPad'
-import './pages.css'
+import { PageLayout } from '../components/templates/PageLayout'
+import styles from './LoginPage.module.css'
 
 export function LoginPage() {
   const { accounts, stats, login } = useAuth()
@@ -16,41 +17,37 @@ export function LoginPage() {
     if (!selected) return null
     try {
       await login(selected.id, pin)
-      navigate('/spiele')
+      navigate('/spiele', { replace: true })
       return null
     } catch (e) {
-      return e instanceof ApiError ? e.message : 'Das hat nicht geklappt.'
+      return errorMessage(e)
     }
   }, [selected, login, navigate])
 
   if (selected) {
     return (
-      <main className="page home">
+      <PageLayout center>
         <PinPad user={selected} onSubmit={submit} onCancel={() => setSelected(null)} />
-      </main>
+      </PageLayout>
     )
   }
 
   const kids = accounts.filter((a) => a.role === 'kind')
   const adults = accounts.filter((a) => a.role === 'admin')
   return (
-    <main className="page home">
-      <div className="home__hero">
-        <span className="home__logo">🎲</span>
-        <h1 className="page-title">Wer spielt?</h1>
-      </div>
-      <div className="home__players">
+    <PageLayout center>
+      <span className={styles.logo} aria-hidden>🎲</span>
+      <h1 className={styles.title}>Wer spielt?</h1>
+      <div className={styles.kids}>
         {kids.map((p, i) => (
           <PlayerCard key={p.id} player={p} stars={totalStars(stats, p.id)} onClick={() => setSelected(p)} delay={i * 0.08} />
         ))}
       </div>
       {adults.length > 0 && (
-        <div className="home__adults">
-          {adults.map((p) => (
-            <PlayerCard key={p.id} player={p} small onClick={() => setSelected(p)} />
-          ))}
+        <div className={styles.adults}>
+          {adults.map((p) => <PlayerCard key={p.id} player={p} compact onClick={() => setSelected(p)} />)}
         </div>
       )}
-    </main>
+    </PageLayout>
   )
 }

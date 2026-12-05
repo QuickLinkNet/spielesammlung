@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { User } from '../../../core/types'
-import { ApiError } from '../../../core/api'
+import { errorMessage } from '../../../core/api/client'
+import { roomsApi } from '../../../core/api/rooms'
+import { usePolling } from '../../../core/hooks/usePolling'
+import { useFeedback } from '../../../core/feedback/context'
 import { Avatar } from '../../../components/atoms/Avatar'
-import { BigButton } from '../../../components/atoms/BigButton'
+import { Button } from '../../../components/atoms/Button'
+import { Spinner } from '../../../components/atoms/Spinner'
 import { TopBar } from '../../../components/organisms/TopBar'
-import type { MemoryConfig } from '../MemorySetup'
-import { roomApi } from './roomApi'
-import type { Room } from './roomApi'
+import { PageLayout } from '../../../components/templates/PageLayout'
+import type { MemoryConfig } from '../model/types'
+import type { MemoryRoom, MemoryServerView } from './useRoom'
+import styles from './Online.module.css'
 
 interface Props {
   me: User
@@ -16,73 +21,74 @@ interface Props {
   onBack: () => void
 }
 
+const MAX_SEATS = 4
+
 export function OnlineLobby({ me, accounts, config, onEnter, onBack }: Props) {
-  const [rooms, setRooms] = useState<Room[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { toast } = useFeedback()
+  const [rooms, setRooms] = useState<MemoryRoom[] | null>(null)
+  const [offline, setOffline] = useState(false)
+  const [busy, setBusy] = useState(false)
   const byId = (id: number) => accounts.find((a) => a.id === id)
 
-  useEffect(() => {
-    let alive = true
-    let timer: number
-    const tick = async () => {
-      try {
-        const list = await roomApi.list()
-        if (alive) setRooms(list)
-      } catch {
-        if (alive) setError('Keine Verbindung zum Server.')
-      }
-      if (alive) timer = window.setTimeout(tick, 2000)
+  const poll = useCallback(async () => {
+    try {
+      setRooms(await roomsApi.list<MemoryServerView>())
+      setOffline(false)
+    } catch {
+      setOffline(true)
     }
-    void tick()
-    return () => { alive = false; window.clearTimeout(timer) }
   }, [])
+  usePolling(poll, 2000)
 
-  const act = async (fn: () => Promise<Room>) => {
+  const enter = async (fn: () => Promise<MemoryRoom>) => {
+    if (busy) return
+    setBusy(true)
     try {
       onEnter((await fn()).code)
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Das hat nicht geklappt.')
+      toast(errorMessage(e), 'error')
+      setBusy(false)
     }
   }
 
-  return (
-    <main className="page memory">
-      <TopBar title="📱📱 Online-Memory" right={<button className="topbar__back" onClick={onBack} aria-label="Zurück">✕</button>} />
-      <div className="lobby pop-in">
-        <BigButton size="lg" color="#3bd6a6"
-          onClick={() => act(() => roomApi.create(config.deck.faces, config.level.pairs, config.deck.label))}>
-          ＋ Neues Spiel öffnen
-        </BigButton>
-        <p className="muted">{config.deck.icon} {config.deck.label} · {config.level.pairs * 2} Karten – die anderen tippen dann auf „Mitspielen“.</p>
-        {error && <p className="lobby__error">{error}</p>}
+  const create = () => enter(() => roomsApi.create<MemoryServerView>('memory', {
+    faces: config.deck.faces, pairs: config.level.pairs, deckLabel: config.deck.label,
+  }))
 
-        <h2>Offene Spiele</h2>
-        {rooms === null ? <p className="muted">Suche …</p> : rooms.length === 0 ? (
-          <p className="muted">Gerade wartet niemand. Öffne einfach ein neues Spiel!</p>
+  return (
+    <PageLayout width="narrow" header={<TopBar title="📱📱 Online-Memory" back={onBack} />}>
+      <div className={styles.lobby}>
+        <Button size="lg" color="var(--color-success)" onClick={() => void create()} disabled={busy}>＋ Neues Spiel öffnen</Button>
+        <p className={styles.hint}>{config.deck.icon} {config.deck.label} · {config.level.pairs * 2} Karten – die anderen tippen dann auf „Mitspielen“.</p>
+        {offline && <p className={styles.error} role="alert">Keine Verbindung zum Server.</p>}
+
+        <h2 className={styles.heading}>Offene Spiele</h2>
+        {rooms === null ? <Spinner /> : rooms.length === 0 ? (
+          <p className={styles.hint}>Gerade wartet niemand. Öffne einfach ein neues Spiel!</p>
         ) : (
-          <div className="lobby__rooms">
+          <ul className={styles.rooms}>
             {rooms.map((r) => {
-              const host = byId(r.hostId)
               const mine = r.playerIds.includes(me.id)
+              const full = r.playerIds.length >= MAX_SEATS
               return (
-                <div key={r.code} className="lobby__room pop-in">
-                  <div className="lobby__avatars">
-                    {r.playerIds.map((id) => { const u = byId(id); return u && <Avatar key={id} player={u} size={52} /> })}
+                <li key={r.code} className={styles.room}>
+                  <div className={styles.avatars}>
+                    {r.playerIds.map((id) => { const u = byId(id); return u && <Avatar key={id} user={u} size={48} /> })}
                   </div>
-                  <div className="lobby__info">
-                    <b>{host?.name ?? '?'}s Spiel</b>
-                    <span className="muted">{r.deckLabel} · {r.pairs * 2} Karten · {r.playerIds.length}/4</span>
+                  <div className={styles.info}>
+                    <b>{byId(r.hostId)?.name ?? '?'}s Spiel</b>
+                    <span className={styles.hint}>{r.deckLabel} · {r.pairs * 2} Karten · {r.playerIds.length}/{MAX_SEATS}</span>
                   </div>
-                  <BigButton color={mine ? '#5b3cc4' : '#ff7a45'} onClick={() => act(() => roomApi.join(r.code))}
-                    disabled={!mine && (r.status !== 'waiting' || r.playerIds.length >= 4)}>
-                    {mine ? 'Zurück ins Spiel' : 'Mitspielen'}
-                  </BigButton>
-                </div>
+                  <Button color={mine ? undefined : '#ff7a45'} disabled={busy || (!mine && (r.status !== 'waiting' || full))}
+                    onClick={() => void enter(() => roomsApi.join<MemoryServerView>(r.code))}>
+                    {mine ? 'Zurück ins Spiel' : full ? 'Voll' : 'Mitspielen'}
+                  </Button>
+                </li>
               )
             })}
-          </div>
+          </ul>
         )}
       </div>
-    </main>
+    </PageLayout>
   )
 }

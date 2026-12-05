@@ -1,0 +1,2 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: clamp(14px, 2.5vw, 22px); }
+.empty { text-align: center; font-size: 1.2rem; color: var(--color-ink-soft); margin-top: 40px; }

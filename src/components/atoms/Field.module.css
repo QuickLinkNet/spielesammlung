@@ -1,0 +1,11 @@
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.label { font-size: 0.85rem; font-weight: 800; color: var(--color-ink-soft); padding-left: 4px; }
+.input {
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--color-surface);
+  min-height: var(--tap-min);
+  width: 100%;
+}
+.input:focus { border-color: var(--color-primary); outline: none; }

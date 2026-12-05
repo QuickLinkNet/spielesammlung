@@ -1,23 +1,29 @@
-import { useRef, useState } from 'react'
-import type { GameProps } from '../../core/types'
+import { useState } from 'react'
+import type { GameProps } from '../sdk/types'
 import { TopBar } from '../../components/organisms/TopBar'
-import { MemorySetup } from './MemorySetup'
-import type { MemoryConfig } from './MemorySetup'
-import { MemoryPlay } from './MemoryPlay'
+import { PageLayout } from '../../components/templates/PageLayout'
+import { MemorySetup } from './components/MemorySetup'
+import type { MemoryConfig } from './model/types'
+import { LocalMemory } from './modes/LocalMemory'
 import { OnlineMemory } from './online/OnlineMemory'
-import './memory.css'
 
+/** Einstieg: Einstellungen → am selben Tablet oder online. */
 export default function MemoryGame({ me, accounts, onFinish, onExit }: GameProps) {
   const [config, setConfig] = useState<MemoryConfig | null>(null)
+  const [lastConfig, setLastConfig] = useState<MemoryConfig | null>(null)
   const [round, setRound] = useState(0)
-  const reported = useRef(-1)
+
+  const start = (c: MemoryConfig) => {
+    setLastConfig(c)
+    setConfig(c)
+    setRound((r) => r + 1)
+  }
 
   if (!config) {
     return (
-      <main className="page memory">
-        <TopBar title="🃏 Memory" backTo="/spiele" />
-        <MemorySetup me={me} accounts={accounts} onStart={(c) => { setConfig(c); setRound((r) => r + 1) }} />
-      </main>
+      <PageLayout header={<TopBar title="🃏 Memory" back={onExit} />}>
+        <MemorySetup me={me} accounts={accounts} initial={lastConfig} onStart={start} />
+      </PageLayout>
     )
   }
 
@@ -25,19 +31,9 @@ export default function MemoryGame({ me, accounts, onFinish, onExit }: GameProps
     return <OnlineMemory me={me} accounts={accounts} config={config} onBack={() => setConfig(null)} onExit={onExit} />
   }
 
-  // Jede Runde hat einen eigenen key (frisch gemischt) und wird genau einmal gespeichert.
+  // Neuer key = frisch gemischtes Brett.
   return (
-    <MemoryPlay
-      key={round}
-      config={config}
-      onFinish={(results, effort) => {
-        if (reported.current === round) return
-        reported.current = round
-        onFinish(results, effort)
-      }}
-      onAgain={() => setRound((r) => r + 1)}
-      onSetup={() => setConfig(null)}
-      onExit={onExit}
-    />
+    <LocalMemory key={round} config={config} onFinish={onFinish}
+      onAgain={() => setRound((r) => r + 1)} onSetup={() => setConfig(null)} onExit={onExit} />
   )
 }

@@ -81,19 +81,26 @@ Spielewelt wie eine App und bleibt angemeldet.
 ## Aufbau
 
 ```
-api/                      PHP-Backend (wird 1:1 deployt)
-  index.php               Front-Controller: Selbstinstallation + Routen
-  src/Controllers/        Accounts (Login, Verwaltung), Stats, Rooms (Online-Spiele)
-  src/Games/              Spielregeln, die der Server prüft (MemoryEngine)
+api/                      PHP-Backend, eigenes Mini-MVC ohne Composer (wird 1:1 deployt)
+  index.php               Front-Controller → Spiele\Core\App
+  config/routes.php       alle Routen an einer Stelle
+  src/Core/               App, Router, Request/Response, Container, Database (Migrationen), Validator
+  src/Controllers/        dünn: Eingaben prüfen → Service aufrufen
+  src/Services/           Regeln: AuthService (Sperren), AccountService, RoomService
+  src/Repositories/       nur SQL
+  src/Games/              serverseitige Spielregeln (GameEngine-Interface, MemoryEngine, GameRegistry)
   database/migrations/    *.sql, werden automatisch der Reihe nach eingespielt
+  tests/run.php           Rundum-Test ohne Webserver (php api/tests/run.php)
+  bin/set-pin.php         Notfall: PIN per Kommandozeile setzen
   config/                 accounts.example.json (+ privat: accounts.json)
   storage/                SQLite + Logs (nie im Repo, nie überschrieben)
 src/                      React-Frontend
-  core/                   API-Client, AuthContext, Typen
-  games/registry.ts       ← zentrale Spiele-Liste
-  games/memory/           Memory (lokal + online/)
-  components/             atoms / molecules / organisms (Atomic Design)
+  app/                    App, Routen, ErrorBoundary
+  core/                   API-Client, Auth, Feedback (Toasts/Dialoge), Hooks, Typen
+  components/             atoms / molecules / organisms / templates (Atomic Design)
   pages/                  Login (PIN), Spiele, Spiel, Verwaltung
+  games/registry.ts       ← zentrale Spiele-Liste
+  games/memory/           Memory: model/, components/, modes/ (lokal), online/
 scripts/                  build-deploy, deploy (FTP), qr
 ```
 
@@ -106,7 +113,7 @@ Schema auf UPSERT, `RETURNING`, JSON-Funktionen und Window-Functions – bitte b
    `me`, `accounts`, `onFinish(results, effort?)`, `onExit()`.
 2. In `src/games/registry.ts` eintragen (`status: 'ready'`, `component: lazy(() => import(...))`).
 3. Ergebnisse über `onFinish([{ userId, score, won }])` melden → Sterne und Statistik kommen automatisch.
-4. Für Online-Mehrspieler: Regeln serverseitig wie `api/src/Games/MemoryEngine.php` + Endpunkte in `RoomsController`.
+4. Für Online-Mehrspieler: Regeln serverseitig wie `api/src/Games/MemoryEngine.php` + `GameEngine` implementieren und in `GameRegistry::default()` eintragen – Räume, Züge (`act`) und Ergebnisse laufen dann automatisch.
 
 ## API (Kurzüberblick)
 
@@ -114,9 +121,11 @@ Alle Aufrufe unter `api/`, Anmeldung per Header `X-Auth-Token`.
 
 | Methode | Pfad | Wer |
 |---|---|---|
-| GET | `status`, `accounts` | öffentlich |
-| POST | `auth/login` `{userId, pin}` · `auth/logout` · GET `auth/me` | – |
-| POST/PUT/DELETE | `accounts[/{id}]` | Eltern |
-| GET `stats` · POST `results` · DELETE `stats` | Ergebnisse | angemeldet / Eltern |
-| GET/PUT | `settings` (ausgeblendete Spiele) | angemeldet / Eltern |
-| GET/POST | `rooms`, `rooms/{code}`, `…/join`, `…/start`, `…/flip`, `…/leave` | angemeldet |
+| GET | `status`, `accounts`, `stats` | öffentlich |
+| POST | `auth/login` `{userId, pin}` | öffentlich (Sperre nach 5 Fehlern, IP-Drossel) |
+| POST/GET | `auth/logout`, `auth/me` | angemeldet |
+| POST | `results` · GET `settings` | angemeldet |
+| GET/POST | `rooms`, `rooms/{code}`, `…/join`, `…/start`, `…/act`, `…/leave` | angemeldet |
+| GET/POST | `admin/accounts` | Eltern |
+| PUT/DELETE | `admin/accounts/{id}`, PUT `admin/accounts/{id}/pin`, PUT `admin/accounts/order` | Eltern |
+| PUT | `admin/settings` · DELETE `admin/stats[?userId=]` | Eltern |

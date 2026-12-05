@@ -11,7 +11,9 @@
     "build:deploy": "node scripts/build-deploy.mjs",
     "predeploy": "npm run build:deploy",
     "deploy": "node scripts/deploy.mjs",
-    "qr": "node scripts/qr.mjs"
+    "qr": "node scripts/qr.mjs",
+    "test:api": "php api/tests/run.php",
+    "test": "php api/tests/run.php && npm run lint && npm run build"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

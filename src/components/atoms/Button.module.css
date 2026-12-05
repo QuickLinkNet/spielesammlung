@@ -1,0 +1,22 @@
+.button {
+  --btn: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: var(--tap-min);
+  transition: transform 0.1s, box-shadow 0.1s, opacity 0.15s;
+  white-space: nowrap;
+}
+.solid { background: var(--btn); color: #fff; box-shadow: 0 5px 0 color-mix(in srgb, var(--btn) 60%, #000); }
+.soft { background: color-mix(in srgb, var(--btn) 14%, #fff); color: var(--btn); box-shadow: 0 4px 0 color-mix(in srgb, var(--btn) 28%, #fff); }
+.ghost { background: transparent; color: var(--btn); }
+.sm { font-size: 0.95rem; padding: 0.4em 1em; min-height: 40px; }
+.md { font-size: 1.1rem; padding: 0.55em 1.25em; }
+.lg { font-size: clamp(1.25rem, 3.5vw, 1.6rem); padding: 0.6em 1.6em; min-height: 68px; }
+.block { width: 100%; }
+.button:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.button:disabled { opacity: 0.45; }

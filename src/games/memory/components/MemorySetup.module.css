@@ -1,0 +1,1 @@
+.setup { display: flex; flex-direction: column; gap: clamp(16px, 3vh, 26px); align-items: center; max-width: 900px; width: 100%; margin: 0 auto; padding-bottom: 12px; }

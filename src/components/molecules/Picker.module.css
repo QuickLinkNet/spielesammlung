@@ -1,0 +1,8 @@
+.picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.item {
+  width: 46px; height: 46px; border-radius: var(--radius-sm);
+  border: 3px solid transparent; background: var(--color-surface-soft); font-size: 1.5rem;
+  display: grid; place-items: center;
+}
+.swatch { border-radius: 50%; }
+.active { border-color: var(--color-ink); transform: scale(1.08); }

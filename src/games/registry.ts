@@ -1,10 +1,11 @@
 import { lazy } from 'react'
-import type { GameCategory, GameDefinition } from '../core/types'
+import type { GameCategory, GameDefinition } from './sdk/types'
 
 /**
  * Zentrale Spiele-Liste. Neues Spiel:
- * 1. Ordner src/games/<id>/ mit einer Komponente, die GameProps annimmt (default export)
+ * 1. Ordner src/games/<id>/ mit einer Komponente (default export), die GameProps annimmt
  * 2. Eintrag hier mit status 'ready' und component: lazy(() => import('./<id>/...'))
+ * 3. Online-Modus optional: Engine in api/src/Games + GameRegistry::default()
  */
 export const GAMES: GameDefinition[] = [
   {
@@ -36,7 +37,7 @@ export const GAMES: GameDefinition[] = [
     id: 'buchstaben',
     title: 'Buchstaben-Zoo',
     emoji: '🔤',
-    color: '#3bd6a6',
+    color: '#2fbf8f',
     description: 'Welcher Buchstabe fehlt?',
     category: 'buchstaben',
     minAge: 5,

@@ -1,10 +1,20 @@
 import type { User } from '../../core/types'
-import './atoms.css'
+import styles from './Avatar.module.css'
 
-export function Avatar({ player, size = 64 }: { player: Pick<User, 'avatar' | 'color'>; size?: number }) {
+interface Props {
+  user: Pick<User, 'avatar' | 'color'> & { name?: string }
+  size?: number
+}
+
+export function Avatar({ user, size = 64 }: Props) {
   return (
-    <span className="avatar" style={{ background: player.color, width: size, height: size, fontSize: size * 0.58 }}>
-      {player.avatar}
+    <span
+      className={styles.avatar}
+      style={{ background: user.color, width: size, height: size, fontSize: size * 0.58 }}
+      role="img"
+      aria-label={user.name ?? ''}
+    >
+      {user.avatar}
     </span>
   )
 }

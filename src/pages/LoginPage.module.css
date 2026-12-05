@@ -1,0 +1,4 @@
+.logo { font-size: clamp(3.5rem, 10vw, 4.5rem); animation: wiggle 2.5s ease-in-out infinite; }
+.title { font-size: clamp(1.8rem, 6vw, 3rem); }
+.kids { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 4vw, 36px); margin: 8px 0; }
+.adults { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; opacity: 0.9; }

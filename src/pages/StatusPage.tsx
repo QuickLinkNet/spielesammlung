@@ -1,24 +1,28 @@
-import { useAuth } from '../core/AuthContext'
-import { BigButton } from '../components/atoms/BigButton'
-import './pages.css'
+import type { Phase } from '../core/auth/context'
+import { useAuth } from '../core/auth/context'
+import { Button } from '../components/atoms/Button'
+import { Spinner } from '../components/atoms/Spinner'
+import { PageLayout } from '../components/templates/PageLayout'
+import styles from './StatusPage.module.css'
 
-/** Laden, Server nicht erreichbar oder noch keine Konten angelegt. */
-export function StatusPage({ phase }: { phase: 'loading' | 'setup' | 'offline' }) {
+/** Laden · Server nicht erreichbar · noch keine Konten angelegt */
+export function StatusPage({ phase }: { phase: Exclude<Phase, 'ready'> }) {
   const { reload } = useAuth()
-  if (phase === 'loading') return <main className="page status"><span className="home__logo">🎲</span></main>
+  if (phase === 'loading') {
+    return <PageLayout center><Spinner /></PageLayout>
+  }
+  const setup = phase === 'setup'
   return (
-    <main className="page status">
-      <span className="home__logo">{phase === 'setup' ? '🛠️' : '📡'}</span>
-      <h1 className="page-title">{phase === 'setup' ? 'Fast fertig!' : 'Keine Verbindung'}</h1>
-      {phase === 'setup' ? (
-        <p className="status__text">
-          Es gibt noch keine Konten. Kopiere <code>api/config/accounts.example.json</code> nach{' '}
-          <code>api/config/accounts.json</code>, trage Namen und PINs ein und lade die Seite neu.
-        </p>
-      ) : (
-        <p className="status__text">Der Spiele-Server antwortet gerade nicht. Ist das WLAN an?</p>
-      )}
-      <BigButton onClick={() => void reload()}>Nochmal versuchen</BigButton>
-    </main>
+    <PageLayout center width="narrow">
+      <span className={styles.icon} aria-hidden>{setup ? '🛠️' : '📡'}</span>
+      <h1 className={styles.title}>{setup ? 'Fast fertig!' : 'Keine Verbindung'}</h1>
+      <p className={styles.text}>
+        {setup ? (
+          <>Es gibt noch keine Konten. Kopiere <code>api/config/accounts.example.json</code> nach{' '}
+            <code>api/config/accounts.json</code>, trage Namen und PINs ein und lade die Seite neu.</>
+        ) : 'Der Spiele-Server antwortet gerade nicht. Ist das WLAN an?'}
+      </p>
+      <Button onClick={() => void reload()}>Nochmal versuchen</Button>
+    </PageLayout>
   )
 }

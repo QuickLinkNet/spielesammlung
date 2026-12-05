@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+// Schneller Rundum-Test der API ohne Webserver und ohne PHPUnit:
+//   php api/tests/run.php
+// Nutzt eine frische Temp-Datenbank – echte Daten werden nie angefasst.
+
+use Spiele\Core\App;
+use Spiele\Core\Request;
+
+$config = require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/TestKit.php';
+
+$tmp = sys_get_temp_dir() . '/spiele-test-' . bin2hex(random_bytes(4));
+mkdir($tmp);
+file_put_contents($tmp . '/accounts.json', json_encode(['accounts' => [
+    ['name' => 'Mama', 'role' => 'admin', 'pin' => '1111', 'avatar' => '👩', 'color' => '#9b6bff'],
+    ['name' => 'Kind A', 'role' => 'kind', 'pin' => '2222', 'age' => 7],
+    ['name' => 'Kind B', 'role' => 'kind', 'pin' => '3333', 'age' => 5],
+]]));
+
+$app = new App($config->with([
+    'db_path' => $tmp . '/test.sqlite',
+    'log_dir' => $tmp . '/logs',
+    'accounts_file' => $tmp . '/accounts.json',
+]));
+$t = new TestKit($app);
+
+$t->section('SQLite-3.7-Kompatibilität');
+$t->sqlCompat([__DIR__ . '/../src', __DIR__ . '/../database/migrations']);
+
+$t->section('Installation + öffentliche Daten');
+$t->expect('status ready', $t->call('GET', 'status')['ready'] === true);
+$accounts = $t->call('GET', 'accounts')['accounts'];
+$t->expect('3 Konten angelegt', count($accounts) === 3);
+$t->expect('keine PIN-Daten öffentlich', !str_contains(json_encode($accounts), 'pin'));
+[$mama, $kidA, $kidB] = array_column($accounts, 'id');
+
+$t->section('Anmeldung + Sperren');
+$t->expectError('falsche PIN', 401, fn () => $t->call('POST', 'auth/login', ['userId' => $kidB, 'pin' => '0000']));
+$t->expectError('PIN-Format', 422, fn () => $t->call('POST', 'auth/login', ['userId' => $kidB, 'pin' => '12']));
+for ($i = 0; $i < 4; $i++) {
+    $t->raw('POST', 'auth/login', ['userId' => $kidB, 'pin' => '0000']);
+}
+$t->expectError('nach 5 Fehlern gesperrt', 429, fn () => $t->call('POST', 'auth/login', ['userId' => $kidB, 'pin' => '3333']));
+$mamaToken = $t->call('POST', 'auth/login', ['userId' => $mama, 'pin' => '1111'])['token'];
+$kidToken = $t->call('POST', 'auth/login', ['userId' => $kidA, 'pin' => '2222'])['token'];
+$t->expect('auth/me', $t->call('GET', 'auth/me', null, $kidToken)['user']['name'] === 'Kind A');
+$t->expectError('ohne Token', 401, fn () => $t->call('GET', 'auth/me'));
+$t->expectError('kaputtes Token', 401, fn () => $t->call('GET', 'auth/me', null, 'abc'));
+
+$t->section('Verwaltung: Rechte + Regeln');
+$t->expectError('Kind darf nicht verwalten', 403, fn () => $t->call('GET', 'admin/accounts', null, $kidToken));
+$list = $t->call('GET', 'admin/accounts', null, $mamaToken)['accounts'];
+$t->expect('Sperre sichtbar', $list[2]['locked'] === true);
+$t->call('PUT', "admin/accounts/{$kidB}/pin", ['pin' => '4444'], $mamaToken);
+$t->expect('neue PIN hebt Sperre auf', $t->call('POST', 'auth/login', ['userId' => $kidB, 'pin' => '4444'])['token'] !== '');
+$new = $t->call('POST', 'admin/accounts', ['name' => 'Oma', 'role' => 'kind', 'pin' => '5555', 'avatar' => '👵'], $mamaToken)['account'];
+$t->expect('Konto angelegt', $new['name'] === 'Oma');
+$t->expectError('Name doppelt', 422, fn () => $t->call('POST', 'admin/accounts', ['name' => 'oma', 'pin' => '5555'], $mamaToken));
+$t->expectError('PIN fehlt', 422, fn () => $t->call('POST', 'admin/accounts', ['name' => 'Opa'], $mamaToken));
+$t->expectError('Name leer', 422, fn () => $t->call('PUT', "admin/accounts/{$new['id']}", ['name' => ' '], $mamaToken));
+$t->expectError('sich selbst degradieren', 422, fn () => $t->call('PUT', "admin/accounts/{$mama}", ['name' => 'Mama', 'role' => 'kind'], $mamaToken));
+$t->expectError('sich selbst löschen', 422, fn () => $t->call('DELETE', "admin/accounts/{$mama}", null, $mamaToken));
+$t->call('PUT', "admin/accounts/{$new['id']}", ['name' => 'Oma', 'role' => 'admin'], $mamaToken);
+$omaToken = $t->call('POST', 'auth/login', ['userId' => $new['id'], 'pin' => '5555'])['token'];
+$t->call('PUT', "admin/accounts/{$new['id']}/pin", ['pin' => '6666'], $mamaToken);
+$t->expectError('neue PIN meldet andere Geräte ab', 401, fn () => $t->call('GET', 'auth/me', null, $omaToken));
+$omaToken = $t->call('POST', 'auth/login', ['userId' => $new['id'], 'pin' => '6666'])['token'];
+$t->call('DELETE', "admin/accounts/{$mama}", null, $omaToken);
+$t->expectError('gelöschtes Konto ist abgemeldet', 401, fn () => $t->call('GET', 'auth/me', null, $mamaToken));
+$t->expectError('letztes Eltern-Konto bleibt', 422, fn () => $t->call('PUT', "admin/accounts/{$new['id']}", ['name' => 'Oma', 'role' => 'kind'], $omaToken));
+$t->expectError('unbekanntes Konto', 404, fn () => $t->call('PUT', 'admin/accounts/999/pin', ['pin' => '1234'], $omaToken));
+
+$t->section('Ergebnisse + Einstellungen');
+$t->call('POST', 'results', ['gameId' => 'memory', 'results' => [['userId' => $kidA, 'score' => 6, 'won' => true]], 'effort' => 9], $kidToken);
+$stats = $t->call('GET', 'stats')['stats'];
+$t->expect('Rekord gespeichert', $stats[(string) $kidA]['memory']['bestEffort'] === 9);
+$t->expectError('doppelte Spieler', 422, fn () => $t->call('POST', 'results', ['gameId' => 'memory', 'results' => [['userId' => $kidA], ['userId' => $kidA]]], $kidToken));
+$t->expectError('kaputte gameId', 422, fn () => $t->call('POST', 'results', ['gameId' => '../x', 'results' => [['userId' => $kidA]]], $kidToken));
+$t->expectError('Kind darf Spiele nicht ausblenden', 403, fn () => $t->call('PUT', 'admin/settings', ['disabledGames' => ['memory']], $kidToken));
+$t->call('PUT', 'admin/settings', ['disabledGames' => ['rechnen', '<b>']], $omaToken);
+$t->expect('Einstellungen bereinigt', $t->call('GET', 'settings', null, $kidToken)['disabledGames'] === ['rechnen']);
+
+$t->section('Online-Memory');
+$kidBToken = $t->call('POST', 'auth/login', ['userId' => $kidB, 'pin' => '4444'])['token'];
+$t->expectError('ungültige Optionen', 422, fn () => $t->call('POST', 'rooms', ['faces' => ['a'], 'pairs' => 5], $kidToken));
+$room = $t->call('POST', 'rooms', ['faces' => ['🐶', '🐱', '🦁'], 'pairs' => 3, 'deckLabel' => 'Tiere'], $kidToken)['room'];
+$code = $room['code'];
+$t->expectError('allein starten geht nicht', 409, fn () => $t->call('POST', "rooms/{$code}/start", null, $kidToken));
+$t->call('POST', "rooms/{$code}/join", null, $kidBToken);
+$t->expectError('nur Gastgeber startet', 403, fn () => $t->call('POST', "rooms/{$code}/start", null, $kidBToken));
+$t->call('POST', "rooms/{$code}/start", null, $kidToken);
+$t->expectError('Fremde sehen laufendes Spiel nicht', 403, fn () => $t->call('GET', "rooms/{$code}", null, $omaToken));
+$t->expectError('nicht dran', 409, fn () => $t->call('POST', "rooms/{$code}/act", ['index' => 0], $kidBToken));
+$final = $t->playMemory($code, [$kidA => $kidToken, $kidB => $kidBToken], $tmp . '/test.sqlite');
+$t->expect('Spiel beendet', $final['status'] === 'finished');
+$t->expect('Kartenbilder erst nach Aufdecken sichtbar', $room['game'] === null);
+$stats = $t->call('GET', 'stats')['stats'];
+$t->expect('Online-Ergebnis für beide gespeichert', ($stats[(string) $kidB]['memory']['played'] ?? 0) === 1);
+$t->call('POST', "rooms/{$code}/leave", null, $kidBToken);
+$t->expect('Verlassen schließt Raum', $t->call('GET', "rooms/{$code}", null, $kidToken)['room']['status'] === 'finished'
+    || $t->call('GET', "rooms/{$code}", null, $kidToken)['room']['status'] === 'closed');
+
+$t->section('IP-Drossel');
+for ($i = 0; $i < 30; $i++) {
+    $t->raw('POST', 'auth/login', ['userId' => $kidA, 'pin' => '9999'], null, '10.0.0.9');
+}
+$t->expectError('zu viele Versuche je IP', 429, fn () => $t->call('POST', 'auth/login', ['userId' => $kidA, 'pin' => '2222'], null, '10.0.0.9'));
+
+$t->section('Router');
+$t->expectError('unbekannter Endpunkt', 404, fn () => $t->call('GET', 'gibtsnicht'));
+$t->expectError('falsche Methode', 405, fn () => $t->call('DELETE', 'status'));
+
+unset($app, $t);
+gc_collect_cycles();
+exit(TestKit::finish($tmp));

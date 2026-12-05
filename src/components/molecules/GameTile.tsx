@@ -1,5 +1,6 @@
-import type { GameDefinition } from '../../core/types'
-import './molecules.css'
+import type { CSSProperties } from 'react'
+import type { GameDefinition } from '../../games/sdk/types'
+import styles from './GameTile.module.css'
 
 interface Props {
   game: GameDefinition
@@ -8,20 +9,20 @@ interface Props {
 }
 
 export function GameTile({ game, onClick, delay = 0 }: Props) {
-  const soon = game.status !== 'ready'
+  const ready = game.status === 'ready'
+  const players = game.maxPlayers > 1 ? `👫 1–${game.maxPlayers}` : '🙂 1'
   return (
     <button
-      className={`game-tile pop-in ${soon ? 'game-tile--soon' : ''}`}
-      style={{ ['--gt' as string]: game.color, animationDelay: `${delay}s` }}
+      type="button"
+      className={`${styles.tile} ${ready ? '' : styles.soon}`}
+      style={{ '--gt': game.color, animationDelay: `${delay}s` } as CSSProperties}
       onClick={onClick}
-      disabled={soon}
+      disabled={!ready}
     >
-      <span className="game-tile__emoji">{game.emoji}</span>
-      <span className="game-tile__title">{game.title}</span>
-      <span className="game-tile__desc">{soon ? 'Kommt bald!' : game.description}</span>
-      <span className="game-tile__meta">
-        {game.maxPlayers > 1 ? `👫 1–${game.maxPlayers} Spieler` : '🙂 1 Spieler'}{game.online ? ' · 📱📱' : ''} · ab {game.minAge}
-      </span>
+      <span className={styles.emoji} aria-hidden>{game.emoji}</span>
+      <span className={styles.title}>{game.title}</span>
+      <span className={styles.desc}>{ready ? game.description : 'Kommt bald!'}</span>
+      <span className={styles.meta}>{players}{game.online ? ' · 📱📱' : ''} · ab {game.minAge}</span>
     </button>
   )
 }

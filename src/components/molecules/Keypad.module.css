@@ -1,0 +1,10 @@
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 2vh, 14px); width: 100%; }
+.key {
+  aspect-ratio: 1.3; border: none; border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent, var(--color-primary)) 12%, #fff);
+  font-size: clamp(1.6rem, 5vh, 2.2rem); font-weight: 800;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--accent, var(--color-primary)) 30%, #fff);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.key:not(:disabled):active { transform: translateY(5px); box-shadow: none; }
+.back { color: var(--color-ink-soft); }

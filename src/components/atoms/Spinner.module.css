@@ -1,0 +1,2 @@
+.spinner { display: inline-block; font-size: 4rem; animation: spin 1.2s ease-in-out infinite; }
+@keyframes spin { 50% { transform: rotate(180deg) scale(1.15); } 100% { transform: rotate(360deg); } }

@@ -1,26 +1,52 @@
+/* Design-Tokens + Grundstil. Komponenten nutzen nur diese Variablen (CSS Modules daneben). */
 :root {
-  --bg: #f4efff;
-  --bg-2: #e9f6ff;
-  --ink: #2b2250;
-  --ink-soft: #6b6390;
-  --primary: #5b3cc4;
-  --card: #ffffff;
-  --radius: 22px;
-  --shadow: 0 6px 0 rgba(43, 34, 80, 0.12), 0 12px 24px rgba(43, 34, 80, 0.1);
-  --font: 'Baloo 2', 'Nunito', ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif;
-  color: var(--ink);
+  --color-bg: #f4efff;
+  --color-bg-2: #e9f6ff;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f7f4ff;
+  --color-ink: #2b2250;
+  --color-ink-soft: #6b6390;
+  --color-primary: #5b3cc4;
+  --color-success: #2fbf8f;
+  --color-danger: #e5484d;
+  --color-warning: #ffb020;
+  --color-border: #e1d9fa;
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-xl: 34px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --shadow-card: 0 6px 0 rgba(43, 34, 80, 0.1), 0 12px 24px rgba(43, 34, 80, 0.1);
+  --shadow-pop: 0 18px 50px rgba(43, 34, 80, 0.25);
+  --font: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --tap-min: 48px;
+  --page-max: 1100px;
+
+  color: var(--color-ink);
   font-family: var(--font);
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 * { box-sizing: border-box; }
 
-html, body, #root { height: 100%; margin: 0; }
+html, body, #root { min-height: 100%; height: 100%; margin: 0; }
 
 body {
-  background: radial-gradient(circle at 15% 10%, #fff5c9 0, transparent 35%),
+  background:
+    radial-gradient(circle at 15% 10%, #fff5c9 0, transparent 35%),
     radial-gradient(circle at 90% 85%, #d6f5ea 0, transparent 40%),
-    linear-gradient(160deg, var(--bg), var(--bg-2));
+    linear-gradient(160deg, var(--color-bg), var(--color-bg-2));
+  background-attachment: fixed;
   overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
@@ -28,35 +54,27 @@ body {
 }
 
 button { font-family: inherit; color: inherit; cursor: pointer; }
-input, select { font-family: inherit; font-size: 1.1rem; }
+button:disabled { cursor: default; }
+input, select, textarea { font-family: inherit; font-size: 1.05rem; color: inherit; user-select: text; -webkit-user-select: text; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.15; }
 
-h1, h2, h3 { margin: 0; line-height: 1.15; }
-
-.page {
-  min-height: 100%;
-  padding: max(16px, env(safe-area-inset-top)) clamp(14px, 3vw, 32px) 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.page-title {
-  font-size: clamp(1.8rem, 5vw, 3rem);
-  text-align: center;
-  font-weight: 800;
-}
-
-.muted { color: var(--ink-soft); }
-
-.pop-in { animation: pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+:focus-visible { outline: 4px solid color-mix(in srgb, var(--color-primary) 55%, transparent); outline-offset: 3px; }
 
 @keyframes pop-in {
   from { transform: scale(0.6); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
-
 @keyframes wiggle {
   0%, 100% { transform: rotate(0); }
   25% { transform: rotate(-6deg); }
   75% { transform: rotate(6deg); }
+}
+@keyframes shake {
+  20%, 60% { transform: translateX(-12px); }
+  40%, 80% { transform: translateX(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

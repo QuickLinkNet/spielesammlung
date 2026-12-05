@@ -1,5 +1,3 @@
-import type { ComponentType, LazyExoticComponent } from 'react'
-
 export type Role = 'admin' | 'kind'
 
 export interface User {
@@ -11,36 +9,17 @@ export interface User {
   age: number | null
 }
 
-export type GameCategory = 'gedaechtnis' | 'rechnen' | 'buchstaben' | 'logik'
-
-export interface PlayerResult {
-  userId: number
-  score: number
-  won: boolean
+/** Verwaltungs-Sicht eines Kontos */
+export interface AdminAccount extends User {
+  locked: boolean
 }
 
-export interface GameProps {
-  /** Angemeldetes Konto an diesem Gerät */
-  me: User
-  /** Alle Konten – für Mitspieler am selben Gerät oder online */
-  accounts: User[]
-  /** Ergebnis eines Spiels am selben Gerät speichern (Online-Spiele speichert der Server selbst) */
-  onFinish: (results: PlayerResult[], effort?: number) => void
-  onExit: () => void
-}
-
-export interface GameDefinition {
-  id: string
-  title: string
-  emoji: string
+export interface AccountInput {
+  name: string
+  role: Role
+  avatar: string
   color: string
-  description: string
-  category: GameCategory
-  minAge: number
-  maxPlayers: number
-  online: boolean
-  status: 'ready' | 'soon'
-  component?: LazyExoticComponent<ComponentType<GameProps>>
+  age: number | null
 }
 
 export interface PlayerStats {
@@ -51,3 +30,9 @@ export interface PlayerStats {
 
 /** stats[userId][gameId] */
 export type StatsMap = Record<string, Record<string, PlayerStats>>
+
+export interface PlayerResult {
+  userId: number
+  score: number
+  won: boolean
+}

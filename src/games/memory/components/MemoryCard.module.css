@@ -1,0 +1,20 @@
+.card { border: none; padding: 0; background: none; aspect-ratio: 1; perspective: 800px; min-width: 0; }
+.inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.4s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.up .inner { transform: rotateY(180deg); }
+.back, .front {
+  position: absolute; inset: 0; border-radius: clamp(10px, 2vw, 20px);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 5px 0 rgba(43, 34, 80, 0.18);
+}
+.back {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.35) 0 18%, transparent 19%),
+    repeating-linear-gradient(45deg, #7a5cf0 0 12px, #6a4be0 12px 24px);
+  border: 4px solid #fff;
+}
+.front {
+  background: #fff; transform: rotateY(180deg); display: grid; place-items: center;
+  font-size: clamp(1.6rem, 7vmin, 4.5rem); border: 5px solid #e9e3ff;
+}
+.matched .front { animation: matched 0.5s ease; }
+@keyframes matched { 50% { transform: rotateY(180deg) scale(1.12); } }

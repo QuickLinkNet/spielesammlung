@@ -1,0 +1,13 @@
+.icon {
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.1s;
+}
+.md { width: 44px; height: 44px; font-size: 1.15rem; }
+.lg { width: 56px; height: 56px; font-size: 1.5rem; }
+.icon:active { transform: translateY(3px); }

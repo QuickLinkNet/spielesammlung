@@ -1,0 +1,8 @@
+.switch {
+  width: 64px; height: 36px; border-radius: var(--radius-pill);
+  border: none; padding: 4px; background: #d9d3ee; flex-shrink: 0;
+  transition: background 0.2s;
+}
+.knob { display: block; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform 0.2s; }
+.on { background: var(--color-success); }
+.on .knob { transform: translateX(28px); }
