@@ -1,0 +1,9 @@
+{
+  "_hinweis": "Kopieren nach accounts.json und anpassen. Wird nur beim allerersten Start gelesen. role: admin | kind. PIN: genau 4 Ziffern.",
+  "accounts": [
+    { "name": "Mama", "role": "admin", "pin": "1234", "avatar": "👩", "color": "#9b6bff" },
+    { "name": "Papa", "role": "admin", "pin": "5678", "avatar": "🧔", "color": "#3b9dff" },
+    { "name": "Kind 1", "role": "kind", "pin": "1111", "avatar": "🦄", "color": "#ff6b9a", "age": 7 },
+    { "name": "Kind 2", "role": "kind", "pin": "2222", "avatar": "🦖", "color": "#3bd6a6", "age": 5 }
+  ]
+}

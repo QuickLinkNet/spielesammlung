@@ -1,39 +1,122 @@
-# Spiele – Spielewelt für Thea & Emil
+# 🎲 Spielewelt
 
-Kinder-Spielesammlung für die Tablets. Vite + React + TypeScript, rein statisch (kein Backend).
+Eine kleine, kinderfreundliche Spielesammlung für Tablets – zum Selbsthosten.
+Kinder melden sich mit Bild + 4-stelliger PIN an, Eltern verwalten Konten und Spiele.
+Erstes Spiel: **Memory** – allein, zusammen an einem Tablet (bis 4) oder **jeder am eigenen Tablet** (online).
 
-**Live:** https://www.red-it.org/apps/Spiele/  ·  QR-Code: `npm run qr` → `qr-code.png`
+**Technik:** React 19 + TypeScript + Vite · PHP 8.1+ (getestet mit 8.3) · SQLite (legt sich selbst an und migriert sich selbst) · kein Composer, keine Fremd-Dienste.
 
-## Befehle
+---
 
-| Befehl | Was |
+## Schnellstart (lokal, 3 Minuten)
+
+Voraussetzungen: Node.js 20+, PHP 8.1+ mit `pdo_sqlite`.
+
+```bash
+git clone <repo-url> spiele && cd spiele
+npm install
+cp api/config/accounts.example.json api/config/accounts.json   # Namen + PINs anpassen!
+npm run api     # Terminal 1: PHP-API auf http://127.0.0.1:8096
+npm run dev     # Terminal 2: App auf http://localhost:5180
+```
+
+Beim ersten Aufruf legt die API `api/storage/spiele.sqlite` an, spielt die Migrationen ein und
+erstellt die Konten aus `accounts.json`.
+
+## Konten einrichten (`api/config/accounts.json`)
+
+Die Datei ist **privat** (steht in `.gitignore`) und wird **nur beim allerersten Start** gelesen.
+Danach pflegst du Konten in der App unter **⚙️ Verwaltung** (nur für Eltern-Konten sichtbar).
+
+```json
+{
+  "accounts": [
+    { "name": "Mama",   "role": "admin", "pin": "1234", "avatar": "👩", "color": "#9b6bff" },
+    { "name": "Kind 1", "role": "kind",  "pin": "1111", "avatar": "🦄", "color": "#ff6b9a", "age": 7 }
+  ]
+}
+```
+
+| Feld | Bedeutung |
 |---|---|
-| `npm run dev` | lokal starten (http://localhost:5180, auch im WLAN erreichbar) |
-| `npm run build` | Typecheck + Build nach `dist/` |
-| `npm run deploy` | baut und lädt per FTP nach `/html/apps/Spiele` (braucht `.env.deploy`) |
-| `npm run qr` | QR-Code der Live-URL als PNG |
+| `name` | Anzeigename (eindeutig) |
+| `role` | `admin` = Eltern (Verwaltung), `kind` = spielt nur |
+| `pin` | genau 4 Ziffern (wird nur gehasht gespeichert) |
+| `avatar`, `color` | Emoji und Farbe der Kachel |
+| `age` | optional; schlägt den passenden Schwierigkeitsgrad vor |
+
+- **Konten neu einlesen:** `api/storage/spiele.sqlite` löschen → beim nächsten Aufruf wird alles neu angelegt (Ergebnisse sind dann weg).
+- **PIN vergessen:** `php api/bin/set-pin.php "Mama" 4711`
+- 5× falsche PIN → das Konto ist 2 Minuten gesperrt.
+
+## Selbst hosten
+
+Jeder Webspace mit **PHP 8.1+, pdo_sqlite und Apache (.htaccess)** reicht – auch in einem Unterordner.
+
+```bash
+npm run build:deploy     # baut alles nach deploy/
+```
+
+**Variante A – per FTP-Skript:** `.env.deploy.example` nach `.env.deploy` kopieren, Zugangsdaten und
+`REMOTE_BASE_DIR` eintragen, dann:
+
+```bash
+npm run deploy           # baut + lädt deploy/ hoch
+```
+
+**Variante B – von Hand:** Inhalt von `deploy/` in einen Ordner auf dem Webspace kopieren. Fertig.
+
+Wichtig:
+- `api/storage/` muss für PHP **beschreibbar** sein (Datenbank + Logs). Das Deploy-Skript fasst diesen Ordner nie an – Updates überschreiben keine Daten.
+- `api/config/accounts.json` (und optional `api/.env`) werden mit hochgeladen, damit der Server die Erst-Konten anlegen kann.
+- `.htaccess`-Dateien sperren `src/`, `config/`, `storage/` usw. für den Browser. Bei nginx diese Ordner selbst sperren und alle `/api/*`-Aufrufe an `api/index.php` leiten.
+- Optionale Server-Einstellungen: `api/.env.example` → `api/.env` (DB-Pfad, Sitzungsdauer …).
+
+## Auf die Tablets bringen
+
+`npm run qr` erzeugt `qr-code.png` für `PUBLIC_APP_URL` (der QR-Code steht auch in der Verwaltung).
+Mit der Tablet-Kamera scannen, im Browser **„Zum Startbildschirm hinzufügen“** – dann startet die
+Spielewelt wie eine App und bleibt angemeldet.
 
 ## Aufbau
 
 ```
-src/
-  core/        Typen, AppContext (Spieler, aktiver Spieler, Statistik), localStorage
-  games/
-    registry.ts   ← zentrale Spiele-Liste
-    memory/       Memory (Setup, Brett, Spiel-Logik als Hook)
-  components/  atoms / molecules / organisms (Atomic Design)
-  pages/       Start (Wer spielt?), Spiele, Spiel, Eltern
+api/                      PHP-Backend (wird 1:1 deployt)
+  index.php               Front-Controller: Selbstinstallation + Routen
+  src/Controllers/        Accounts (Login, Verwaltung), Stats, Rooms (Online-Spiele)
+  src/Games/              Spielregeln, die der Server prüft (MemoryEngine)
+  database/migrations/    *.sql, werden automatisch der Reihe nach eingespielt
+  config/                 accounts.example.json (+ privat: accounts.json)
+  storage/                SQLite + Logs (nie im Repo, nie überschrieben)
+src/                      React-Frontend
+  core/                   API-Client, AuthContext, Typen
+  games/registry.ts       ← zentrale Spiele-Liste
+  games/memory/           Memory (lokal + online/)
+  components/             atoms / molecules / organisms (Atomic Design)
+  pages/                  Login (PIN), Spiele, Spiel, Verwaltung
+scripts/                  build-deploy, deploy (FTP), qr
 ```
 
-- Routing per HashRouter (`#/spiele`, `#/spiel/memory`, `#/eltern`) → Server braucht keine Rewrites.
-- Daten (Profile, Sterne, ausgeblendete Spiele) liegen pro Gerät im localStorage (`spielewelt.v1.*`).
-- Eltern-Bereich: kleine Rechenaufgabe als Kindersicherung; Kinder bearbeiten, Spiele ein-/ausblenden, QR-Code, Sterne zurücksetzen.
+**SQLite-Hinweis:** Viele Hoster haben sehr alte SQLite-Versionen (z. B. 3.7). Deshalb verzichtet das
+Schema auf UPSERT, `RETURNING`, JSON-Funktionen und Window-Functions – bitte bei neuen Migrationen auch.
 
-## Neues Spiel hinzufügen
+## Ein neues Spiel hinzufügen
 
-1. Ordner `src/games/<id>/` mit einer Komponente (default export), die `GameProps` annimmt:
-   `player`, `allPlayers`, `onFinish(result, playerIds)`, `onExit()`.
-2. In `src/games/registry.ts` eintragen: `status: 'ready'`, `component: lazy(() => import('./<id>/...'))`.
-3. `npm run deploy`.
+1. Ordner `src/games/<id>/` mit einer Komponente (default export), die `GameProps` bekommt:
+   `me`, `accounts`, `onFinish(results, effort?)`, `onExit()`.
+2. In `src/games/registry.ts` eintragen (`status: 'ready'`, `component: lazy(() => import(...))`).
+3. Ergebnisse über `onFinish([{ userId, score, won }])` melden → Sterne und Statistik kommen automatisch.
+4. Für Online-Mehrspieler: Regeln serverseitig wie `api/src/Games/MemoryEngine.php` + Endpunkte in `RoomsController`.
 
-`onFinish` meldet `{ scores, winnerIds, effort? }` – daraus entstehen automatisch Sterne und Rekorde.
+## API (Kurzüberblick)
+
+Alle Aufrufe unter `api/`, Anmeldung per Header `X-Auth-Token`.
+
+| Methode | Pfad | Wer |
+|---|---|---|
+| GET | `status`, `accounts` | öffentlich |
+| POST | `auth/login` `{userId, pin}` · `auth/logout` · GET `auth/me` | – |
+| POST/PUT/DELETE | `accounts[/{id}]` | Eltern |
+| GET `stats` · POST `results` · DELETE `stats` | Ergebnisse | angemeldet / Eltern |
+| GET/PUT | `settings` (ausgeblendete Spiele) | angemeldet / Eltern |
+| GET/POST | `rooms`, `rooms/{code}`, `…/join`, `…/start`, `…/flip`, `…/leave` | angemeldet |

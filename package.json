@@ -1,14 +1,15 @@
 {
   "name": "spiele",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "api": "php -S 127.0.0.1:8096 api/index.php",
     "build": "tsc -b && vite build",
-    "preview": "vite preview",
-    "lint": "oxlint",
-    "predeploy": "npm run build",
+    "lint": "oxlint src",
+    "build:deploy": "node scripts/build-deploy.mjs",
+    "predeploy": "npm run build:deploy",
     "deploy": "node scripts/deploy.mjs",
     "qr": "node scripts/qr.mjs"
   },

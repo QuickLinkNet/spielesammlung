@@ -26,3 +26,10 @@ dist-ssr
 # Deploy-Zugangsdaten
 .env.deploy
 qr-code.png
+
+# Backend: Daten + private Konfiguration
+api/.env
+api/config/accounts.json
+api/storage/*
+!api/storage/.htaccess
+deploy/

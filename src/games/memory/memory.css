@@ -76,3 +76,27 @@
 .memory-win__avatars { display: flex; gap: 12px; }
 .memory-win__title { font-size: clamp(1.6rem, 5vw, 2.4rem); }
 .memory-win__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+.memory-board.is-waiting { opacity: 0.85; }
+
+.lobby { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 760px; width: 100%; margin: 0 auto; text-align: center; }
+.lobby h2 { font-size: 1.5rem; margin-top: 8px; }
+.lobby__error { color: #e5484d; font-weight: 700; margin: 0; text-align: center; }
+.lobby__rooms { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.lobby__room {
+  display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 24px;
+  padding: 12px 16px; box-shadow: var(--shadow); text-align: left;
+}
+.lobby__avatars { display: flex; }
+.lobby__avatars .avatar + .avatar { margin-left: -14px; }
+.lobby__info { flex: 1; display: flex; flex-direction: column; font-size: 1.2rem; }
+.lobby__info .muted { font-size: 1rem; }
+.lobby__waiting { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+.lobby__seat {
+  --pc: #5b3cc4;
+  background: #fff; border-radius: 28px; padding: 18px 22px; min-width: 140px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 1.3rem;
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--pc) 45%, #fff), 0 12px 24px rgba(43, 34, 80, 0.1);
+}
+.lobby__seat--empty { justify-content: center; font-size: 3rem; opacity: 0.4; border: 4px dashed #cfc5f3; box-shadow: none; animation: wiggle 2s infinite; }
+.lobby__hint { font-size: 1.3rem; }

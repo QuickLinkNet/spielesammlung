@@ -12,10 +12,11 @@ export const GAMES: GameDefinition[] = [
     title: 'Memory',
     emoji: '🃏',
     color: '#9b6bff',
-    description: 'Finde die Paare – allein oder zu zweit.',
+    description: 'Finde die Paare – allein, zusammen oder online.',
     category: 'gedaechtnis',
     minAge: 4,
-    maxPlayers: 2,
+    maxPlayers: 4,
+    online: true,
     status: 'ready',
     component: lazy(() => import('./memory/MemoryGame')),
   },
@@ -28,6 +29,7 @@ export const GAMES: GameDefinition[] = [
     category: 'rechnen',
     minAge: 5,
     maxPlayers: 2,
+    online: false,
     status: 'soon',
   },
   {
@@ -39,6 +41,7 @@ export const GAMES: GameDefinition[] = [
     category: 'buchstaben',
     minAge: 5,
     maxPlayers: 1,
+    online: false,
     status: 'soon',
   },
   {
@@ -50,6 +53,7 @@ export const GAMES: GameDefinition[] = [
     category: 'logik',
     minAge: 4,
     maxPlayers: 1,
+    online: false,
     status: 'soon',
   },
 ]

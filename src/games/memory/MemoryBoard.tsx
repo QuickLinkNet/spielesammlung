@@ -1,39 +1,42 @@
 import type { MemoryCard } from './useMemoryGame'
-import type { MemoryLevel } from './decks'
-import type { Player } from '../../core/types'
+import type { User } from '../../core/types'
 
 interface Props {
   cards: MemoryCard[]
   open: number[]
-  level: MemoryLevel
-  players: Player[]
+  colsPortrait: number
+  colsLandscape: number
+  players: User[]
+  /** false = gerade nicht dran (online): Karten sind nicht antippbar */
+  active?: boolean
   onFlip: (index: number) => void
 }
 
-export function MemoryBoard({ cards, open, level, players, onFlip }: Props) {
-  const colorOf = (id: string | null) => players.find((p) => p.id === id)?.color ?? '#3bd6a6'
+export function MemoryBoard({ cards, open, colsPortrait, colsLandscape, players, active = true, onFlip }: Props) {
+  const colorOf = (id: number | null) => players.find((p) => p.id === id)?.color ?? '#3bd6a6'
   return (
     <div
-      className="memory-board"
+      className={`memory-board ${active ? '' : 'is-waiting'}`}
       style={{
-        ['--cols-p' as string]: level.colsPortrait,
-        ['--rows-p' as string]: Math.ceil((level.pairs * 2) / level.colsPortrait),
-        ['--cols-l' as string]: level.colsLandscape,
-        ['--rows-l' as string]: Math.ceil((level.pairs * 2) / level.colsLandscape),
+        ['--cols-p' as string]: colsPortrait,
+        ['--rows-p' as string]: Math.ceil(cards.length / colsPortrait),
+        ['--cols-l' as string]: colsLandscape,
+        ['--rows-l' as string]: Math.ceil(cards.length / colsLandscape),
       }}
     >
       {cards.map((card, i) => {
         const faceUp = open.includes(i) || card.matchedBy !== null
         return (
           <button
-            key={card.uid}
-            className={`memory-card ${faceUp ? 'is-up' : ''} ${card.matchedBy ? 'is-matched' : ''}`}
-            onClick={() => onFlip(i)}
-            aria-label={faceUp ? card.face : 'verdeckte Karte'}
+            key={i}
+            className={`memory-card ${faceUp ? 'is-up' : ''} ${card.matchedBy !== null ? 'is-matched' : ''}`}
+            onClick={() => active && onFlip(i)}
+            aria-label={faceUp && card.face ? card.face : 'verdeckte Karte'}
           >
             <span className="memory-card__inner">
               <span className="memory-card__back" />
-              <span className="memory-card__front" style={card.matchedBy ? { borderColor: colorOf(card.matchedBy) } : undefined}>
+              <span className="memory-card__front"
+                style={card.matchedBy !== null ? { borderColor: colorOf(card.matchedBy) } : undefined}>
                 {card.face}
               </span>
             </span>

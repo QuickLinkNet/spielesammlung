@@ -20,7 +20,7 @@ export function GameTile({ game, onClick, delay = 0 }: Props) {
       <span className="game-tile__title">{game.title}</span>
       <span className="game-tile__desc">{soon ? 'Kommt bald!' : game.description}</span>
       <span className="game-tile__meta">
-        {game.maxPlayers > 1 ? '👫 1–2 Spieler' : '🙂 1 Spieler'} · ab {game.minAge}
+        {game.maxPlayers > 1 ? `👫 1–${game.maxPlayers} Spieler` : '🙂 1 Spieler'}{game.online ? ' · 📱📱' : ''} · ab {game.minAge}
       </span>
     </button>
   )

@@ -1,0 +1,7 @@
+# Alle API-Aufrufe laufen über index.php.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(src|config|database|storage|bin)(/|$) - [F,L]
+RewriteRule ^\.env - [F,L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]

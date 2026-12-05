@@ -52,3 +52,15 @@
 @keyframes confetti-fall {
   to { top: 110%; transform: rotate(720deg) translateX(40px); }
 }
+
+.topbar__right { position: relative; }
+.topbar__menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 20;
+  background: #fff; border-radius: 20px; padding: 8px; min-width: 200px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 4px;
+}
+.topbar__menu button {
+  border: none; background: none; text-align: left; padding: 12px 14px;
+  border-radius: 14px; font-size: 1.15rem; font-weight: 700;
+}
+.topbar__menu button:active { background: #f1ecff; }

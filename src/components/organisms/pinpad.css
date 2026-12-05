@@ -1,0 +1,40 @@
+.pinpad {
+  --pc: #5b3cc4;
+  position: relative;
+  background: #fff;
+  border-radius: 36px;
+  padding: 28px clamp(20px, 5vw, 44px) 32px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  box-shadow: 0 10px 0 color-mix(in srgb, var(--pc) 40%, #fff), 0 24px 50px rgba(43, 34, 80, 0.18);
+  width: min(420px, 100%);
+}
+.pinpad__close {
+  position: absolute; top: 14px; right: 14px;
+  width: 48px; height: 48px; border-radius: 50%;
+  border: none; background: #f1ecff; font-size: 1.3rem; color: var(--ink-soft);
+}
+.pinpad__name { font-size: 2rem; color: var(--pc); }
+.pinpad__dots { display: flex; gap: 18px; margin: 6px 0 2px; }
+.pinpad__dots.is-shaking { animation: pin-shake 0.45s; }
+.pinpad__dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 4px solid color-mix(in srgb, var(--pc) 55%, #fff);
+  transition: transform 0.15s, background 0.15s;
+}
+.pinpad__dot.is-filled { background: var(--pc); border-color: var(--pc); transform: scale(1.15); }
+.pinpad__hint { margin: 0; min-height: 1.6em; font-size: 1.15rem; color: var(--ink-soft); font-weight: 700; text-align: center; }
+.pinpad__hint.is-error { color: #e5484d; }
+.pinpad__keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; }
+.pinpad__key {
+  aspect-ratio: 1.25; border: none; border-radius: 24px;
+  background: color-mix(in srgb, var(--pc) 12%, #fff);
+  color: var(--ink); font-size: 2.2rem; font-weight: 800;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--pc) 30%, #fff);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.pinpad__key:active { transform: translateY(5px); box-shadow: none; background: color-mix(in srgb, var(--pc) 25%, #fff); }
+.pinpad__key--back { font-size: 1.8rem; color: var(--ink-soft); }
+@keyframes pin-shake {
+  20%, 60% { transform: translateX(-12px); }
+  40%, 80% { transform: translateX(12px); }
+}

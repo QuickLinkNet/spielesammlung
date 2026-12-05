@@ -1,14 +1,13 @@
-import { Navigate, useNavigate } from 'react-router-dom'
-import { useApp } from '../core/AppContext'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../core/AuthContext'
 import { GAMES } from '../games/registry'
 import { TopBar } from '../components/organisms/TopBar'
 import { GameTile } from '../components/molecules/GameTile'
 import './pages.css'
 
 export function LibraryPage() {
-  const { activePlayer, disabledGames } = useApp()
+  const { me, disabledGames } = useAuth()
   const navigate = useNavigate()
-  if (!activePlayer) return <Navigate to="/" replace />
 
   const games = GAMES.filter((g) => !disabledGames.includes(g.id))
     // Fertige Spiele zuerst, danach "kommt bald".
@@ -16,7 +15,7 @@ export function LibraryPage() {
 
   return (
     <main className="page">
-      <TopBar title={`Hallo ${activePlayer.name}!`} backTo="/" />
+      <TopBar title={`Hallo ${me?.name}!`} />
       <div className="library__grid">
         {games.map((g, i) => (
           <GameTile key={g.id} game={g} onClick={() => navigate(`/spiel/${g.id}`)} delay={i * 0.05} />

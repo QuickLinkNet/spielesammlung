@@ -2,9 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { shuffle } from '../../core/id'
 
 export interface MemoryCard {
-  uid: number
-  face: string
-  matchedBy: string | null
+  face: string | null
+  matchedBy: number | null
 }
 
 const MATCH_DELAY = 550
@@ -12,10 +11,11 @@ const MISS_DELAY = 1200
 
 function buildCards(faces: string[], pairs: number): MemoryCard[] {
   const picked = shuffle(faces).slice(0, pairs)
-  return shuffle([...picked, ...picked]).map((face, uid) => ({ uid, face, matchedBy: null }))
+  return shuffle([...picked, ...picked]).map((face) => ({ face, matchedBy: null }))
 }
 
-export function useMemoryGame(faces: string[], pairs: number, playerIds: string[]) {
+/** Memory am selben Gerät: 1–4 Spieler wechseln sich ab. */
+export function useMemoryGame(faces: string[], pairs: number, playerIds: number[]) {
   const [cards, setCards] = useState(() => buildCards(faces, pairs))
   const [open, setOpen] = useState<number[]>([])
   const [turn, setTurn] = useState(0)
@@ -27,7 +27,7 @@ export function useMemoryGame(faces: string[], pairs: number, playerIds: string[
 
   const flip = useCallback(
     (index: number) => {
-      if (busy.current || open.includes(index) || cards[index].matchedBy) return
+      if (busy.current || open.includes(index) || cards[index].matchedBy !== null) return
       if (open.length === 0) {
         setOpen([index])
         return
@@ -51,11 +51,10 @@ export function useMemoryGame(faces: string[], pairs: number, playerIds: string[
     [cards, open, playerIds, turn],
   )
 
-  const scores = Object.fromEntries(
+  const scores: Record<number, number> = Object.fromEntries(
     playerIds.map((id) => [id, cards.filter((c) => c.matchedBy === id).length / 2]),
-  ) as Record<string, number>
+  )
+  const finished = cards.every((c) => c.matchedBy !== null)
 
-  const finished = cards.every((c) => c.matchedBy)
-
-  return { cards, open, flip, turn, currentPlayerId: playerIds[turn], moves, scores, finished }
+  return { cards, open, flip, turnUserId: playerIds[turn], moves, scores, finished }
 }

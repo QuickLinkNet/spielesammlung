@@ -32,3 +32,6 @@
 .game-tile__desc { font-size: 1rem; color: var(--ink-soft); }
 .game-tile__meta { font-size: 0.9rem; color: var(--ink-soft); font-weight: 700; }
 .game-tile--soon { filter: grayscale(0.7); opacity: 0.6; }
+
+.player-card--small { flex-direction: row; min-width: 0; padding: 8px 20px 8px 8px; border-radius: 999px; gap: 10px; }
+.player-card--small .player-card__name { font-size: 1.2rem; }
