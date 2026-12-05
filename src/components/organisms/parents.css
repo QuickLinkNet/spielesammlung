@@ -1,0 +1,31 @@
+.parent-gate {
+  background: #fff; border-radius: 28px; padding: 32px;
+  max-width: 420px; margin: 40px auto; width: 100%;
+  display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center;
+  box-shadow: var(--shadow);
+}
+.parent-gate p { font-size: 1.4rem; margin: 0; }
+.parent-gate__input { font-size: 2rem; width: 140px; text-align: center; border: 3px solid #d9d0f5; border-radius: 16px; padding: 8px; }
+.parent-gate__wrong { color: #e5484d; font-size: 1.1rem !important; }
+
+.parents-section { background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; }
+.parents-section h2 { font-size: 1.4rem; }
+.parents-list { display: flex; flex-direction: column; gap: 10px; }
+.parents-item { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: #f7f4ff; }
+.parents-item__main { flex: 1; font-weight: 700; font-size: 1.15rem; }
+.parents-item__sub { font-weight: 400; color: var(--ink-soft); font-size: 0.95rem; }
+.parents-item input[type='checkbox'] { width: 28px; height: 28px; accent-color: var(--primary); }
+
+.player-editor { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px; background: #f7f4ff; }
+.player-editor__row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.player-editor__row input { border: 2px solid #d9d0f5; border-radius: 12px; padding: 8px 12px; }
+.player-editor__row input[type='number'] { width: 70px; }
+.player-editor__choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.player-editor__choices button { width: 46px; height: 46px; border-radius: 12px; border: 3px solid transparent; background: #fff; font-size: 1.5rem; }
+.player-editor__choices button.is-active { border-color: var(--primary); }
+.player-editor__choices .swatch { border-radius: 50%; }
+.player-editor__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.qr-panel { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.qr-panel img { width: 220px; height: 220px; border-radius: 12px; }
+.qr-panel code { font-size: 1rem; word-break: break-all; background: #f7f4ff; padding: 4px 8px; border-radius: 8px; }

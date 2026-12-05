@@ -1,0 +1,11 @@
+{
+  "name": "Spielewelt",
+  "short_name": "Spiele",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4efff",
+  "theme_color": "#5b3cc4",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

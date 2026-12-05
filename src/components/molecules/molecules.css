@@ -1,0 +1,34 @@
+.player-card {
+  --pc: #5b3cc4;
+  border: none;
+  background: #fff;
+  border-radius: 32px;
+  padding: 28px 24px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  min-width: 200px;
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--pc) 45%, #fff), 0 16px 30px rgba(43, 34, 80, 0.12);
+  transition: transform 0.12s;
+}
+.player-card:active { transform: translateY(6px) scale(0.98); }
+.player-card:hover .avatar { animation: wiggle 0.5s; }
+.player-card__name { font-size: 2rem; font-weight: 800; color: var(--pc); }
+.player-card__stars { font-size: 1.1rem; font-weight: 700; color: var(--ink-soft); }
+
+.game-tile {
+  --gt: #5b3cc4;
+  border: none;
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 20px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  text-align: center;
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--gt) 50%, #fff), 0 14px 26px rgba(43, 34, 80, 0.1);
+  border-top: 10px solid var(--gt);
+  transition: transform 0.12s;
+}
+.game-tile:active { transform: translateY(5px); }
+.game-tile__emoji { font-size: 4rem; line-height: 1; }
+.game-tile__title { font-size: 1.5rem; font-weight: 800; color: var(--gt); }
+.game-tile__desc { font-size: 1rem; color: var(--ink-soft); }
+.game-tile__meta { font-size: 0.9rem; color: var(--ink-soft); font-weight: 700; }
+.game-tile--soon { filter: grayscale(0.7); opacity: 0.6; }
