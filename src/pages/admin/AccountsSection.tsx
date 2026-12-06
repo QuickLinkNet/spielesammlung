@@ -16,7 +16,7 @@ import { useAdminAccounts } from './useAdminAccounts'
 function statLine(stats: StatsMap, userId: number): string {
   return GAMES.filter((g) => stats[userId]?.[g.id]).map((g) => {
     const s = stats[userId][g.id]
-    return `${g.emoji} ${s.played}× gespielt, ${s.won}× gewonnen${s.bestEffort ? `, Rekord ${s.bestEffort} Züge` : ''}`
+    return `${g.emoji} ${s.played}× gespielt, ${s.won}× gewonnen${s.bestEffort !== null && g.recordLabel ? `, ${g.recordLabel(s.bestEffort)}` : ''}`
   }).join(' · ') || 'Noch nicht gespielt'
 }
 

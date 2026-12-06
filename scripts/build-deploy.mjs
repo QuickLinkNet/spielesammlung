@@ -22,6 +22,7 @@ console.log(`${phpFiles.length} PHP-Dateien ok`)
 
 console.log('== 2/4 API-Tests ==')
 execSync('php api/tests/run.php', { stdio: 'inherit' })
+execSync('npm run test:games', { stdio: 'inherit' })
 
 console.log('== 3/4 Frontend-Build (Typecheck + Lint + Vite) ==')
 execSync('npm run lint', { stdio: 'inherit' })

@@ -115,6 +115,8 @@ Schema auf UPSERT, `RETURNING`, JSON-Funktionen und Window-Functions – bitte b
 3. Ergebnisse über `onFinish([{ userId, score, won }])` melden → Sterne und Statistik kommen automatisch.
 4. Für Online-Mehrspieler: Regeln serverseitig wie `api/src/Games/MemoryEngine.php` + `GameEngine` implementieren und in `GameRegistry::default()` eintragen – Räume, Züge (`act`) und Ergebnisse laufen dann automatisch.
 
+Beispiel ohne Server-Teil: `src/games/rechnen/` (Rechen-Rakete) – `model/` (reiner Aufgaben-Generator + Spiel-Hook), `components/`, `modes/`. Reine Logik lässt sich mit `node --experimental-strip-types` testen (siehe `tasks.test.ts`, läuft in `npm test`).
+
 ## API (Kurzüberblick)
 
 Alle Aufrufe unter `api/`, Anmeldung per Header `X-Auth-Token`.

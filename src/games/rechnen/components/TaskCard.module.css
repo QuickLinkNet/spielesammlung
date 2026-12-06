@@ -1,0 +1,14 @@
+.card {
+  --pc: var(--color-primary);
+  display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vh, 18px);
+  background: color-mix(in srgb, var(--color-surface) 80%, transparent); border-radius: var(--radius-xl);
+  border: 5px solid var(--pc); padding: clamp(14px, 3vw, 28px); box-shadow: var(--shadow-card);
+  width: 100%; min-width: 0;
+}
+.question { font-size: clamp(2.4rem, 9vw, 4.6rem); font-weight: 900; text-align: center; white-space: nowrap; }
+.small { font-size: clamp(1.8rem, 6vw, 3rem); }
+.slot { display: inline-block; min-width: 1.3em; color: var(--pc); }
+.visualArea { min-height: clamp(48px, 9vh, 90px); display: flex; align-items: center; justify-content: center; width: 100%; }
+.feedback { min-height: 1.6em; font-size: clamp(1.1rem, 3.5vw, 1.5rem); font-weight: 800; text-align: center; }
+.right { color: var(--color-success); animation: pop-in 0.3s both; }
+.wrong { color: var(--color-ink-soft); }

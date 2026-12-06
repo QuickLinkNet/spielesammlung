@@ -1,0 +1,11 @@
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(10px, 2vw, 18px); width: 100%; max-width: 520px; }
+.answer {
+  min-height: clamp(76px, 12vh, 120px); border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface); box-shadow: var(--shadow-card);
+  font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 900; color: var(--color-primary);
+  transition: transform 0.12s, background 0.2s, opacity 0.2s;
+}
+.answer:not(:disabled):active { transform: scale(0.95); }
+.right { background: var(--color-success); color: #fff; animation: pop-in 0.35s both; }
+.wrong { background: var(--color-danger); color: #fff; animation: shake 0.5s both; }
+.dim { opacity: 0.45; }

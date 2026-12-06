@@ -28,5 +28,7 @@ export interface GameDefinition {
   /** Gibt es einen Online-Modus (Server-Engine in api/src/Games)? */
   online: boolean
   status: 'ready' | 'soon'
+  /** Bestwert (kleinster "effort" einer Solo-Runde) in Worten, z. B. "Rekord 18 Züge"; ohne = kein Rekord */
+  recordLabel?: (effort: number) => string
   component?: LazyExoticComponent<ComponentType<GameProps>>
 }
