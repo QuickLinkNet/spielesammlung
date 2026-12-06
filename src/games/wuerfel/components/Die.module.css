@@ -1,0 +1,11 @@
+.die {
+  --s: clamp(90px, 16vmin, 130px);
+  width: var(--s); height: var(--s); padding: calc(var(--s) * 0.13); border-radius: 22%;
+  background: #fff; border: 5px solid var(--color-primary); box-shadow: var(--shadow-card);
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; cursor: pointer;
+}
+.die:disabled { cursor: default; }
+.pip { width: 70%; height: 70%; border-radius: 50%; background: var(--color-ink); }
+.ready { animation: nudge 1.4s ease-in-out infinite; }
+.rolling { animation: shake 0.3s linear infinite; }
+@keyframes nudge { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(-6deg) scale(1.06); } }

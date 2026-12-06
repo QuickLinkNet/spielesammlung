@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuth } from '../../core/auth/context'
+import { useInstall } from '../../core/hooks/useInstall'
+import { promptInstall } from '../../core/install'
 import { Avatar } from '../atoms/Avatar'
 import { IconButton } from '../atoms/IconButton'
+import { IosInstallHint } from './IosInstallHint'
 import styles from './TopBar.module.css'
 
 interface Props {
@@ -18,6 +21,8 @@ export function TopBar({ title, back, right }: Props) {
   const navigate = useNavigate()
   const { me, logout } = useAuth()
   const [open, setOpen] = useState(false)
+  const [iosHint, setIosHint] = useState(false)
+  const install = useInstall()
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Menü schließt bei Tipp daneben.
@@ -46,12 +51,16 @@ export function TopBar({ title, back, right }: Props) {
                 {me.role === 'admin' && <button role="menuitem" onClick={() => navigate('/verwaltung')}>⚙️ Verwaltung</button>}
                 <button role="menuitem" onClick={() => navigate('/spiele')}>🎮 Alle Spiele</button>
                 <button role="menuitem" onClick={() => navigate('/album')}>📒 Sticker-Album</button>
+                {install && (
+                  <button role="menuitem" onClick={() => { setOpen(false); if (install === 'ios') setIosHint(true); else void promptInstall() }}>📲 Als App installieren</button>
+                )}
                 <button role="menuitem" onClick={() => void logout().then(() => navigate('/'))}>👋 Abmelden</button>
               </div>
             )}
           </>
         ))}
       </div>
+      {iosHint && <IosInstallHint onClose={() => setIosHint(false)} />}
     </header>
   )
 }

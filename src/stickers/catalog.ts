@@ -42,6 +42,22 @@ export const PAGES: AlbumPage[] = [
     ['fisch', '🐠', 'Fisch'], ['krake', '🐙', 'Krake'], ['krebs', '🦀', 'Krebs'], ['schildkroete', '🐢', 'Schildkröte'],
     ['delfin', '🐬', 'Delfin'], ['robbe', '🦭', 'Robbe'], ['kugelfisch', '🐡', 'Kugelfisch'], ['tintenfisch', '🦑', 'Tintenfisch'], ['anker', '⚓', 'Anker'],
   ], [['wal', '🐳', 'Wal'], ['hai', '🦈', 'Hai'], ['meerjungfrau', '🧜‍♀️', 'Meerjungfrau']]),
+  page('hof', 'Bauernhof', '🐮', 'dreigewinnt', [
+    ['kuh', '🐮', 'Kuh'], ['schwein', '🐷', 'Schwein'], ['schaf', '🐑', 'Schaf'], ['huhn', '🐔', 'Huhn'],
+    ['pferd', '🐴', 'Pferd'], ['ziege', '🐐', 'Ziege'], ['ente', '🦆', 'Ente'], ['traktor', '🚜', 'Traktor'], ['katze', '🐱', 'Katze'],
+  ], [['hahn', '🐓', 'Hahn'], ['kueken', '🐣', 'Küken'], ['hase', '🐰', 'Hase']]),
+  page('suess', 'Naschwerk', '🍭', 'vierreihe', [
+    ['lolli', '🍭', 'Lolli'], ['bonbon', '🍬', 'Bonbon'], ['keks', '🍪', 'Keks'], ['donut', '🍩', 'Donut'],
+    ['eis', '🍦', 'Eis'], ['muffin', '🧁', 'Muffin'], ['schoko', '🍫', 'Schokolade'], ['brezel', '🥨', 'Brezel'], ['erdbeere', '🍓', 'Erdbeere'],
+  ], [['torte', '🎂', 'Torte'], ['popcorn', '🍿', 'Popcorn'], ['waffel', '🧇', 'Waffel']]),
+  page('spielzeug', 'Spielzeug', '🧸', 'wuerfel', [
+    ['teddy', '🧸', 'Teddy'], ['ball', '⚽', 'Ball'], ['drachen', '🪁', 'Drachen'], ['kreisel', '🪀', 'Jo-Jo'],
+    ['auto', '🚗', 'Auto'], ['puppe', '🪆', 'Matroschka'], ['ballon', '🎈', 'Ballon'], ['trommel', '🥁', 'Trommel'], ['bausteine', '🧱', 'Bausteine'],
+  ], [['roboter', '🤖', 'Roboter'], ['zug', '🚂', 'Eisenbahn'], ['zauberhut', '🎩', 'Zauberhut']]),
+  page('piraten', 'Piraten', '🏴‍☠️', 'schatzsuche', [
+    ['flagge', '🏴‍☠️', 'Piratenflagge'], ['schiff', '⛵', 'Segelschiff'], ['insel', '🏝️', 'Insel'], ['papagei', '🦜', 'Papagei'],
+    ['fernglas', '🔭', 'Fernglas'], ['kanone', '💣', 'Kanonenkugel'], ['schwert', '🗡️', 'Säbel'], ['truhe', '🧰', 'Truhe'], ['flaschenpost', '🍾', 'Flaschenpost'],
+  ], [['krake', '🦑', 'Riesenkrake'], ['geist', '👻', 'Geisterschiff'], ['gold', '💰', 'Goldschatz']]),
   page('glitzer', 'Glitzer', '✨', null, [], [
     ['krone', '👑', 'Krone'], ['stern', '🌟', 'Glitzerstern'], ['schloss', '🏰', 'Schloss'], ['karussell', '🎠', 'Karussell'],
     ['schmetterling', '🦋', 'Schmetterling'], ['feuerwerk', '🎆', 'Feuerwerk'], ['fee', '🧚', 'Fee'], ['kleeblatt', '🍀', 'Kleeblatt'],

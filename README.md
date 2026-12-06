@@ -75,8 +75,15 @@ Wichtig:
 ## Auf die Tablets bringen
 
 `npm run qr` erzeugt `qr-code.png` für `PUBLIC_APP_URL` (der QR-Code steht auch in der Verwaltung).
-Mit der Tablet-Kamera scannen, im Browser **„Zum Startbildschirm hinzufügen“** – dann startet die
-Spielewelt wie eine App und bleibt angemeldet.
+Mit der Tablet-Kamera scannen, dann als App installieren – sie startet danach im Vollbild ohne Adressleiste
+und bleibt angemeldet:
+
+- **Android/Chrome:** Konto-Menü oben rechts → **„📲 Als App installieren“** (oder Chrome-Menü → „App installieren“)
+- **iPad/iPhone (Safari):** Teilen ⬆️ → **„Zum Home-Bildschirm“** (Anleitung steht auch im Konto-Menü)
+
+PWA-Teile: `public/manifest.webmanifest`, `public/sw.js` (Offline-Speicher fürs App-Gerüst; `api/` wird nie
+gespeichert), Icons in `public/icons/` (neu erzeugen: `python scripts/make-icons.py`). Alle Pfade sind relativ –
+die App läuft unter `/apps/spiele/` genauso wie später auf einer eigenen Subdomain (Service Worker braucht HTTPS).
 
 ## Aufbau
 
@@ -123,6 +130,12 @@ Schema auf UPSERT, `RETURNING`, JSON-Funktionen und Window-Functions – bitte b
 - `stickers/` – Sticker-Album: Katalog (eine Seite je Spiel + Glitzer), Vergabe nach jeder Runde (1 normal, perfekt → selten, Level-Up → Glitzer), Album-Seite `/album`. Neues Spiel = neue Seite in `stickers/catalog.ts`
 - `components/molecules/AnswerGrid`, `organisms/GameHud`, `organisms/GameResult` – gemeinsame Bausteine
 - Eigener Teil: `model/tasks.ts` (reiner Aufgaben-Generator) + Runden-Ansicht. Vorlagen: `src/games/buchstaben/`, `src/games/muster/`; Aufgaben-Rahmen: `organisms/TaskFrame`.
+**Brettspiele gegen Geschwister oder die Computer-Eule** (Drei gewinnt, Vier in einer Reihe, Würfel-Wettlauf, Schatzsuche):
+
+- `games/sdk/board/BoardGame` – „Gegen wen?“ (Kinder/Eltern oder Eule leicht/schlau), Partie, Sieger + Sticker, Nochmal (Anfang wechselt)
+- `games/sdk/board/useBotTurn` – die Eule „denkt“ kurz sichtbar nach und zieht dann
+- Eigener Teil: reine Spiellogik inkl. Eule in `model/*.ts` (+ Test) und eine `…Round`-Komponente
+
 - Reine Logik testet `*.test.ts` direkt mit Node (`npm run test:games`, läuft auch vor jedem Deploy).
 
 ## API (Kurzüberblick)

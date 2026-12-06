@@ -62,7 +62,7 @@ export function AlbumPage() {
             </nav>
             <p className={styles.note}>{page.gameId === null
               ? 'Glitzer-Sticker gibt es, wenn du eine neue Stufe erreichst. ✨'
-              : 'Jede Runde bringt einen Sticker – perfekte Runden einen seltenen!'}</p>
+              : 'Jede Runde bringt einen Sticker – perfekte Runden und Siege einen seltenen!'}</p>
             <ul key={`${ownerId}-${page.id}`} className={styles.grid}>
               {page.stickers.map((s, i) => <StickerSlot key={s.id} sticker={s} count={mine[s.id] ?? 0} delay={i * 0.03} />)}
             </ul>
