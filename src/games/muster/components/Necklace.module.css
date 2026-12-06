@@ -5,7 +5,7 @@
   background: linear-gradient(180deg, #fff6fb, #f3e6ff); box-shadow: var(--shadow-card);
   transition: border-color 0.2s, transform 0.2s;
 }
-.active { border-color: var(--pc); transform: scale(1.02); }
+.active { border-color: var(--pc); transform: scale(1.02); transform-origin: center bottom; }
 .string {
   display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 0;
   background: linear-gradient(transparent 46%, var(--pc) 46%, var(--pc) 54%, transparent 54%);

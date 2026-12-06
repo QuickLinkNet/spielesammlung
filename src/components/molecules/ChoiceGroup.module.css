@@ -11,3 +11,9 @@
 .option:active { transform: scale(0.96); }
 .active { border-color: var(--color-primary); background: #f1ecff; }
 .icon { font-size: 2rem; line-height: 1; display: flex; }
+/* Handy: 3 Kacheln pro Reihe statt 1–2, damit die Einstellungen auf einen Bildschirm passen. */
+@media (max-width: 600px) {
+  .options { gap: 8px; }
+  .option { flex: 0 1 calc((100% - 16px) / 3); min-width: 0; min-height: 80px; padding: 8px 4px; font-size: 0.92rem; text-align: center; }
+  .icon { font-size: 1.7rem; }
+}

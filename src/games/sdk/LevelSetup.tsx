@@ -3,6 +3,7 @@ import type { User } from '../../core/types'
 import { Avatar } from '../../components/atoms/Avatar'
 import { Button } from '../../components/atoms/Button'
 import { ChoiceGroup } from '../../components/molecules/ChoiceGroup'
+import { StickyAction } from '../../components/molecules/StickyAction'
 import styles from './LevelSetup.module.css'
 
 /** Runde mit 1–2 Spielern, jeder auf seiner Stufe (Rechen-Rakete, Buchstaben-Zoo …). */
@@ -54,29 +55,34 @@ export function LevelSetup<L extends string>({ me, accounts, initial, stored = {
         selected={partnerId}
         onSelect={setPartnerId}
         choices={[
-          { value: SOLO, label: 'Allein', icon: <Avatar user={me} size={48} /> },
+          { value: SOLO, label: 'Nur ich', icon: <Avatar user={me} size={48} /> },
           ...others.map((p) => ({ value: String(p.id), label: p.name, icon: <Avatar user={p} size={48} /> })),
         ]}
       />
-      {players.map((u) => (
-        <ChoiceGroup
-          key={u.id}
-          title={levelTitle(players.length > 1 ? u.name : null)}
-          selected={levelOf(u)}
-          onSelect={(id) => setChosen((c) => ({ ...c, [u.id]: id }))}
-          choices={levels.map((l) => ({ value: l.id, label: l.label, icon: l.icon }))}
-        />
-      ))}
       <ChoiceGroup
         title={goalTitle}
         selected={goal}
         onSelect={setGoal}
         choices={goals.map((g) => ({ value: String(g.value), label: `${g.label} · ${g.value}`, icon: g.icon }))}
       />
-      <Button size="lg" color="var(--color-success)"
-        onClick={() => onStart({ players: players.map((user) => ({ user, level: levelOf(user) })), goal: Number(goal) })}>
-        {startLabel}
-      </Button>
+      {/* Stufen zuletzt: kommt ein Mitspieler dazu, verrutscht darüber nichts mehr. */}
+      <div className={styles.levels}>
+        {players.map((u) => (
+          <ChoiceGroup
+            key={u.id}
+            title={levelTitle(players.length > 1 ? u.name : null)}
+            selected={levelOf(u)}
+            onSelect={(id) => setChosen((c) => ({ ...c, [u.id]: id }))}
+            choices={levels.map((l) => ({ value: l.id, label: l.label, icon: l.icon }))}
+          />
+        ))}
+      </div>
+      <StickyAction>
+        <Button size="lg" color="var(--color-success)"
+          onClick={() => onStart({ players: players.map((user) => ({ user, level: levelOf(user) })), goal: Number(goal) })}>
+          {startLabel}
+        </Button>
+      </StickyAction>
     </div>
   )
 }

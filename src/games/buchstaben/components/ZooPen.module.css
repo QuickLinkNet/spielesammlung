@@ -5,7 +5,7 @@
   background: linear-gradient(180deg, #e6f7d9, #c9ebb3); box-shadow: var(--shadow-card);
   transition: border-color 0.2s, transform 0.2s;
 }
-.active { border-color: var(--pc); transform: scale(1.02); }
+.active { border-color: var(--pc); transform: scale(1.02); transform-origin: center bottom; }
 .slots { display: flex; flex-wrap: wrap; gap: 4px; }
 .slot {
   width: clamp(26px, 4.5vw, 36px); height: clamp(26px, 4.5vw, 36px); border-radius: 50%;

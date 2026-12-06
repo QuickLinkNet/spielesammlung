@@ -50,7 +50,8 @@ export function HuntRound({ seats, round, onDone, onBack }: BoardRoundProps<null
   useBotTurn(hiding < 0 && !busy && !over && bot !== null,
     useCallback(() => bot && fire(botShot(shots[turn], bot)), [bot, fire, shots, turn]), 1000)
 
-  const header = <GameHud title="🏴‍☠️ Schatzsuche" current={hiding >= 0 ? seats[hiding].user : seat.user} multi onBack={onBack} />
+  const header = <GameHud title="🏴‍☠️ Schatzsuche" current={hiding >= 0 ? seats[hiding].user : seat.user} multi onBack={onBack}
+    status={over ? `🏆 ${seat.user.name} gewinnt!` : undefined} />
 
   if (hiding >= 0) {
     return (
@@ -73,16 +74,21 @@ export function HuntRound({ seats, round, onDone, onBack }: BoardRoundProps<null
           ))}
         </div>
         <p className={styles.note} role="status">
-          {note || <>Suche die Schätze von <b>{seats[other].user.name}</b>! Tippe ein Feld.</>}
+          <span className={styles.avatar} style={{ background: seat.user.color }} aria-hidden>{seat.user.avatar}</span>
+          <span>{note || (bot
+            ? <><b>{seat.user.name}</b> sucht deine Schätze …</>
+            : <>Suche die Schätze von <b>{seats[other].user.name}</b>! Tippe ein Feld.</>)}</span>
         </p>
         <TreasureMap highlight={busy ? last : null}
           render={(cell) => {
             const s = shots[turn].find((x) => x.cell === cell)
-            if (!s) return null
+            // Sucht die Eule, sieht man die eigenen Verstecke blass – so ist klar, wo sie gerade sucht.
+            if (!s) return bot && treasures[other]?.includes(cell) ? <span className={styles.mine}>💰</span> : null
             return s.hit ? '💰' : s.near ? <span>{s.near}<span className={styles.near}>📡</span></span> : '🌊'
           }}
           canTap={(cell) => !busy && !over && bot === null && !shots[turn].some((s) => s.cell === cell)}
           onTap={fire} />
+        <p className={styles.legend}>🌊 nichts · 2📡 = 2 Schätze direkt daneben · 💰 gefunden</p>
       </div>
     </PageLayout>
   )

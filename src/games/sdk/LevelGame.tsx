@@ -81,7 +81,8 @@ export function LevelGame<L extends string>({ gameId, title, setup, renderRound,
   // "Wie letztes Mal" mit den inzwischen gewachsenen Stufen.
   const quick = lastConfig && { ...lastConfig, players: lastConfig.players.map((p) => ({ ...p, level: stored[p.user.id] ?? p.level })) }
 
-  if (!config && !inSetup) {
+  // Ohne "Wie letztes Mal" hätte die Lobby nur einen Knopf – dann direkt zu den Einstellungen.
+  if (!config && !inSetup && lastConfig) {
     return (
       <GameLobby gameId={gameId} me={me} accounts={accounts} onExit={onExit} onNew={() => setInSetup(true)}
         quick={quick ? {
@@ -93,7 +94,7 @@ export function LevelGame<L extends string>({ gameId, title, setup, renderRound,
 
   if (!config) {
     return (
-      <PageLayout header={<TopBar title={title} back={() => setInSetup(false)} />}>
+      <PageLayout header={<TopBar title={title} back={lastConfig ? () => setInSetup(false) : onExit} />}>
         <LevelSetup {...setup} me={me} accounts={accounts} initial={lastConfig} stored={stored} onStart={begin} />
       </PageLayout>
     )

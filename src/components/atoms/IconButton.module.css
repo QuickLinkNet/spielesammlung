@@ -8,6 +8,6 @@
   flex-shrink: 0;
   transition: transform 0.1s;
 }
-.md { width: 44px; height: 44px; font-size: 1.15rem; }
+.md { width: 48px; height: 48px; font-size: 1.15rem; }
 .lg { width: 56px; height: 56px; font-size: 1.5rem; }
 .icon:active { transform: translateY(3px); }

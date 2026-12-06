@@ -7,7 +7,7 @@
 .player .chip { width: 40px; height: 40px; font-size: 1.3rem; }
 .active { opacity: 1; transform: scale(1.08); box-shadow: var(--shadow-card); }
 .board {
-  --cell: min(calc((94vw - 40px) / var(--cols)), calc((100dvh - 250px) / var(--rows)), 92px);
+  --cell: min(calc((96vw - 32px - (var(--cols) - 1) * 4px) / var(--cols)), calc((100dvh - 250px) / var(--rows)), 92px);
   display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); gap: 4px; padding: 10px;
   border-radius: var(--radius-lg); background: #3b6fd8; box-shadow: var(--shadow-pop), inset 0 -8px 0 rgba(0, 0, 0, 0.15);
 }
@@ -23,7 +23,7 @@
 }
 .chip {
   width: 90%; height: 90%; border-radius: 50%; display: grid; place-items: center;
-  font-size: calc(var(--cell, 50px) * 0.5); line-height: 1; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.2);
+  font-size: calc(var(--cell, 50px) * 0.5); line-height: 1; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.2), 0 0 0 3px rgba(255, 255, 255, 0.9);
 }
 .falling { animation: fall calc(0.12s + var(--fall) * 0.05s) cubic-bezier(0.5, 0, 1, 1) both; }
 @keyframes fall { from { transform: translateY(calc(var(--fall) * -1 * (var(--cell) + 4px))); } to { transform: none; } }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuth } from '../../core/auth/context'
+import { useFeedback } from '../../core/feedback/context'
 import { useInstall } from '../../core/hooks/useInstall'
 import { promptInstall } from '../../core/install'
 import { Avatar } from '../atoms/Avatar'
@@ -20,6 +21,7 @@ interface Props {
 export function TopBar({ title, back, right }: Props) {
   const navigate = useNavigate()
   const { me, logout } = useAuth()
+  const { confirm } = useFeedback()
   const [open, setOpen] = useState(false)
   const [iosHint, setIosHint] = useState(false)
   const install = useInstall()
@@ -54,7 +56,12 @@ export function TopBar({ title, back, right }: Props) {
                 {install && (
                   <button role="menuitem" onClick={() => { setOpen(false); if (install === 'ios') setIosHint(true); else void promptInstall() }}>📲 Als App installieren</button>
                 )}
-                <button role="menuitem" onClick={() => void logout().then(() => navigate('/'))}>👋 Abmelden</button>
+                <button role="menuitem" onClick={async () => {
+                  setOpen(false)
+                  // Kinder brauchen danach ihre PIN – lieber einmal nachfragen.
+                  const ok = await confirm({ title: `${me.name} abmelden?`, message: 'Zum Weiterspielen braucht man danach wieder die PIN.', confirmLabel: '👋 Abmelden' })
+                  if (ok) void logout().then(() => navigate('/'))
+                }}>👋 Abmelden</button>
               </div>
             )}
           </>

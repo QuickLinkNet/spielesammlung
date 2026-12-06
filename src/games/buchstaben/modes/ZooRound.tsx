@@ -65,8 +65,8 @@ export function ZooRound({ config, ...controls }: Props) {
             <StickerGifts gifts={controls.gifts} users={users} />
           </>}>
           <Button size="lg" color="var(--color-success)" onClick={controls.onAgain}>Nochmal 🔁</Button>
-          <Button variant="soft" onClick={controls.onSetup}>Einstellungen</Button>
-          <Button variant="soft" onClick={controls.onExit}>Andere Spiele</Button>
+          <Button variant="soft" onClick={controls.onSetup}>⚙️ Einstellungen</Button>
+          <Button variant="soft" onClick={controls.onExit}>🏠 Andere Spiele</Button>
         </GameResult>
       )}
     </PageLayout>

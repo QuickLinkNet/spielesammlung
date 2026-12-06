@@ -15,7 +15,7 @@ export function owlUser(level: BotLevel, index = 0): User {
     id: -1 - index,
     name: level === 'schlau' ? 'Schlaue Eule' : 'Eule',
     role: 'kind',
-    avatar: level === 'schlau' ? '🦉' : '🐥',
+    avatar: '🦉',
     color: level === 'schlau' ? '#8a5a2b' : '#e0a100',
     age: null,
   }

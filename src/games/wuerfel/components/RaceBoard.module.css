@@ -1,5 +1,5 @@
 .board {
-  --cell: min(calc((94vw - 20px) / var(--cols)), calc((100dvh - 330px) / var(--rows)), 120px);
+  --cell: min(calc((94vw - 20px - (var(--cols) - 1) * 6px) / var(--cols)), calc((100dvh - 330px) / var(--rows)), 120px);
   display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); grid-template-rows: repeat(var(--rows), var(--cell));
   gap: 6px; padding: 10px; border-radius: var(--radius-xl); background: #7ccf6b; box-shadow: var(--shadow-pop);
 }
@@ -16,13 +16,14 @@
   font-size: calc(var(--cell) * 0.2);
 }
 .start .label, .goal .label, .star .label { font-size: calc(var(--cell) * 0.24); }
-.tokens { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; padding-top: 10%; }
+.tokens { position: absolute; inset: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; padding-top: 10%; }
 .token {
-  width: calc(var(--cell) * 0.42); height: calc(var(--cell) * 0.42); border-radius: 50%; border: 2px solid #fff;
-  padding: 0; display: grid; place-items: center; font-size: calc(var(--cell) * 0.25); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  width: calc(var(--cell) * 0.44); height: calc(var(--cell) * 0.44); border-radius: 50%; border: 2px solid #fff;
+  padding: 0; display: grid; place-items: center; font-size: calc(var(--cell) * 0.27); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   transition: transform 0.15s;
 }
 .token:disabled { cursor: default; }
 .choose { cursor: pointer; animation: nudge-token 0.8s ease-in-out infinite; outline: 4px solid var(--color-warning); }
 @keyframes nudge-token { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px) scale(1.1); } }
 .many .token { width: calc(var(--cell) * 0.3); height: calc(var(--cell) * 0.3); font-size: calc(var(--cell) * 0.18); border-width: 1px; }
+.field:has(.choose) { outline: 4px solid var(--color-warning); cursor: pointer; z-index: 1; }

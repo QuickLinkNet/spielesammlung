@@ -1,0 +1,6 @@
+/* Start-Knopf bleibt unten sichtbar, auch wenn die Einstellungen länger als der Bildschirm sind. */
+.bar {
+  position: sticky; bottom: 0; z-index: 5; width: 100%; display: flex; justify-content: center;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--color-bg, #fff8ef) 35%);
+}

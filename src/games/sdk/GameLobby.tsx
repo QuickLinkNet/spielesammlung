@@ -52,7 +52,7 @@ export function GameLobby({ gameId, me, accounts, quick, onNew, online, onExit }
           )}
           <button type="button" className={`${styles.big} ${styles.new}`} onClick={onNew}>
             <span className={styles.icon} aria-hidden>＋</span>
-            <span><b>Neues Spiel</b><small>{online ? 'an diesem Tablet' : 'Mitspieler und Einstellungen wählen'}</small></span>
+            <span><b>Neues Spiel</b><small>{online ? 'Mitspieler hier am Tablet und Karten wählen' : 'Mitspieler und Einstellungen wählen'}</small></span>
           </button>
           {online && (
             <button type="button" className={`${styles.big} ${styles.online}`} onClick={online.onNewOnline}>

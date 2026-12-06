@@ -8,3 +8,4 @@
 }
 .confetti { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; animation: fall linear infinite; }
 @keyframes fall { to { top: 110%; transform: rotate(720deg) translateX(40px); } }
+@media (max-height: 820px) { .card { gap: 10px; padding: 18px; } }

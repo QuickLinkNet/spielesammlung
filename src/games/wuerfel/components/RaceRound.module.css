@@ -1,6 +1,6 @@
 .wrap { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vh, 20px); width: 100%; margin: auto; }
 .controls { display: flex; align-items: center; gap: 20px; min-height: 130px; }
-.info { min-width: 180px; max-width: 360px; display: grid; place-items: center; }
+.info { width: clamp(180px, 50vw, 360px); display: grid; place-items: center; }
 .note { margin: 0; font-size: clamp(1.05rem, 3vw, 1.4rem); font-weight: 800; text-align: center; animation: pop-in 0.3s both; }
 .count {
   font-size: clamp(3.5rem, 12vmin, 6rem); font-weight: 900; color: var(--color-primary); line-height: 1;

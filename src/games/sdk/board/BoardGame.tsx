@@ -48,7 +48,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
   // Kurz das Brett mit der Gewinnreihe zeigen, dann der Siegerbildschirm.
   useEffect(() => {
     if (winnerIds === null) return
-    const t = window.setTimeout(() => setShowResult(true), 1200)
+    const t = window.setTimeout(() => setShowResult(true), 1800)
     return () => window.clearTimeout(t)
   }, [winnerIds])
 
@@ -68,7 +68,8 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
   const begin = (s: Seat[], o: O) => { setLast({ seats: s, options: o }); setOptions(o); setSeats(withDistinctColors(s)); next() }
   const toSetup = () => { setWinnerIds(null); setShowResult(false); setSeats(null); setInSetup(true) }
 
-  if (!seats && !inSetup) {
+  // Ohne "Wie letztes Mal" hätte die Lobby nur einen Knopf – dann direkt zu den Einstellungen.
+  if (!seats && !inSetup && last) {
     const rivals = last?.seats.slice(1).map((s) => s.user.name).join(', ')
     return (
       <GameLobby gameId={gameId} me={me} accounts={accounts} onExit={onExit} onNew={() => setInSetup(true)}
@@ -81,7 +82,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
 
   if (!seats) {
     return (
-      <PageLayout header={<TopBar title={title} back={() => setInSetup(false)} />}>
+      <PageLayout header={<TopBar title={title} back={last ? () => setInSetup(false) : onExit} />}>
         <BoardSetup {...setup} me={me} accounts={accounts} initial={last?.seats ?? null} onStart={(s) => begin(s, options)}>
           {renderOptions?.(options, setOptions)}
         </BoardSetup>
@@ -106,8 +107,8 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
           extra={<RoundStickers gameId={gameId} users={humans}
             awards={humans.map((u) => ({ userId: u.id, perfect: winners.length === 1 && winners[0].id === u.id, levelUp: false }))} />}>
           <Button size="lg" color="var(--color-success)" onClick={next}>Nochmal 🔁</Button>
-          <Button variant="soft" onClick={toSetup}>Einstellungen</Button>
-          <Button variant="soft" onClick={onExit}>Andere Spiele</Button>
+          <Button variant="soft" onClick={toSetup}>⚙️ Einstellungen</Button>
+          <Button variant="soft" onClick={onExit}>🏠 Andere Spiele</Button>
         </GameResult>
       )}
     </>

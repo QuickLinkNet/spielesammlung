@@ -12,9 +12,9 @@ interface Props {
 export function Keypad({ onDigit, onBack, disabled }: Props) {
   return (
     <div className={styles.keys}>
-      {KEYS.map((k, i) =>
+      {KEYS.map((k) =>
         k === '' ? (
-          <span key={i} />
+          <span key="leer" />
         ) : (
           <button
             key={k}

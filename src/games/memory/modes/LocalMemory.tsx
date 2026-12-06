@@ -40,8 +40,8 @@ export function LocalMemory({ config, onFinish, onAgain, onSetup, onExit }: Prop
         <MemoryResult players={players} scores={game.scores} moves={game.moves}
           extra={<RoundStickers gameId="memory" awards={memoryAwards(players, game.scores, game.moves, level.pairs)} users={players} />}>
           <Button size="lg" color="var(--color-success)" onClick={onAgain}>Nochmal 🔁</Button>
-          <Button variant="soft" onClick={onSetup}>Einstellungen</Button>
-          <Button variant="soft" onClick={onExit}>Andere Spiele</Button>
+          <Button variant="soft" onClick={onSetup}>⚙️ Einstellungen</Button>
+          <Button variant="soft" onClick={onExit}>🏠 Andere Spiele</Button>
         </MemoryResult>
       )}
     </PageLayout>

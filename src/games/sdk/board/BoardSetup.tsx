@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { User } from '../../../core/types'
 import { Avatar } from '../../../components/atoms/Avatar'
 import { Button } from '../../../components/atoms/Button'
+import { StickyAction } from '../../../components/molecules/StickyAction'
 import { ChoiceGroup } from '../../../components/molecules/ChoiceGroup'
 import { owlUser } from './seats'
 import type { BotLevel, Seat } from './seats'
@@ -56,7 +57,7 @@ export function BoardSetup({ me, accounts, initial, maxOpponents = 1, startLabel
   return (
     <div className={styles.setup}>
       <ChoiceGroup
-        title={multi ? `Wer spielt mit? (bis ${maxOpponents})` : 'Gegen wen spielst du?'}
+        title={multi ? `Wer spielt mit? (bis ${maxOpponents + 1} Spieler)` : 'Gegen wen spielst du?'}
         selected={multi ? picked : picked[0]}
         onSelect={toggle}
         choices={[
@@ -65,7 +66,9 @@ export function BoardSetup({ me, accounts, initial, maxOpponents = 1, startLabel
         ]}
       />
       {children}
-      <Button size="lg" color="var(--color-success)" onClick={() => onStart(seats())}>{startLabel}</Button>
+      <StickyAction>
+        <Button size="lg" color="var(--color-success)" onClick={() => onStart(seats())}>{startLabel}</Button>
+      </StickyAction>
     </div>
   )
 }

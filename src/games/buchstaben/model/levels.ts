@@ -8,7 +8,7 @@ export interface ZooLevel {
 }
 
 export const LEVELS: ZooLevel[] = [
-  { id: 'anlaut', label: 'Erster Buchstabe', icon: '🔊', hint: 'Womit fängt es an?' },
+  { id: 'anlaut', label: 'Erster Buchstabe', icon: '🅰️', hint: 'Womit fängt es an?' },
   { id: 'fehlt', label: 'Was fehlt?', icon: '🔍', hint: 'Welcher Buchstabe fehlt?' },
   { id: 'bauen', label: 'Wort bauen', icon: '🧱', hint: 'Tippe die Buchstaben der Reihe nach.' },
 ]

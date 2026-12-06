@@ -31,7 +31,8 @@ export function TicRound({ seats, round, onDone, onBack }: BoardRoundProps<null>
   useBotTurn(!over && bot !== null, useCallback(() => bot && place(botMove(board, turn, bot)), [bot, board, turn, place]))
 
   return (
-    <PageLayout width="full" header={<GameHud title="❌⭕ Drei gewinnt" current={seat.user} multi onBack={onBack} />}>
+    <PageLayout width="full" header={<GameHud title="❌⭕ Drei gewinnt" current={seat.user} multi onBack={onBack}
+      status={win ? `🏆 ${seats[win.player].user.name} gewinnt!` : over ? '🤝 Unentschieden!' : undefined} />}>
       <div className={styles.wrap}>
         <div className={styles.players}>
           {seats.map((s, i) => (

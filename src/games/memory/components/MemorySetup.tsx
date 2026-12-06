@@ -3,6 +3,7 @@ import type { User } from '../../../core/types'
 import { Avatar } from '../../../components/atoms/Avatar'
 import { Button } from '../../../components/atoms/Button'
 import { ChoiceGroup } from '../../../components/molecules/ChoiceGroup'
+import { StickyAction } from '../../../components/molecules/StickyAction'
 import { DECKS, LEVELS, levelForAge } from '../model/decks'
 import type { MemoryLevel } from '../model/decks'
 import type { MemoryConfig } from '../model/types'
@@ -54,11 +55,11 @@ export function MemorySetup({ me, accounts, mode, initial, busy = false, onStart
     <div className={styles.setup}>
       {mode === 'hier' && (
         <ChoiceGroup
-          title={`Wer spielt mit? (bis ${MAX_PLAYERS})`}
+          title={`Wer spielt mit? (bis ${MAX_PLAYERS} Spieler)`}
           selected={partnerIds.length === 0 ? ['0'] : partnerIds.map(String)}
           onSelect={togglePartner}
           choices={[
-            { value: '0', label: 'Allein', icon: <Avatar user={me} size={48} /> },
+            { value: '0', label: 'Nur ich', icon: <Avatar user={me} size={48} /> },
             ...others.map((p) => ({ value: String(p.id), label: p.name, icon: <Avatar user={p} size={48} /> })),
           ]}
         />
@@ -75,9 +76,11 @@ export function MemorySetup({ me, accounts, mode, initial, busy = false, onStart
         onSelect={setLevelId}
         choices={LEVELS.map((l, i) => ({ value: l.id, label: `${l.label} · ${l.pairs * 2} Karten`, icon: '⭐'.repeat(i + 1) }))}
       />
-      <Button size="lg" color="var(--color-success)" onClick={start} disabled={busy}>
-        {mode === 'online' ? 'Online-Spiel eröffnen ▶' : "Los geht's! ▶"}
-      </Button>
+      <StickyAction>
+        <Button size="lg" color="var(--color-success)" onClick={start} disabled={busy}>
+          {mode === 'online' ? 'Online-Spiel eröffnen ▶' : "Los geht's! ▶"}
+        </Button>
+      </StickyAction>
     </div>
   )
 }

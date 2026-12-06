@@ -81,7 +81,8 @@ export function RaceRound({ seats, options, round, onDone, onBack }: BoardRoundP
   const shown = hop ? pos.map((figs, p) => figs.map((f, i) => (p === turn && i === hop.fig ? hop.from + hop.step : f))) : pos
 
   return (
-    <PageLayout width="full" header={<GameHud title="🎲 Würfel-Wettlauf" current={seat.user} multi onBack={onBack} />}>
+    <PageLayout width="full" header={<GameHud title="🎲 Würfel-Wettlauf" current={seat.user} multi onBack={onBack}
+      status={phase === 'done' ? `🏆 ${seat.user.name} gewinnt!` : undefined} />}>
       <div className={styles.wrap}>
         <div className={styles.controls}>
           <Die value={roll} rolling={phase === 'rolling'} disabled={phase !== 'roll' || bot !== null}

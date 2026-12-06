@@ -8,7 +8,7 @@ export function SoundToggle() {
   useEffect(() => onMutedChange(setState), [])
   return (
     <IconButton label={muted ? 'Ton einschalten' : 'Ton ausschalten'} aria-pressed={muted} size="md" onClick={() => setMuted(!muted)}>
-      {muted ? '🔇' : '🔊'}
+      {muted ? '🔇' : '🎵'}
     </IconButton>
   )
 }

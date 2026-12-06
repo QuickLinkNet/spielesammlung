@@ -7,7 +7,7 @@ import { RaceRound } from './components/RaceRound'
 export default function WuerfelWettlaufGame(props: GameProps) {
   return (
     <BoardGame<RaceOptions> {...props} gameId="wuerfel" title="🎲 Würfel-Wettlauf" defaultOptions={{ figures: 2 }}
-      setup={{ startLabel: 'Würfeln! 🎲', maxOpponents: 3 }}
+      setup={{ startLabel: "Los geht's! 🎲", maxOpponents: 3 }}
       renderOptions={(o, set) => (
         <ChoiceGroup title="Wie viele Figuren hat jeder?" selected={String(o.figures)}
           onSelect={(v) => set({ figures: v === '1' ? 1 : 2 })}

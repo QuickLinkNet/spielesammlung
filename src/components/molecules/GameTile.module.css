@@ -17,3 +17,10 @@
 .desc { font-size: 1rem; color: var(--color-ink-soft); }
 .meta { font-size: 0.9rem; color: var(--color-ink-soft); font-weight: 700; }
 .soon { filter: grayscale(0.7); opacity: 0.6; }
+@media (max-width: 600px) {
+  .tile { padding: 14px 8px; border-top-width: 8px; }
+  .emoji { font-size: 2.6rem; }
+  .title { font-size: 1.1rem; }
+  .desc { display: none; }
+  .meta { font-size: 0.8rem; }
+}

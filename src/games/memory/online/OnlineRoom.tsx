@@ -101,7 +101,7 @@ export function OnlineRoom({ code, me, accounts, onLeave, onExit }: Props) {
             <p className={styles.hint}>Wenn {hostName} nochmal startet, geht es hier weiter.</p>
           )}
           <Button variant="soft" onClick={() => leave(onLeave)}>Spiel verlassen</Button>
-          <Button variant="soft" onClick={() => leave(onExit)}>Andere Spiele</Button>
+          <Button variant="soft" onClick={() => leave(onExit)}>🏠 Andere Spiele</Button>
         </MemoryResult>
       )}
     </PageLayout>

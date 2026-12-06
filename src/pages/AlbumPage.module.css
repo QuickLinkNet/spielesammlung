@@ -17,3 +17,8 @@
   width: 100%; margin: 0; padding: 0; display: grid; gap: clamp(10px, 2vw, 18px);
   grid-template-columns: repeat(auto-fill, minmax(min(30%, 120px), 1fr));
 }
+/* Handy: Seiten-Reiter in einer wischbaren Zeile, damit die Sticker gleich sichtbar sind. */
+@media (max-width: 600px) {
+  .tabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 6px; scrollbar-width: none; }
+  .tabs > * { flex-shrink: 0; }
+}
