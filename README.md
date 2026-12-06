@@ -120,7 +120,7 @@ Schema auf UPSERT, `RETURNING`, JSON-Funktionen und Window-Functions – bitte b
 - `games/sdk/LevelGame` – Einstellungen (1–2 Spieler, Stufe je Spieler nach Alter, Rundenlänge) → Runde → Nochmal
 - `games/sdk/useTurnRound` – Abwechseln, richtig/falsch, Lösung zeigen, faires Ende, Punkte
 - `components/molecules/AnswerGrid`, `organisms/GameHud`, `organisms/GameResult` – gemeinsame Bausteine
-- Eigener Teil: `model/tasks.ts` (reiner Aufgaben-Generator) + Runden-Ansicht. Vorlage: `src/games/buchstaben/`.
+- Eigener Teil: `model/tasks.ts` (reiner Aufgaben-Generator) + Runden-Ansicht. Vorlagen: `src/games/buchstaben/`, `src/games/muster/`; Aufgaben-Rahmen: `organisms/TaskFrame`.
 - Reine Logik testet `*.test.ts` direkt mit Node (`npm run test:games`, läuft auch vor jedem Deploy).
 
 ## API (Kurzüberblick)

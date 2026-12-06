@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
-import type { CSSProperties } from 'react'
 import type { User } from '../../../core/types'
 import { speak } from '../../../core/speech'
 import { SpeakButton } from '../../../components/atoms/SpeakButton'
 import { AnswerGrid } from '../../../components/molecules/AnswerGrid'
+import { TaskFrame } from '../../../components/organisms/TaskFrame'
 import type { TurnPhase } from '../../sdk/useTurnRound'
 import type { ZooLevel } from '../model/levels'
 import type { ZooTask } from '../model/tasks'
@@ -38,34 +38,22 @@ export function ZooTaskCard({ player, level, task, phase, picked, onAnswer, onSl
     if (phase === 'wrong' && task.kind === 'choice') speak(`${name} – mit ${task.answer}`)
   }, [phase, task, name])
 
+  const text = phase === 'right'
+    ? `${PRAISE[word.length % PRAISE.length]} ${task.word.emoji} zieht in deinen Zoo!`
+    : task.kind === 'choice' ? `Fast! Richtig ist ${task.answer}.` : ''
+
   return (
-    <section className={styles.card} style={{ '--pc': player.color } as CSSProperties} aria-live="polite">
+    <TaskFrame color={player.color} feedback={{ phase, text }} answers={task.kind === 'choice'
+      ? <AnswerGrid choices={task.choices} answer={task.answer} picked={picked} phase={phase} onAnswer={onAnswer} label="Buchstaben" />
+      : undefined}>
       <div className={styles.picture}>
         <span className={styles.emoji} role="img" aria-label={name}>{task.word.emoji}</span>
         <SpeakButton text={name} label={`${name} vorlesen`} />
       </div>
       <p className={styles.hint}>{level.hint}</p>
-      {task.kind === 'choice' ? (
-        <>
-          <WordDisplay word={word} gap={task.gap} filled={picked} state={phase} />
-          <Feedback phase={phase} task={task} />
-          <AnswerGrid choices={task.choices} answer={task.answer} picked={picked} phase={phase} onAnswer={onAnswer} label="Buchstaben" />
-        </>
-      ) : (
-        <>
-          <LetterBuilder key={`${player.id}-${word}`} word={word} tiles={task.tiles} onSlip={onSlip} onDone={onBuilt} disabled={phase !== 'ask'} />
-          <Feedback phase={phase} task={task} />
-        </>
-      )}
-    </section>
-  )
-}
-
-function Feedback({ phase, task }: { phase: TurnPhase; task: ZooTask }) {
-  return (
-    <p className={`${styles.feedback} ${phase !== 'ask' ? styles[phase] : ''}`} role="status">
-      {phase === 'right' && `${PRAISE[task.word.word.length % PRAISE.length]} ${task.word.emoji} zieht in deinen Zoo!`}
-      {phase === 'wrong' && task.kind === 'choice' && `Fast! Richtig ist ${task.answer}.`}
-    </p>
+      {task.kind === 'choice'
+        ? <WordDisplay word={word} gap={task.gap} filled={picked} state={phase} />
+        : <LetterBuilder key={`${player.id}-${word}`} word={word} tiles={task.tiles} onSlip={onSlip} onDone={onBuilt} disabled={phase !== 'ask'} />}
+    </TaskFrame>
   )
 }

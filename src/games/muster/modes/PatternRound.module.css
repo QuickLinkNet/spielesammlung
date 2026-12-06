@@ -1,0 +1,2 @@
+.arena { display: flex; flex-direction: column; gap: clamp(10px, 2vh, 18px); width: 100%; max-width: 900px; margin: 0 auto; }
+.necklaces { display: flex; flex-wrap: wrap; gap: 10px; }

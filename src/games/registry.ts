@@ -53,12 +53,13 @@ export const GAMES: GameDefinition[] = [
     title: 'Muster-Meister',
     emoji: '🧩',
     color: '#20c4d8',
-    description: 'Was kommt als Nächstes?',
+    description: 'Muster und Zahlenreihen knacken – Perle für Perle.',
     category: 'logik',
     minAge: 4,
-    maxPlayers: 1,
+    maxPlayers: 2,
     online: false,
-    status: 'soon',
+    status: 'ready',
+    component: lazy(() => import('./muster/MusterMeisterGame')),
   },
 ]
 

@@ -1,0 +1,18 @@
+.necklace {
+  --pc: var(--color-primary);
+  flex: 1 1 280px; display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 8px 12px; border-radius: var(--radius-lg); border: 4px solid transparent;
+  background: linear-gradient(180deg, #fff6fb, #f3e6ff); box-shadow: var(--shadow-card);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.active { border-color: var(--pc); transform: scale(1.02); }
+.string {
+  display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 0;
+  background: linear-gradient(transparent 46%, var(--pc) 46%, var(--pc) 54%, transparent 54%);
+}
+.bead {
+  width: clamp(26px, 4.5vw, 36px); height: clamp(26px, 4.5vw, 36px); border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--pc) 40%, transparent); background: rgba(255, 255, 255, 0.8);
+  display: grid; place-items: center; font-size: clamp(0.85rem, 2.8vw, 1.25rem); font-weight: 900;
+}
+.filled { border: 3px solid var(--pc); animation: pop-in 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
