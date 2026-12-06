@@ -1,5 +1,8 @@
 Options -Indexes
 
+# PWA: richtiger Dateityp fürs Manifest (sonst verweigert der Browser es wegen nosniff).
+AddType application/manifest+json .webmanifest
+
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "no-referrer"
@@ -9,8 +12,8 @@ Options -Indexes
     Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 </IfModule>
 
-# index.html nie cachen, damit die Tablets Updates sofort bekommen.
-<FilesMatch "^(index\.html|manifest\.webmanifest)$">
+# index.html, Manifest und Service Worker nie cachen, damit die Tablets Updates sofort bekommen.
+<FilesMatch "^(index\.html|manifest\.webmanifest|sw\.js)$">
     <IfModule mod_headers.c>
         Header set Cache-Control "no-cache, no-store, must-revalidate"
     </IfModule>
