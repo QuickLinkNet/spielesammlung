@@ -6,6 +6,8 @@ import { TopBar } from '../../../components/organisms/TopBar'
 import { PageLayout } from '../../../components/templates/PageLayout'
 import { RoundStickers } from '../../../stickers/RoundStickers'
 import type { GameProps } from '../types'
+import { GameLobby } from '../GameLobby'
+import { useLastConfig } from '../lastConfig'
 import { BoardSetup } from './BoardSetup'
 import type { BoardSetupOptions } from './BoardSetup'
 import { isHuman, withDistinctColors } from './seats'
@@ -29,13 +31,16 @@ interface Props<O> extends GameProps {
   /** Spiel-eigene Einstellungen unter "Gegen wen?" */
   renderOptions?: (options: O, set: (o: O) => void) => ReactNode
   renderRound: (props: BoardRoundProps<O>) => ReactNode
+  /** Für "Wie letztes Mal", z. B. "2 Figuren" */
+  describeOptions?: (options: O) => string
 }
 
 /** Gerüst für Brettspiele: Gegner wählen → Partie → Sieger + Sticker → Nochmal (anderer fängt an). */
-export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptions, renderRound, me, accounts, onFinish, onExit }: Props<O>) {
+export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptions, renderRound, describeOptions, me, accounts, onFinish, onExit }: Props<O>) {
   const [seats, setSeats] = useState<Seat[] | null>(null)
-  const [lastSeats, setLastSeats] = useState<Seat[] | null>(null)
-  const [options, setOptions] = useState(defaultOptions)
+  const [last, setLast] = useLastConfig<{ seats: Seat[]; options: O }>(gameId, me, accounts)
+  const [options, setOptions] = useState<O>(last?.options ?? defaultOptions)
+  const [inSetup, setInSetup] = useState(false)
   const [round, setRound] = useState(0)
   const [winnerIds, setWinnerIds] = useState<number[] | null>(null)
   const [showResult, setShowResult] = useState(false)
@@ -60,11 +65,24 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
 
   const next = () => { setWinnerIds(null); setShowResult(false); setRound((r) => r + 1) }
 
+  const begin = (s: Seat[], o: O) => { setLast({ seats: s, options: o }); setOptions(o); setSeats(withDistinctColors(s)); next() }
+  const toSetup = () => { setWinnerIds(null); setShowResult(false); setSeats(null); setInSetup(true) }
+
+  if (!seats && !inSetup) {
+    const rivals = last?.seats.slice(1).map((s) => s.user.name).join(', ')
+    return (
+      <GameLobby gameId={gameId} me={me} accounts={accounts} onExit={onExit} onNew={() => setInSetup(true)}
+        quick={last ? {
+          label: [last.seats.length > 2 ? `mit ${rivals}` : `gegen ${rivals}`, describeOptions?.(last.options)].filter(Boolean).join(' · '),
+          onStart: () => begin(last.seats, last.options),
+        } : null} />
+    )
+  }
+
   if (!seats) {
     return (
-      <PageLayout header={<TopBar title={title} back={onExit} />}>
-        <BoardSetup {...setup} me={me} accounts={accounts} initial={lastSeats}
-          onStart={(s) => { setLastSeats(s); setSeats(withDistinctColors(s)); next() }}>
+      <PageLayout header={<TopBar title={title} back={() => setInSetup(false)} />}>
+        <BoardSetup {...setup} me={me} accounts={accounts} initial={last?.seats ?? null} onStart={(s) => begin(s, options)}>
           {renderOptions?.(options, setOptions)}
         </BoardSetup>
       </PageLayout>
@@ -80,7 +98,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
   return (
     <>
       <div key={round} style={{ display: 'contents' }}>
-        {renderRound({ seats, options, round, onDone, onBack: () => { setWinnerIds(null); setShowResult(false); setSeats(null) } })}
+        {renderRound({ seats, options, round, onDone, onBack: toSetup })}
       </div>
       {showResult && (
         <GameResult winners={winners.length ? winners : humans} title={resultTitle}
@@ -88,7 +106,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
           extra={<RoundStickers gameId={gameId} users={humans}
             awards={humans.map((u) => ({ userId: u.id, perfect: winners.length === 1 && winners[0].id === u.id, levelUp: false }))} />}>
           <Button size="lg" color="var(--color-success)" onClick={next}>Nochmal 🔁</Button>
-          <Button variant="soft" onClick={() => { setWinnerIds(null); setShowResult(false); setSeats(null) }}>Einstellungen</Button>
+          <Button variant="soft" onClick={toSetup}>Einstellungen</Button>
           <Button variant="soft" onClick={onExit}>Andere Spiele</Button>
         </GameResult>
       )}

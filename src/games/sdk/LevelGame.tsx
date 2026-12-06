@@ -6,6 +6,8 @@ import { giveStickers } from '../../stickers/give'
 import type { StickerGift } from '../../stickers/give'
 import { TopBar } from '../../components/organisms/TopBar'
 import { PageLayout } from '../../components/templates/PageLayout'
+import { GameLobby } from './GameLobby'
+import { useLastConfig } from './lastConfig'
 import { LevelSetup } from './LevelSetup'
 import type { LevelConfig, LevelSetupOptions } from './LevelSetup'
 import { progress } from './progression'
@@ -35,7 +37,8 @@ interface Props<L extends string> extends GameProps {
 /** Gerüst für Stufen-Spiele: Einstellungen → Runde → Nochmal. Die Stufe jedes Kindes wächst mit. */
 export function LevelGame<L extends string>({ gameId, title, setup, renderRound, me, accounts, onFinish, onExit }: Props<L>) {
   const [config, setConfig] = useState<LevelConfig<L> | null>(null)
-  const [lastConfig, setLastConfig] = useState<LevelConfig<L> | null>(null)
+  const [lastConfig, setLastConfig] = useLastConfig<LevelConfig<L>>(gameId, me, accounts)
+  const [inSetup, setInSetup] = useState(false)
   const [stored, setStored] = useState<Record<number, L>>({})
   const [round, setRound] = useState(0)
   // Neue Stufen gelten ab der nächsten Runde – die laufende zeigt noch ihr Ergebnis.
@@ -71,20 +74,34 @@ export function LevelGame<L extends string>({ gameId, title, setup, renderRound,
     // Gehört zur Runde von jetzt – kommt die Antwort erst nach "Nochmal", wird sie nicht mehr gezeigt.
     giveStickers(gameId, awards).then((list) => setGifts({ round, list })).catch(() => setGifts({ round, list: [] }))
     return result.changes
-  }, [config, order, gameId, round])
+  }, [config, order, gameId, round, setLastConfig])
+
+  const begin = (c: LevelConfig<L>) => { setLastConfig(c); setConfig(c); setRound((r) => r + 1) }
+  const labelOf = (id: L) => setup.levels.find((l) => l.id === id)?.label ?? id
+  // "Wie letztes Mal" mit den inzwischen gewachsenen Stufen.
+  const quick = lastConfig && { ...lastConfig, players: lastConfig.players.map((p) => ({ ...p, level: stored[p.user.id] ?? p.level })) }
+
+  if (!config && !inSetup) {
+    return (
+      <GameLobby gameId={gameId} me={me} accounts={accounts} onExit={onExit} onNew={() => setInSetup(true)}
+        quick={quick ? {
+          label: `${quick.players.map((p) => `${p.user.name}: ${labelOf(p.level)}`).join(' · ')} · ${quick.goal} Aufgaben`,
+          onStart: () => begin(quick),
+        } : null} />
+    )
+  }
 
   if (!config) {
     return (
-      <PageLayout header={<TopBar title={title} back={onExit} />}>
-        <LevelSetup {...setup} me={me} accounts={accounts} initial={lastConfig} stored={stored}
-          onStart={(c) => { setLastConfig(c); setConfig(c); setRound((r) => r + 1) }} />
+      <PageLayout header={<TopBar title={title} back={() => setInSetup(false)} />}>
+        <LevelSetup {...setup} me={me} accounts={accounts} initial={lastConfig} stored={stored} onStart={begin} />
       </PageLayout>
     )
   }
 
   const controls: RoundControls = {
     onAgain: () => { if (pending) setConfig(pending); setPending(null); setRound((r) => r + 1) },
-    onSetup: () => { setPending(null); setConfig(null) },
+    onSetup: () => { setPending(null); setConfig(null); setInSetup(true) },
     onExit,
     onFinish,
     onRoundEnd,

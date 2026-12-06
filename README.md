@@ -122,6 +122,8 @@ Schema auf UPSERT, `RETURNING`, JSON-Funktionen und Window-Functions – bitte b
 3. Ergebnisse über `onFinish([{ userId, score, won }])` melden → Sterne und Statistik kommen automatisch.
 4. Für Online-Mehrspieler: Regeln serverseitig wie `api/src/Games/MemoryEngine.php` + `GameEngine` implementieren und in `GameRegistry::default()` eintragen – Räume, Züge (`act`) und Ergebnisse laufen dann automatisch.
 
+**Jedes Spiel startet in der Lobby** (`games/sdk/GameLobby`): offene/laufende Online-Spiele, „Neues Spiel“, „Wie letztes Mal“ (`games/sdk/lastConfig`, je Konto gemerkt) – Einstellungen erst danach. `LevelGame` und `BoardGame` machen das automatisch.
+
 **Aufgaben-Spiele mit Stufen** (wie Rechen-Rakete und Buchstaben-Zoo) brauchen fast nur die eigene Logik:
 
 - `games/sdk/LevelGame` – Einstellungen (1–2 Spieler, Stufe je Spieler nach Alter, Rundenlänge) → Runde → Nochmal

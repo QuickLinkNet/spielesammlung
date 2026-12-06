@@ -21,6 +21,7 @@ interface Props {
   code: string
   me: User
   accounts: User[]
+  /** Zurück in die Lobby (Spiel läuft weiter, dort "Weiterspielen") */
   onLeave: () => void
   onExit: () => void
 }
@@ -73,7 +74,7 @@ export function OnlineRoom({ code, me, accounts, onLeave, onExit }: Props) {
     return (
       <WaitingRoom room={room} players={players} isHost={isHost} hostName={hostName} busy={busy}
         error={actionError ?? error} onStart={() => void run(() => roomsApi.start<MemoryServerView>(code))}
-        onLeave={() => leave(onLeave)} />
+        onBack={onLeave} onLeave={() => leave(onLeave)} />
     )
   }
 
@@ -83,7 +84,7 @@ export function OnlineRoom({ code, me, accounts, onLeave, onExit }: Props) {
 
   return (
     <PageLayout width="full" header={
-      <MemoryHud players={players} scores={scores} turnUserId={g.turnUserId} moves={g.moves} onBack={() => leave(onLeave)} meId={me.id} />
+      <MemoryHud players={players} scores={scores} turnUserId={g.turnUserId} moves={g.moves} onBack={onLeave} meId={me.id} />
     }>
       <MemoryBoard view={g} level={levelForPairs(room.pairs)} players={players} active={myTurn}
         onFlip={(index) => void run(() => roomsApi.act<MemoryServerView>(code, { index }))} />

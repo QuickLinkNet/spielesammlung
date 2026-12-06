@@ -13,16 +13,18 @@ export const MAX_PLAYERS = 4
 interface Props {
   me: User
   accounts: User[]
+  /** an diesem Tablet oder online – schon in der Lobby gewählt */
+  mode: MemoryConfig['mode']
   initial?: MemoryConfig | null
+  busy?: boolean
   onStart: (config: MemoryConfig) => void
 }
 
 const youngest = (users: User[]) => Math.min(...users.map((u) => u.age ?? 8))
 
-export function MemorySetup({ me, accounts, initial, onStart }: Props) {
+export function MemorySetup({ me, accounts, mode, initial, busy = false, onStart }: Props) {
   // Kinder zuerst, Eltern danach.
   const others = accounts.filter((p) => p.id !== me.id).sort((a, b) => Number(a.role === 'admin') - Number(b.role === 'admin'))
-  const [mode, setMode] = useState<MemoryConfig['mode']>(initial?.mode ?? 'hier')
   const [partnerIds, setPartnerIds] = useState<number[]>(initial?.players.slice(1).map((p) => p.id) ?? [])
   const [deckId, setDeckId] = useState(initial?.deck.id ?? DECKS[0].id)
   const [levelId, setLevelId] = useState<MemoryLevel['id']>(initial?.level.id ?? levelForAge(me.age).id)
@@ -50,15 +52,6 @@ export function MemorySetup({ me, accounts, initial, onStart }: Props) {
 
   return (
     <div className={styles.setup}>
-      <ChoiceGroup
-        title="Wie wollt ihr spielen?"
-        selected={mode}
-        onSelect={setMode}
-        choices={[
-          { value: 'hier', label: 'An diesem Tablet', icon: '📱' },
-          { value: 'online', label: 'Jeder am eigenen Tablet', icon: '📱📱' },
-        ]}
-      />
       {mode === 'hier' && (
         <ChoiceGroup
           title={`Wer spielt mit? (bis ${MAX_PLAYERS})`}
@@ -82,8 +75,8 @@ export function MemorySetup({ me, accounts, initial, onStart }: Props) {
         onSelect={setLevelId}
         choices={LEVELS.map((l, i) => ({ value: l.id, label: `${l.label} · ${l.pairs * 2} Karten`, icon: '⭐'.repeat(i + 1) }))}
       />
-      <Button size="lg" color="var(--color-success)" onClick={start}>
-        {mode === 'online' ? 'Weiter ▶' : "Los geht's! ▶"}
+      <Button size="lg" color="var(--color-success)" onClick={start} disabled={busy}>
+        {mode === 'online' ? 'Online-Spiel eröffnen ▶' : "Los geht's! ▶"}
       </Button>
     </div>
   )

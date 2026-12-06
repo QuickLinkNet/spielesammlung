@@ -1,39 +1,84 @@
 import { useState } from 'react'
+import { errorMessage } from '../../core/api/client'
+import { roomsApi } from '../../core/api/rooms'
+import { useFeedback } from '../../core/feedback/context'
 import type { GameProps } from '../sdk/types'
+import { GameLobby } from '../sdk/GameLobby'
+import { useLastConfig } from '../sdk/lastConfig'
 import { TopBar } from '../../components/organisms/TopBar'
 import { PageLayout } from '../../components/templates/PageLayout'
-import { MemorySetup } from './components/MemorySetup'
+import { MAX_PLAYERS, MemorySetup } from './components/MemorySetup'
 import type { MemoryConfig } from './model/types'
 import { LocalMemory } from './modes/LocalMemory'
-import { OnlineMemory } from './online/OnlineMemory'
+import { OnlineRoom } from './online/OnlineRoom'
 
-/** Einstieg: Einstellungen → am selben Tablet oder online. */
+type View =
+  | { kind: 'lobby' }
+  | { kind: 'setup'; mode: MemoryConfig['mode'] }
+  | { kind: 'local'; config: MemoryConfig }
+  | { kind: 'room'; code: string }
+
+const describe = (c: MemoryConfig) => [
+  `${c.deck.icon} ${c.deck.label}`, `${c.level.pairs * 2} Karten`,
+  c.mode === 'online' ? 'online' : c.players.length > 1 ? `mit ${c.players.slice(1).map((p) => p.name).join(', ')}` : 'allein',
+].join(' · ')
+
+/** Lobby (offene Spiele, Neues Spiel, Wie letztes Mal) → Einstellungen → am Tablet oder online. */
 export default function MemoryGame({ me, accounts, onFinish, onExit }: GameProps) {
-  const [config, setConfig] = useState<MemoryConfig | null>(null)
-  const [lastConfig, setLastConfig] = useState<MemoryConfig | null>(null)
+  const { toast } = useFeedback()
+  const [view, setView] = useState<View>({ kind: 'lobby' })
+  const [last, setLast] = useLastConfig<MemoryConfig>('memory', me, accounts)
   const [round, setRound] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const lobby = () => setView({ kind: 'lobby' })
 
-  const start = (c: MemoryConfig) => {
-    setLastConfig(c)
-    setConfig(c)
-    setRound((r) => r + 1)
+  const start = async (c: MemoryConfig) => {
+    setLast(c)
+    if (c.mode === 'hier') {
+      setRound((r) => r + 1)
+      return setView({ kind: 'local', config: c })
+    }
+    setBusy(true)
+    try {
+      const room = await roomsApi.create('memory', { faces: c.deck.faces, pairs: c.level.pairs, deckLabel: c.deck.label })
+      setView({ kind: 'room', code: room.code })
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  if (!config) {
+  if (view.kind === 'lobby') {
     return (
-      <PageLayout header={<TopBar title="🃏 Memory" back={onExit} />}>
-        <MemorySetup me={me} accounts={accounts} initial={lastConfig} onStart={start} />
+      <GameLobby gameId="memory" me={me} accounts={accounts} onExit={onExit}
+        quick={last ? { label: describe(last), onStart: () => void start(last) } : null}
+        onNew={() => setView({ kind: 'setup', mode: 'hier' })}
+        online={{
+          maxSeats: MAX_PLAYERS,
+          roomLabel: (r) => `${r.deckLabel} · ${r.pairs * 2} Karten`,
+          onJoined: (code) => setView({ kind: 'room', code }),
+          onNewOnline: () => setView({ kind: 'setup', mode: 'online' }),
+        }} />
+    )
+  }
+
+  if (view.kind === 'setup') {
+    return (
+      <PageLayout header={<TopBar title={view.mode === 'online' ? '📱📱 Online-Memory' : '🃏 Memory'} back={lobby} />}>
+        <MemorySetup me={me} accounts={accounts} mode={view.mode} busy={busy}
+          initial={last?.mode === view.mode ? last : null} onStart={(c) => void start(c)} />
       </PageLayout>
     )
   }
 
-  if (config.mode === 'online') {
-    return <OnlineMemory me={me} accounts={accounts} config={config} onBack={() => setConfig(null)} onExit={onExit} />
+  if (view.kind === 'room') {
+    return <OnlineRoom code={view.code} me={me} accounts={accounts} onLeave={lobby} onExit={onExit} />
   }
 
   // Neuer key = frisch gemischtes Brett.
   return (
-    <LocalMemory key={round} config={config} onFinish={onFinish}
-      onAgain={() => setRound((r) => r + 1)} onSetup={() => setConfig(null)} onExit={onExit} />
+    <LocalMemory key={round} config={view.config} onFinish={onFinish}
+      onAgain={() => setRound((r) => r + 1)} onSetup={() => setView({ kind: 'setup', mode: 'hier' })} onExit={onExit} />
   )
 }

@@ -13,6 +13,7 @@ export default function WuerfelWettlaufGame(props: GameProps) {
           onSelect={(v) => set({ figures: v === '1' ? 1 : 2 })}
           choices={[{ value: '1', label: 'Eine · kurz', icon: '🏃' }, { value: '2', label: 'Zwei · mit Taktik', icon: '🏃🏃' }]} />
       )}
+      describeOptions={(o) => (o.figures === 1 ? '1 Figur' : '2 Figuren')}
       renderRound={(r) => <RaceRound {...r} />} />
   )
 }
