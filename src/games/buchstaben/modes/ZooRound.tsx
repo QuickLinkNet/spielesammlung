@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback } from 'react'
 import { Button } from '../../../components/atoms/Button'
 import { GameHud } from '../../../components/organisms/GameHud'
 import { GameResult } from '../../../components/organisms/GameResult'
 import { PageLayout } from '../../../components/templates/PageLayout'
 import type { RoundControls } from '../../sdk/LevelGame'
 import { useTurnRound } from '../../sdk/useTurnRound'
-import { toResults, winnersOf } from '../../sdk/winners'
-import { findLevel } from '../model/levels'
+import { LevelChanges } from '../../sdk/LevelChanges'
+import { useRoundEnd } from '../../sdk/useRoundEnd'
+import { winnersOf } from '../../sdk/winners'
+import { LEVELS, findLevel } from '../model/levels'
 import { makeTask } from '../model/tasks'
 import type { ZooTask } from '../model/tasks'
 import type { ZooConfig, ZooPlayer } from '../model/types'
@@ -21,18 +23,12 @@ interface Props extends RoundControls {
 const nextTask = (p: ZooPlayer, previous: ZooTask | null) => makeTask(p.level, previous)
 
 /** Eine Runde, bis ein Zoo voll ist. Wortbauen zählt immer als geschafft, Fehlgriffe nur als Fehler. */
-export function ZooRound({ config, onFinish, onAgain, onSetup, onExit }: Props) {
+export function ZooRound({ config, ...controls }: Props) {
   const game = useTurnRound({ players: config.players, goal: config.goal, makeTask: nextTask })
   const { task, resolve } = game
   const users = config.players.map((p) => p.user)
   const level = findLevel(game.current.level)
-  const reported = useRef(false)
-
-  useEffect(() => {
-    if (!game.finished || reported.current) return
-    reported.current = true
-    onFinish(toResults(users, game.scores))
-  }, [game.finished, game.scores, users, onFinish])
+  const changes = useRoundEnd(users, game, controls)
 
   const answer = useCallback((letter: string) => {
     if (task.kind === 'choice') resolve(letter === task.answer, letter)
@@ -48,7 +44,7 @@ export function ZooRound({ config, onFinish, onAgain, onSetup, onExit }: Props) 
   return (
     <PageLayout width="full" header={
       <GameHud title="🔤 Buchstaben-Zoo" current={game.current.user} multi={users.length > 1}
-        badge={{ icon: level.icon, label: level.label }} onBack={onSetup} />
+        badge={{ icon: level.icon, label: level.label }} onBack={controls.onSetup} />
     }>
       <div className={styles.arena}>
         <div className={styles.pens}>
@@ -62,10 +58,11 @@ export function ZooRound({ config, onFinish, onAgain, onSetup, onExit }: Props) 
           onAnswer={answer} onSlip={game.slip} onBuilt={built} />
       </div>
       {game.finished && (
-        <GameResult winners={winners} title={title} detail={detail}>
-          <Button size="lg" color="var(--color-success)" onClick={onAgain}>Nochmal 🔁</Button>
-          <Button variant="soft" onClick={onSetup}>Einstellungen</Button>
-          <Button variant="soft" onClick={onExit}>Andere Spiele</Button>
+        <GameResult winners={winners} title={title} detail={detail}
+          extra={<LevelChanges changes={changes} users={users} levels={LEVELS} />}>
+          <Button size="lg" color="var(--color-success)" onClick={controls.onAgain}>Nochmal 🔁</Button>
+          <Button variant="soft" onClick={controls.onSetup}>Einstellungen</Button>
+          <Button variant="soft" onClick={controls.onExit}>Andere Spiele</Button>
         </GameResult>
       )}
     </PageLayout>

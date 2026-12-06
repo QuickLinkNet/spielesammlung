@@ -1,0 +1,76 @@
+/**
+ * Kleine Sound-Effekte, live erzeugt per WebAudio – keine Dateien, kein Netz.
+ * Stumm-Einstellung gilt für das ganze Gerät (localStorage).
+ */
+export type SoundName = 'right' | 'wrong' | 'pop' | 'win' | 'levelUp'
+
+const MUTE_KEY = 'spielewelt.muted'
+const listeners = new Set<(muted: boolean) => void>()
+let ctx: AudioContext | null = null
+
+export function isMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setMuted(muted: boolean): void {
+  try {
+    localStorage.setItem(MUTE_KEY, muted ? '1' : '0')
+  } catch {
+    // privater Modus: dann eben nur für diese Sitzung
+  }
+  listeners.forEach((fn) => fn(muted))
+}
+
+export function onMutedChange(fn: (muted: boolean) => void): () => void {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
+
+function audio(): AudioContext | null {
+  if (typeof window === 'undefined' || !('AudioContext' in window)) return null
+  // Erst beim ersten Ton erzeugen – Browser erlauben Audio nur nach einem Tippen.
+  ctx ??= new AudioContext()
+  if (ctx.state === 'suspended') void ctx.resume()
+  return ctx
+}
+
+/** Ein weicher Ton: Frequenz in Hz, Start/Dauer in Sekunden. */
+function tone(ac: AudioContext, freq: number, start: number, duration: number, type: OscillatorType = 'sine', volume = 0.18) {
+  const osc = ac.createOscillator()
+  const gain = ac.createGain()
+  osc.type = type
+  osc.frequency.value = freq
+  const t = ac.currentTime + start
+  gain.gain.setValueAtTime(0.0001, t)
+  gain.gain.exponentialRampToValueAtTime(volume, t + 0.02)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+  osc.connect(gain).connect(ac.destination)
+  osc.start(t)
+  osc.stop(t + duration + 0.05)
+}
+
+const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, A4 = 440, F4 = 349.23
+
+const SOUNDS: Record<SoundName, (ac: AudioContext) => void> = {
+  right: (ac) => { tone(ac, E5, 0, 0.15); tone(ac, G5, 0.09, 0.22) },
+  // Falsch klingt freundlich, nicht nach "Fehler-Buzzer".
+  wrong: (ac) => { tone(ac, A4, 0, 0.18, 'triangle', 0.12); tone(ac, F4, 0.14, 0.28, 'triangle', 0.12) },
+  pop: (ac) => tone(ac, C6, 0, 0.09, 'sine', 0.12),
+  win: (ac) => [C5, E5, G5, C6].forEach((f, i) => tone(ac, f, i * 0.12, i === 3 ? 0.5 : 0.18, 'triangle')),
+  levelUp: (ac) => [G5, C6, G5, C6].forEach((f, i) => tone(ac, f * (1 + i * 0.06), 0.6 + i * 0.09, 0.16, 'square', 0.06)),
+}
+
+export function playSound(name: SoundName): void {
+  if (isMuted()) return
+  const ac = audio()
+  if (!ac) return
+  try {
+    SOUNDS[name](ac)
+  } catch {
+    // Audio ist nur Deko – nie das Spiel stören.
+  }
+}

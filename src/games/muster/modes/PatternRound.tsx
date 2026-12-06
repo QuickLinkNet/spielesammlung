@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback } from 'react'
 import { Button } from '../../../components/atoms/Button'
 import { GameHud } from '../../../components/organisms/GameHud'
 import { GameResult } from '../../../components/organisms/GameResult'
 import { PageLayout } from '../../../components/templates/PageLayout'
 import type { RoundControls } from '../../sdk/LevelGame'
 import { useTurnRound } from '../../sdk/useTurnRound'
-import { toResults, winnersOf } from '../../sdk/winners'
-import { findLevel } from '../model/levels'
+import { LevelChanges } from '../../sdk/LevelChanges'
+import { useRoundEnd } from '../../sdk/useRoundEnd'
+import { winnersOf } from '../../sdk/winners'
+import { LEVELS, findLevel } from '../model/levels'
 import { makeTask } from '../model/tasks'
 import type { Item, PatternTask } from '../model/tasks'
 import type { PatternConfig, PatternPlayer } from '../model/types'
@@ -21,19 +23,13 @@ interface Props extends RoundControls {
 const nextTask = (p: PatternPlayer, previous: PatternTask | null) => makeTask(p.level, previous)
 
 /** Eine Runde, bis eine Kette fertig ist. */
-export function PatternRound({ config, onFinish, onAgain, onSetup, onExit }: Props) {
+export function PatternRound({ config, ...controls }: Props) {
   // Muster brauchen nach einem Fehler etwas länger, damit man die Erklärung sieht.
   const game = useTurnRound({ players: config.players, goal: config.goal, makeTask: nextTask, showWrongMs: 3400 })
   const { task, resolve } = game
   const users = config.players.map((p) => p.user)
   const level = findLevel(game.current.level)
-  const reported = useRef(false)
-
-  useEffect(() => {
-    if (!game.finished || reported.current) return
-    reported.current = true
-    onFinish(toResults(users, game.scores))
-  }, [game.finished, game.scores, users, onFinish])
+  const changes = useRoundEnd(users, game, controls)
 
   const answer = useCallback((value: Item) => resolve(value === task.answer, value), [task, resolve])
 
@@ -46,7 +42,7 @@ export function PatternRound({ config, onFinish, onAgain, onSetup, onExit }: Pro
   return (
     <PageLayout width="full" header={
       <GameHud title="🧩 Muster-Meister" current={game.current.user} multi={users.length > 1}
-        badge={{ icon: level.icon, label: level.label }} onBack={onSetup} />
+        badge={{ icon: level.icon, label: level.label }} onBack={controls.onSetup} />
     }>
       <div className={styles.arena}>
         <div className={styles.necklaces}>
@@ -59,10 +55,11 @@ export function PatternRound({ config, onFinish, onAgain, onSetup, onExit }: Pro
           picked={game.picked} onAnswer={answer} />
       </div>
       {game.finished && (
-        <GameResult winners={winners} title={title} detail={detail}>
-          <Button size="lg" color="var(--color-success)" onClick={onAgain}>Nochmal 🔁</Button>
-          <Button variant="soft" onClick={onSetup}>Einstellungen</Button>
-          <Button variant="soft" onClick={onExit}>Andere Spiele</Button>
+        <GameResult winners={winners} title={title} detail={detail}
+          extra={<LevelChanges changes={changes} users={users} levels={LEVELS} />}>
+          <Button size="lg" color="var(--color-success)" onClick={controls.onAgain}>Nochmal 🔁</Button>
+          <Button variant="soft" onClick={controls.onSetup}>Einstellungen</Button>
+          <Button variant="soft" onClick={controls.onExit}>Andere Spiele</Button>
         </GameResult>
       )}
     </PageLayout>

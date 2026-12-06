@@ -28,12 +28,14 @@ interface Props<L extends string> extends LevelSetupOptions<L> {
   me: User
   accounts: User[]
   initial?: LevelConfig<L> | null
+  /** Gespeicherte Stufen je Konto ("Stufe wächst mit") */
+  stored?: Record<number, L>
   onStart: (config: LevelConfig<L>) => void
 }
 
 const SOLO = '0'
 
-export function LevelSetup<L extends string>({ me, accounts, initial, onStart, levels, levelForAge, goals, goalTitle, levelTitle, partnerTitle, startLabel, defaultGoal = 10 }: Props<L>) {
+export function LevelSetup<L extends string>({ me, accounts, initial, stored = {}, onStart, levels, levelForAge, goals, goalTitle, levelTitle, partnerTitle, startLabel, defaultGoal = 10 }: Props<L>) {
   // Kinder zuerst, Eltern danach.
   const others = accounts.filter((p) => p.id !== me.id).sort((a, b) => Number(a.role === 'admin') - Number(b.role === 'admin'))
   const [partnerId, setPartnerId] = useState(String(initial?.players[1]?.user.id ?? SOLO))
@@ -42,7 +44,8 @@ export function LevelSetup<L extends string>({ me, accounts, initial, onStart, l
 
   const partner = others.find((o) => String(o.id) === partnerId)
   const players = partner ? [me, partner] : [me]
-  const levelOf = (u: User) => chosen[u.id] ?? levelForAge(u.age)
+  // Reihenfolge: hier gewählt → gespeichert (wächst mit) → Vorschlag nach Alter
+  const levelOf = (u: User) => chosen[u.id] ?? stored[u.id] ?? levelForAge(u.age)
 
   return (
     <div className={styles.setup}>

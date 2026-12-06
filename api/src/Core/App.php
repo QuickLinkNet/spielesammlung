@@ -7,10 +7,12 @@ namespace Spiele\Core;
 use PDO;
 use Spiele\Controllers\AccountController;
 use Spiele\Controllers\AuthController;
+use Spiele\Controllers\LevelController;
 use Spiele\Controllers\RoomController;
 use Spiele\Controllers\StatsController;
 use Spiele\Database\AccountSeeder;
 use Spiele\Games\GameRegistry;
+use Spiele\Repositories\LevelRepository;
 use Spiele\Repositories\LoginAttemptRepository;
 use Spiele\Repositories\ResultRepository;
 use Spiele\Repositories\RoomRepository;
@@ -101,7 +103,7 @@ final class App
         $c->set(GameRegistry::class, static fn () => GameRegistry::default());
 
         foreach ([UserRepository::class, SessionRepository::class, LoginAttemptRepository::class,
-            ResultRepository::class, SettingRepository::class, RoomRepository::class] as $repo) {
+            ResultRepository::class, SettingRepository::class, RoomRepository::class, LevelRepository::class] as $repo) {
             $c->set($repo, static fn (Container $c) => new $repo($c->get(PDO::class)));
         }
 
@@ -123,6 +125,9 @@ final class App
         ));
         $c->set(StatsController::class, static fn (Container $c) => new StatsController(
             $c->get(AuthService::class), $c->get(ResultRepository::class), $c->get(SettingRepository::class),
+        ));
+        $c->set(LevelController::class, static fn (Container $c) => new LevelController(
+            $c->get(AuthService::class), $c->get(LevelRepository::class), $c->get(UserRepository::class),
         ));
         $c->set(RoomController::class, static fn (Container $c) => new RoomController($c->get(AuthService::class), $c->get(RoomService::class)));
     }

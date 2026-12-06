@@ -1,5 +1,6 @@
 import type { User } from '../../core/types'
 import { IconButton } from '../atoms/IconButton'
+import { SoundToggle } from '../atoms/SoundToggle'
 import styles from './GameHud.module.css'
 
 interface Props {
@@ -20,6 +21,7 @@ export function GameHud({ title, current, multi, badge, onBack }: Props) {
       <p className={styles.turn} key={current.id} role="status">
         {multi ? <><b style={{ color: current.color }}>{current.name}</b> ist dran</> : title}
       </p>
+      <SoundToggle />
       {badge && <span className={styles.level}>{badge.icon} <span className={styles.levelText}>{badge.label}</span></span>}
     </header>
   )

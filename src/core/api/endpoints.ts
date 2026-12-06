@@ -19,6 +19,14 @@ export const statsApi = {
   reset: (userId?: number) => request('DELETE', `admin/stats${userId ? `?userId=${userId}` : ''}`),
 }
 
+/** "Stufe wächst mit": levels[userId][gameId] = Stufen-ID */
+export type LevelMap = Record<string, Record<string, string>>
+
+export const levelsApi = {
+  all: () => request<{ levels: LevelMap }>('GET', 'levels').then((r) => r.levels),
+  save: (gameId: string, levels: Record<number, string>) => request('PUT', `levels/${gameId}`, { levels }),
+}
+
 export const settingsApi = {
   get: () => request<{ disabledGames: string[] }>('GET', 'settings').then((r) => r.disabledGames),
   save: (disabledGames: string[]) =>

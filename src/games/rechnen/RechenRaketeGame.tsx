@@ -16,6 +16,6 @@ const SETUP: LevelSetupOptions<LevelId> = {
 }
 
 export default function RechenRaketeGame(props: GameProps) {
-  return <LevelGame {...props} title="🚀 Rechen-Rakete" setup={SETUP}
+  return <LevelGame {...props} gameId="rechnen" title="🚀 Rechen-Rakete" setup={SETUP}
     renderRound={(config, controls) => <RocketRound config={config} {...controls} />} />
 }

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react'
-import type { PlayerResult } from '../../../core/types'
 import { Button } from '../../../components/atoms/Button'
 import { GameHud } from '../../../components/organisms/GameHud'
 import { PageLayout } from '../../../components/templates/PageLayout'
-import { toResults } from '../../sdk/winners'
-import { findLevel } from '../model/levels'
+import type { RoundControls } from '../../sdk/LevelGame'
+import { LevelChanges } from '../../sdk/LevelChanges'
+import { useRoundEnd } from '../../sdk/useRoundEnd'
+import { LEVELS, findLevel } from '../model/levels'
 import type { RocketConfig } from '../model/types'
 import { useRocketGame } from '../model/useRocketGame'
 import { RocketResult } from '../components/RocketResult'
@@ -12,26 +12,16 @@ import { RocketTrack } from '../components/RocketTrack'
 import { TaskCard } from '../components/TaskCard'
 import styles from './RocketRound.module.css'
 
-interface Props {
+interface Props extends RoundControls {
   config: RocketConfig
-  onFinish: (results: PlayerResult[]) => void
-  onAgain: () => void
-  onSetup: () => void
-  onExit: () => void
 }
 
 /** Eine Runde bis zum Mond. Das Ergebnis wird genau einmal gespeichert. */
-export function RocketRound({ config, onFinish, onAgain, onSetup, onExit }: Props) {
+export function RocketRound({ config, ...controls }: Props) {
   const game = useRocketGame(config)
   const users = config.players.map((p) => p.user)
   const level = findLevel(game.current.level)
-  const reported = useRef(false)
-
-  useEffect(() => {
-    if (!game.finished || reported.current) return
-    reported.current = true
-    onFinish(toResults(users, game.scores))
-  }, [game.finished, game.scores, users, onFinish])
+  const changes = useRoundEnd(users, game, controls)
 
   const track = (i: number) => (
     <RocketTrack player={users[i]} progress={game.progress[i]} goal={config.goal}
@@ -41,7 +31,7 @@ export function RocketRound({ config, onFinish, onAgain, onSetup, onExit }: Prop
   return (
     <PageLayout width="full" header={
       <GameHud title="🚀 Rechen-Rakete" current={game.current.user} multi={users.length > 1}
-        badge={{ icon: level.icon, label: level.label }} onBack={onSetup} />
+        badge={{ icon: level.icon, label: level.label }} onBack={controls.onSetup} />
     }>
       <div className={`${styles.arena} ${users.length > 1 ? styles.duo : ''}`}>
         {track(0)}
@@ -50,10 +40,11 @@ export function RocketRound({ config, onFinish, onAgain, onSetup, onExit }: Prop
         {users.length > 1 && track(1)}
       </div>
       {game.finished && (
-        <RocketResult players={users} scores={game.scores} mistakes={game.mistakes}>
-          <Button size="lg" color="var(--color-success)" onClick={onAgain}>Nochmal 🔁</Button>
-          <Button variant="soft" onClick={onSetup}>Einstellungen</Button>
-          <Button variant="soft" onClick={onExit}>Andere Spiele</Button>
+        <RocketResult players={users} scores={game.scores} mistakes={game.mistakes}
+          extra={<LevelChanges changes={changes} users={users} levels={LEVELS} />}>
+          <Button size="lg" color="var(--color-success)" onClick={controls.onAgain}>Nochmal 🔁</Button>
+          <Button variant="soft" onClick={controls.onSetup}>Einstellungen</Button>
+          <Button variant="soft" onClick={controls.onExit}>Andere Spiele</Button>
         </RocketResult>
       )}
     </PageLayout>

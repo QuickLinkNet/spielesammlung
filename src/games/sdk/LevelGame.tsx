@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { levelsApi } from '../../core/api/endpoints'
+import type { LevelMap } from '../../core/api/endpoints'
 import { TopBar } from '../../components/organisms/TopBar'
 import { PageLayout } from '../../components/templates/PageLayout'
 import { LevelSetup } from './LevelSetup'
 import type { LevelConfig, LevelSetupOptions } from './LevelSetup'
+import { progress } from './progression'
+import type { LevelChange, RoundStat } from './progression'
 import type { GameProps } from './types'
 
 export interface RoundControls {
@@ -11,30 +15,68 @@ export interface RoundControls {
   onSetup: () => void
   onExit: () => void
   onFinish: GameProps['onFinish']
+  /** Rundenende: Stufen anpassen + speichern; liefert die Änderungen zum Anzeigen */
+  onRoundEnd: (stats: RoundStat[]) => LevelChange[]
 }
 
 interface Props<L extends string> extends GameProps {
+  /** Muss zur ID in games/registry.ts passen (unter ihr werden die Stufen gespeichert) */
+  gameId: string
   title: string
   setup: LevelSetupOptions<L>
   /** Eine Runde; bekommt bei "Nochmal" einen neuen key = frische Aufgaben */
   renderRound: (config: LevelConfig<L>, controls: RoundControls) => ReactNode
 }
 
-/** Gerüst für Stufen-Spiele: Einstellungen → Runde → Nochmal/Einstellungen/Andere Spiele. */
-export function LevelGame<L extends string>({ title, setup, renderRound, me, accounts, onFinish, onExit }: Props<L>) {
+/** Gerüst für Stufen-Spiele: Einstellungen → Runde → Nochmal. Die Stufe jedes Kindes wächst mit. */
+export function LevelGame<L extends string>({ gameId, title, setup, renderRound, me, accounts, onFinish, onExit }: Props<L>) {
   const [config, setConfig] = useState<LevelConfig<L> | null>(null)
   const [lastConfig, setLastConfig] = useState<LevelConfig<L> | null>(null)
+  const [stored, setStored] = useState<Record<number, L>>({})
   const [round, setRound] = useState(0)
+  // Neue Stufen gelten ab der nächsten Runde – die laufende zeigt noch ihr Ergebnis.
+  const [pending, setPending] = useState<LevelConfig<L> | null>(null)
+  const order = setup.levels.map((l) => l.id)
+
+  useEffect(() => {
+    const valid = new Set<string>(setup.levels.map((l) => l.id))
+    levelsApi.all().then((all: LevelMap) => {
+      const mine: Record<number, L> = {}
+      for (const [userId, games] of Object.entries(all)) {
+        const level = games[gameId]
+        if (level && valid.has(level)) mine[Number(userId)] = level as L
+      }
+      setStored(mine)
+    }).catch(() => undefined) // ohne Netz: Vorschlag nach Alter
+  }, [gameId, setup.levels])
+
+  const onRoundEnd = useCallback((stats: RoundStat[]) => {
+    if (!config) return []
+    const result = progress(order, config.players.map((p) => ({ userId: p.user.id, level: p.level })), stats, config.goal)
+    const next = { ...config, players: config.players.map((p) => ({ ...p, level: result.levels[p.user.id] ?? p.level })) }
+    setPending(next)
+    setStored((s) => ({ ...s, ...result.levels }))
+    setLastConfig(next)
+    levelsApi.save(gameId, result.levels).catch(() => undefined)
+    return result.changes
+  }, [config, order, gameId])
+
 
   if (!config) {
     return (
       <PageLayout header={<TopBar title={title} back={onExit} />}>
-        <LevelSetup {...setup} me={me} accounts={accounts} initial={lastConfig}
+        <LevelSetup {...setup} me={me} accounts={accounts} initial={lastConfig} stored={stored}
           onStart={(c) => { setLastConfig(c); setConfig(c); setRound((r) => r + 1) }} />
       </PageLayout>
     )
   }
 
-  const controls: RoundControls = { onAgain: () => setRound((r) => r + 1), onSetup: () => setConfig(null), onExit, onFinish }
+  const controls: RoundControls = {
+    onAgain: () => { if (pending) setConfig(pending); setPending(null); setRound((r) => r + 1) },
+    onSetup: () => { setPending(null); setConfig(null) },
+    onExit,
+    onFinish,
+    onRoundEnd,
+  }
   return <div key={round} style={{ display: 'contents' }}>{renderRound(config, controls)}</div>
 }

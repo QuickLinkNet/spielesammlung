@@ -20,6 +20,6 @@ const SETUP: LevelSetupOptions<ZooLevelId> = {
 export default function BuchstabenZooGame(props: GameProps) {
   // Beim Verlassen nicht weiterreden.
   useEffect(() => stopSpeaking, [])
-  return <LevelGame {...props} title="🔤 Buchstaben-Zoo" setup={SETUP}
+  return <LevelGame {...props} gameId="buchstaben" title="🔤 Buchstaben-Zoo" setup={SETUP}
     renderRound={(config, controls) => <ZooRound config={config} {...controls} />} />
 }

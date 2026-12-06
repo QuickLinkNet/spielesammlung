@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { playSound } from '../../core/sound'
 import type { User } from '../../core/types'
 
 /**
@@ -75,6 +76,10 @@ export function useTurnRound<P extends { user: User }, T>({ players, goal, makeT
   useEffect(() => { opts.current = { players, makeTask } })
 
   useEffect(() => {
+    if (state.phase !== 'ask') playSound(state.phase)
+  }, [state.phase])
+
+  useEffect(() => {
     if (state.phase === 'ask' || state.finished) return
     const makeNext = (turn: number, previous: T | null) => opts.current.makeTask(opts.current.players[turn], previous)
     const timer = window.setTimeout(() => dispatch({ type: 'next', goal, makeNext }), state.phase === 'right' ? showRightMs : showWrongMs)
@@ -97,6 +102,7 @@ export function useTurnRound<P extends { user: User }, T>({ players, goal, makeT
     progress: state.solved.map((list) => list.length),
     solved: state.solved,
     mistakes: state.mistakes.reduce((x, y) => x + y, 0),
+    mistakesBy: state.mistakes,
     scores,
     finished: state.finished,
     resolve,

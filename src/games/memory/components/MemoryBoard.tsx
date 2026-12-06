@@ -1,5 +1,6 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import type { CSSProperties } from 'react'
+import { playSound } from '../../../core/sound'
 import type { User } from '../../../core/types'
 import type { MemoryLevel } from '../model/decks'
 import type { MemoryView } from '../model/types'
@@ -25,6 +26,16 @@ export function MemoryBoard({ view, level, players, active, onFlip }: Props) {
     '--cols-l': level.colsLandscape,
     '--rows-l': Math.ceil(total / level.colsLandscape),
   } as CSSProperties
+
+  // Klick-Geräusch beim Aufdecken, Ton beim Paar/Nicht-Paar – lokal und online gleich.
+  const [first, second] = view.open
+  const firstFace = first === undefined ? null : view.cards[first]?.face
+  const secondFace = second === undefined ? null : view.cards[second]?.face
+  useEffect(() => {
+    if (first === undefined) return
+    if (second === undefined) playSound('pop')
+    else if (firstFace && secondFace) playSound(firstFace === secondFace ? 'right' : 'wrong')
+  }, [first, second, firstFace, secondFace])
 
   return (
     <div className={`${styles.board} ${active ? '' : styles.waiting}`} style={vars}>

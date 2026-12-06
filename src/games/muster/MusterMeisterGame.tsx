@@ -16,6 +16,6 @@ const SETUP: LevelSetupOptions<PatternLevelId> = {
 }
 
 export default function MusterMeisterGame(props: GameProps) {
-  return <LevelGame {...props} title="🧩 Muster-Meister" setup={SETUP}
+  return <LevelGame {...props} gameId="muster" title="🧩 Muster-Meister" setup={SETUP}
     renderRound={(config, controls) => <PatternRound config={config} {...controls} />} />
 }

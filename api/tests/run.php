@@ -83,6 +83,15 @@ $t->expectError('Kind darf Spiele nicht ausblenden', 403, fn () => $t->call('PUT
 $t->call('PUT', 'admin/settings', ['disabledGames' => ['rechnen', '<b>']], $omaToken);
 $t->expect('Einstellungen bereinigt', $t->call('GET', 'settings', null, $kidToken)['disabledGames'] === ['rechnen']);
 
+$t->section('Stufe wächst mit');
+$t->call('PUT', 'levels/rechnen', ['levels' => [(string) $kidA => 'plusminus20', (string) $kidB => 'plus10']], $kidToken);
+$t->call('PUT', 'levels/rechnen', ['levels' => [(string) $kidA => 'mal']], $kidToken);
+$lv = $t->call('GET', 'levels', null, $kidToken)['levels'];
+$t->expect('Stufen gespeichert + überschrieben', $lv[(string) $kidA]['rechnen'] === 'mal' && $lv[(string) $kidB]['rechnen'] === 'plus10');
+$t->expectError('Stufen nur angemeldet', 401, fn () => $t->call('GET', 'levels'));
+$t->expectError('kaputte Stufe', 422, fn () => $t->call('PUT', 'levels/rechnen', ['levels' => [(string) $kidA => '<b>']], $kidToken));
+$t->expectError('unbekanntes Kind', 404, fn () => $t->call('PUT', 'levels/rechnen', ['levels' => ['999' => 'mal']], $kidToken));
+
 $t->section('Online-Memory');
 $kidBToken = $t->call('POST', 'auth/login', ['userId' => $kidB, 'pin' => '4444'])['token'];
 $t->expectError('ungültige Optionen', 422, fn () => $t->call('POST', 'rooms', ['faces' => ['a'], 'pairs' => 5], $kidToken));
