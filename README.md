@@ -115,7 +115,13 @@ Schema auf UPSERT, `RETURNING`, JSON-Funktionen und Window-Functions – bitte b
 3. Ergebnisse über `onFinish([{ userId, score, won }])` melden → Sterne und Statistik kommen automatisch.
 4. Für Online-Mehrspieler: Regeln serverseitig wie `api/src/Games/MemoryEngine.php` + `GameEngine` implementieren und in `GameRegistry::default()` eintragen – Räume, Züge (`act`) und Ergebnisse laufen dann automatisch.
 
-Beispiel ohne Server-Teil: `src/games/rechnen/` (Rechen-Rakete) – `model/` (reiner Aufgaben-Generator + Spiel-Hook), `components/`, `modes/`. Reine Logik lässt sich mit `node --experimental-strip-types` testen (siehe `tasks.test.ts`, läuft in `npm test`).
+**Aufgaben-Spiele mit Stufen** (wie Rechen-Rakete und Buchstaben-Zoo) brauchen fast nur die eigene Logik:
+
+- `games/sdk/LevelGame` – Einstellungen (1–2 Spieler, Stufe je Spieler nach Alter, Rundenlänge) → Runde → Nochmal
+- `games/sdk/useTurnRound` – Abwechseln, richtig/falsch, Lösung zeigen, faires Ende, Punkte
+- `components/molecules/AnswerGrid`, `organisms/GameHud`, `organisms/GameResult` – gemeinsame Bausteine
+- Eigener Teil: `model/tasks.ts` (reiner Aufgaben-Generator) + Runden-Ansicht. Vorlage: `src/games/buchstaben/`.
+- Reine Logik testet `*.test.ts` direkt mit Node (`npm run test:games`, läuft auch vor jedem Deploy).
 
 ## API (Kurzüberblick)
 

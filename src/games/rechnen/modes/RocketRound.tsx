@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 import type { PlayerResult } from '../../../core/types'
 import { Button } from '../../../components/atoms/Button'
+import { GameHud } from '../../../components/organisms/GameHud'
 import { PageLayout } from '../../../components/templates/PageLayout'
 import { toResults } from '../../sdk/winners'
 import { findLevel } from '../model/levels'
 import type { RocketConfig } from '../model/types'
 import { useRocketGame } from '../model/useRocketGame'
-import { RocketHud } from '../components/RocketHud'
 import { RocketResult } from '../components/RocketResult'
 import { RocketTrack } from '../components/RocketTrack'
 import { TaskCard } from '../components/TaskCard'
@@ -40,7 +40,8 @@ export function RocketRound({ config, onFinish, onAgain, onSetup, onExit }: Prop
 
   return (
     <PageLayout width="full" header={
-      <RocketHud current={game.current.user} level={level} multi={users.length > 1} onBack={onSetup} />
+      <GameHud title="🚀 Rechen-Rakete" current={game.current.user} multi={users.length > 1}
+        badge={{ icon: level.icon, label: level.label }} onBack={onSetup} />
     }>
       <div className={`${styles.arena} ${users.length > 1 ? styles.duo : ''}`}>
         {track(0)}

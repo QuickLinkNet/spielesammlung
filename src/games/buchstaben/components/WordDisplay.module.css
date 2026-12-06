@@ -1,0 +1,10 @@
+.word { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(4px, 1vw, 8px); }
+.tile {
+  min-width: clamp(38px, 9vw, 64px); height: clamp(48px, 11vw, 76px); padding: 0 4px;
+  display: grid; place-items: center; border-radius: var(--radius-sm);
+  background: var(--color-surface); box-shadow: var(--shadow-card);
+  font-size: clamp(1.6rem, 6vw, 2.8rem); font-weight: 900; color: var(--color-ink);
+}
+.gap { border: 4px dashed var(--pc, var(--color-primary)); color: var(--pc, var(--color-primary)); background: #fffbea; }
+.right { border-style: solid; border-color: var(--color-success); background: var(--color-success); color: #fff; animation: pop-in 0.35s both; }
+.wrong { border-style: solid; border-color: var(--color-success); color: var(--color-success); animation: wiggle 0.5s both; }

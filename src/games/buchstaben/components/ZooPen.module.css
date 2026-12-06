@@ -1,0 +1,15 @@
+.pen {
+  --pc: var(--color-primary);
+  flex: 1 1 280px; display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 8px 12px; border-radius: var(--radius-lg); border: 4px solid transparent;
+  background: linear-gradient(180deg, #e6f7d9, #c9ebb3); box-shadow: var(--shadow-card);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.active { border-color: var(--pc); transform: scale(1.02); }
+.slots { display: flex; flex-wrap: wrap; gap: 4px; }
+.slot {
+  width: clamp(26px, 4.5vw, 36px); height: clamp(26px, 4.5vw, 36px); border-radius: 50%;
+  border: 2px dashed rgba(60, 110, 40, 0.35); display: grid; place-items: center;
+  font-size: clamp(1rem, 3.2vw, 1.5rem);
+}
+.filled { border: 0; background: rgba(255, 255, 255, 0.7); animation: pop-in 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both; }

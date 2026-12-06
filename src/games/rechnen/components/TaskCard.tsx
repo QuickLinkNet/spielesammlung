@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react'
 import type { User } from '../../../core/types'
 import type { RocketLevel } from '../model/levels'
 import type { Task } from '../model/tasks'
-import type { RocketPhase } from '../model/types'
-import { AnswerButtons } from './AnswerButtons'
+import { AnswerGrid } from '../../../components/molecules/AnswerGrid'
+import type { TurnPhase } from '../../sdk/useTurnRound'
 import { CountVisual } from './CountVisual'
 import styles from './TaskCard.module.css'
 
@@ -11,7 +11,7 @@ interface Props {
   player: User
   level: RocketLevel
   task: Task
-  phase: RocketPhase
+  phase: TurnPhase
   picked: number | null
   onAnswer: (value: number) => void
 }
@@ -31,7 +31,7 @@ export function TaskCard({ player, level, task, phase, picked, onAnswer }: Props
         {phase === 'right' && `${PRAISE[task.answer % PRAISE.length]} 🚀`}
         {phase === 'wrong' && `Fast! Richtig ist ${task.answer}.`}
       </p>
-      <AnswerButtons choices={task.choices} answer={task.answer} picked={picked} phase={phase} onAnswer={onAnswer} />
+      <AnswerGrid choices={task.choices} answer={task.answer} picked={picked} phase={phase} onAnswer={onAnswer} />
     </section>
   )
 }

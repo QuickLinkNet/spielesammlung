@@ -1,33 +1,21 @@
-import { useState } from 'react'
 import type { GameProps } from '../sdk/types'
-import { TopBar } from '../../components/organisms/TopBar'
-import { PageLayout } from '../../components/templates/PageLayout'
-import { RocketSetup } from './components/RocketSetup'
-import type { RocketConfig } from './model/types'
+import { LevelGame } from '../sdk/LevelGame'
+import type { LevelSetupOptions } from '../sdk/LevelSetup'
+import { GOALS, LEVELS, levelForAge } from './model/levels'
+import type { LevelId } from './model/levels'
 import { RocketRound } from './modes/RocketRound'
 
-/** Einstieg: Einstellungen → Runde. Jede Runde bekommt einen neuen key = frische Aufgaben. */
-export default function RechenRaketeGame({ me, accounts, onFinish, onExit }: GameProps) {
-  const [config, setConfig] = useState<RocketConfig | null>(null)
-  const [lastConfig, setLastConfig] = useState<RocketConfig | null>(null)
-  const [round, setRound] = useState(0)
+const SETUP: LevelSetupOptions<LevelId> = {
+  levels: LEVELS,
+  levelForAge,
+  goals: GOALS,
+  goalTitle: 'Wie viele Aufgaben bis zum Mond?',
+  levelTitle: (name) => (name ? `Was rechnet ${name}?` : 'Was möchtest du rechnen?'),
+  partnerTitle: 'Wer fliegt mit?',
+  startLabel: 'Abheben! 🚀',
+}
 
-  const start = (c: RocketConfig) => {
-    setLastConfig(c)
-    setConfig(c)
-    setRound((r) => r + 1)
-  }
-
-  if (!config) {
-    return (
-      <PageLayout header={<TopBar title="🚀 Rechen-Rakete" back={onExit} />}>
-        <RocketSetup me={me} accounts={accounts} initial={lastConfig} onStart={start} />
-      </PageLayout>
-    )
-  }
-
-  return (
-    <RocketRound key={round} config={config} onFinish={onFinish}
-      onAgain={() => setRound((r) => r + 1)} onSetup={() => setConfig(null)} onExit={onExit} />
-  )
+export default function RechenRaketeGame(props: GameProps) {
+  return <LevelGame {...props} title="🚀 Rechen-Rakete" setup={SETUP}
+    renderRound={(config, controls) => <RocketRound config={config} {...controls} />} />
 }

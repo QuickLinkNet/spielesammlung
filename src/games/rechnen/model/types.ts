@@ -1,16 +1,5 @@
-import type { User } from '../../../core/types'
+import type { LevelConfig } from '../../sdk/LevelSetup'
 import type { LevelId } from './levels'
 
-export interface RocketPlayer {
-  user: User
-  level: LevelId
-}
-
-export interface RocketConfig {
-  players: RocketPlayer[]
-  /** Richtige Antworten bis zum Ziel */
-  goal: number
-}
-
-/** ask = wartet auf Antwort · right/wrong = kurze Auflösung, dann nächste Aufgabe */
-export type RocketPhase = 'ask' | 'right' | 'wrong'
+export type RocketConfig = LevelConfig<LevelId>
+export type RocketPlayer = RocketConfig['players'][number]
