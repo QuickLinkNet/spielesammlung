@@ -1,0 +1,59 @@
+// Sticker-Katalog: eine Seite pro Spiel + eine Glitzer-Seite für Level-Ups. Rein, ohne Imports (Node-Tests).
+
+export type Rarity = 'normal' | 'selten' | 'glitzer'
+
+export interface Sticker {
+  id: string
+  emoji: string
+  name: string
+  rarity: Rarity
+}
+
+export interface AlbumPage {
+  id: string
+  title: string
+  icon: string
+  /** Spiel, dessen Runden diese Seite füllen (Glitzer: alle Level-Ups) */
+  gameId: string | null
+  stickers: Sticker[]
+}
+
+type Row = [slug: string, emoji: string, name: string]
+
+function page(id: string, title: string, icon: string, gameId: string | null, normal: Row[], rare: Row[], rarity: Rarity = 'selten'): AlbumPage {
+  const make = (r: Rarity) => ([slug, emoji, name]: Row): Sticker => ({ id: `${id}-${slug}`, emoji, name, rarity: r })
+  return { id, title, icon, gameId, stickers: [...normal.map(make('normal')), ...rare.map(make(rarity))] }
+}
+
+export const PAGES: AlbumPage[] = [
+  page('rakete', 'Weltall', '🚀', 'rechnen', [
+    ['mond', '🌙', 'Mond'], ['stern', '⭐', 'Stern'], ['planet', '🪐', 'Planet'], ['komet', '☄️', 'Komet'],
+    ['ufo', '🛸', 'Ufo'], ['alien', '👽', 'Alien'], ['erde', '🌍', 'Erde'], ['satellit', '🛰️', 'Satellit'], ['fernrohr', '🔭', 'Fernrohr'],
+  ], [['astronautin', '👩‍🚀', 'Astronautin'], ['milchstrasse', '🌌', 'Milchstraße'], ['rakete', '🚀', 'Rakete']]),
+  page('zoo', 'Zoo', '🦁', 'buchstaben', [
+    ['panda', '🐼', 'Panda'], ['giraffe', '🦒', 'Giraffe'], ['elefant', '🐘', 'Elefant'], ['zebra', '🦓', 'Zebra'],
+    ['affe', '🐒', 'Affe'], ['nilpferd', '🦛', 'Nilpferd'], ['krokodil', '🐊', 'Krokodil'], ['papagei', '🦜', 'Papagei'], ['pinguin', '🐧', 'Pinguin'],
+  ], [['einhorn', '🦄', 'Einhorn'], ['drache', '🐉', 'Drache'], ['dino', '🦖', 'Dino']]),
+  page('schatz', 'Schatzkiste', '💎', 'muster', [
+    ['diamant', '💎', 'Diamant'], ['kugel', '🔮', 'Zauberkugel'], ['muschel', '🐚', 'Muschel'], ['muenze', '🪙', 'Goldmünze'],
+    ['schluessel', '🗝️', 'Schlüssel'], ['kompass', '🧭', 'Kompass'], ['schleife', '🎀', 'Schleife'], ['puzzle', '🧩', 'Puzzle'], ['regenbogen', '🌈', 'Regenbogen'],
+  ], [['pokal', '🏆', 'Pokal'], ['karte', '🗺️', 'Schatzkarte'], ['pfau', '🦚', 'Pfau']]),
+  page('meer', 'Meer', '🌊', 'memory', [
+    ['fisch', '🐠', 'Fisch'], ['krake', '🐙', 'Krake'], ['krebs', '🦀', 'Krebs'], ['schildkroete', '🐢', 'Schildkröte'],
+    ['delfin', '🐬', 'Delfin'], ['robbe', '🦭', 'Robbe'], ['kugelfisch', '🐡', 'Kugelfisch'], ['tintenfisch', '🦑', 'Tintenfisch'], ['anker', '⚓', 'Anker'],
+  ], [['wal', '🐳', 'Wal'], ['hai', '🦈', 'Hai'], ['meerjungfrau', '🧜‍♀️', 'Meerjungfrau']]),
+  page('glitzer', 'Glitzer', '✨', null, [], [
+    ['krone', '👑', 'Krone'], ['stern', '🌟', 'Glitzerstern'], ['schloss', '🏰', 'Schloss'], ['karussell', '🎠', 'Karussell'],
+    ['schmetterling', '🦋', 'Schmetterling'], ['feuerwerk', '🎆', 'Feuerwerk'], ['fee', '🧚', 'Fee'], ['kleeblatt', '🍀', 'Kleeblatt'],
+  ], 'glitzer'),
+]
+
+export const ALL_STICKERS: Sticker[] = PAGES.flatMap((p) => p.stickers)
+
+export function findSticker(id: string): Sticker | undefined {
+  return ALL_STICKERS.find((s) => s.id === id)
+}
+
+export function pageForGame(gameId: string): AlbumPage | undefined {
+  return PAGES.find((p) => p.gameId === gameId)
+}

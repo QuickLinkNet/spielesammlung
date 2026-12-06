@@ -6,6 +6,7 @@ use Spiele\Controllers\AccountController;
 use Spiele\Controllers\AuthController;
 use Spiele\Controllers\LevelController;
 use Spiele\Controllers\RoomController;
+use Spiele\Controllers\StickerController;
 use Spiele\Controllers\StatsController;
 use Spiele\Core\Router;
 
@@ -24,6 +25,8 @@ return static function (Router $r): void {
     $r->add('GET', 'settings', [StatsController::class, 'settings']);
     $r->add('GET', 'levels', [LevelController::class, 'index']);
     $r->add('PUT', 'levels/{gameId}', [LevelController::class, 'save']);
+    $r->add('GET', 'stickers', [StickerController::class, 'index']);
+    $r->add('POST', 'stickers', [StickerController::class, 'store']);
 
     $r->add('GET', 'rooms', [RoomController::class, 'index']);
     $r->add('POST', 'rooms', [RoomController::class, 'store']);

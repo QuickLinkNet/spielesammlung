@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { levelsApi } from '../../core/api/endpoints'
 import type { LevelMap } from '../../core/api/endpoints'
+import { giveStickers } from '../../stickers/give'
+import type { StickerGift } from '../../stickers/give'
 import { TopBar } from '../../components/organisms/TopBar'
 import { PageLayout } from '../../components/templates/PageLayout'
 import { LevelSetup } from './LevelSetup'
@@ -17,6 +19,8 @@ export interface RoundControls {
   onFinish: GameProps['onFinish']
   /** Rundenende: Stufen anpassen + speichern; liefert die Änderungen zum Anzeigen */
   onRoundEnd: (stats: RoundStat[]) => LevelChange[]
+  /** Sticker dieser Runde (null = kommen noch) */
+  gifts: StickerGift[] | null
 }
 
 interface Props<L extends string> extends GameProps {
@@ -36,6 +40,7 @@ export function LevelGame<L extends string>({ gameId, title, setup, renderRound,
   const [round, setRound] = useState(0)
   // Neue Stufen gelten ab der nächsten Runde – die laufende zeigt noch ihr Ergebnis.
   const [pending, setPending] = useState<LevelConfig<L> | null>(null)
+  const [gifts, setGifts] = useState<{ round: number; list: StickerGift[] } | null>(null)
   const order = setup.levels.map((l) => l.id)
 
   useEffect(() => {
@@ -58,9 +63,15 @@ export function LevelGame<L extends string>({ gameId, title, setup, renderRound,
     setStored((s) => ({ ...s, ...result.levels }))
     setLastConfig(next)
     levelsApi.save(gameId, result.levels).catch(() => undefined)
+    const awards = stats.map((st) => ({
+      userId: st.userId,
+      perfect: st.mistakes === 0 && st.solved >= config.goal,
+      levelUp: result.changes.some((c) => c.userId === st.userId && c.direction === 'up'),
+    }))
+    // Gehört zur Runde von jetzt – kommt die Antwort erst nach "Nochmal", wird sie nicht mehr gezeigt.
+    giveStickers(gameId, awards).then((list) => setGifts({ round, list })).catch(() => setGifts({ round, list: [] }))
     return result.changes
-  }, [config, order, gameId])
-
+  }, [config, order, gameId, round])
 
   if (!config) {
     return (
@@ -77,6 +88,7 @@ export function LevelGame<L extends string>({ gameId, title, setup, renderRound,
     onExit,
     onFinish,
     onRoundEnd,
+    gifts: gifts?.round === round ? gifts.list : null,
   }
   return <div key={round} style={{ display: 'contents' }}>{renderRound(config, controls)}</div>
 }

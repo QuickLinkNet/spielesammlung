@@ -15,6 +15,9 @@ export function LibraryPage() {
 
   return (
     <PageLayout header={<TopBar title={`Hallo ${me?.name ?? ''}!`} />}>
+      <button type="button" className={styles.album} onClick={() => navigate('/album')}>
+        <span aria-hidden>📒</span> Mein Sticker-Album <span aria-hidden>✨</span>
+      </button>
       {games.length === 0 ? (
         <p className={styles.empty}>Gerade sind keine Spiele freigeschaltet.</p>
       ) : (

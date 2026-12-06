@@ -7,6 +7,7 @@ import type { RoundControls } from '../../sdk/LevelGame'
 import { useTurnRound } from '../../sdk/useTurnRound'
 import { LevelChanges } from '../../sdk/LevelChanges'
 import { useRoundEnd } from '../../sdk/useRoundEnd'
+import { StickerGifts } from '../../../stickers/StickerGifts'
 import { winnersOf } from '../../sdk/winners'
 import { LEVELS, findLevel } from '../model/levels'
 import { makeTask } from '../model/tasks'
@@ -56,7 +57,10 @@ export function PatternRound({ config, ...controls }: Props) {
       </div>
       {game.finished && (
         <GameResult winners={winners} title={title} detail={detail}
-          extra={<LevelChanges changes={changes} users={users} levels={LEVELS} />}>
+          extra={<>
+            <LevelChanges changes={changes} users={users} levels={LEVELS} />
+            <StickerGifts gifts={controls.gifts} users={users} />
+          </>}>
           <Button size="lg" color="var(--color-success)" onClick={controls.onAgain}>Nochmal 🔁</Button>
           <Button variant="soft" onClick={controls.onSetup}>Einstellungen</Button>
           <Button variant="soft" onClick={controls.onExit}>Andere Spiele</Button>

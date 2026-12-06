@@ -10,6 +10,8 @@ import { levelForPairs } from '../model/decks'
 import { MemoryBoard } from '../components/MemoryBoard'
 import { MemoryHud } from '../components/MemoryHud'
 import { MemoryResult } from '../components/MemoryResult'
+import { memoryAwards } from '../model/stickers'
+import { RoundStickers } from '../../../stickers/RoundStickers'
 import { numericScores, useRoom } from './useRoom'
 import type { MemoryRoom, MemoryServerView } from './useRoom'
 import { WaitingRoom } from './WaitingRoom'
@@ -87,7 +89,10 @@ export function OnlineRoom({ code, me, accounts, onLeave, onExit }: Props) {
         onFlip={(index) => void run(() => roomsApi.act<MemoryServerView>(code, { index }))} />
       {(actionError || error) && <p className={styles.error} role="alert">{actionError ?? error}</p>}
       {finished && (
-        <MemoryResult players={players} scores={scores} moves={g.moves}>
+        <MemoryResult players={players} scores={scores} moves={g.moves}
+          // Jedes Gerät gibt nur seinem eigenen Kind Sticker – so gibt es keine doppelten.
+          extra={<RoundStickers gameId="memory" awards={memoryAwards(players, scores, g.moves, room.pairs, me.id)}
+            users={players.filter((p) => p.id === me.id)} />}>
           {isHost ? (
             <Button size="lg" color="var(--color-success)" disabled={busy}
               onClick={() => void run(() => roomsApi.start<MemoryServerView>(code))}>Nochmal 🔁</Button>

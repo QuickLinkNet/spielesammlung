@@ -13,7 +13,7 @@
     "deploy": "node scripts/deploy.mjs",
     "qr": "node scripts/qr.mjs",
     "test:api": "php api/tests/run.php",
-    "test:games": "node --test --test-reporter=dot --experimental-strip-types --no-warnings \"src/games/**/*.test.ts\"",
+    "test:games": "node --test --test-reporter=dot --experimental-strip-types --no-warnings \"src/games/**/*.test.ts\" \"src/stickers/**/*.test.ts\"",
     "test": "php api/tests/run.php && npm run test:games && npm run lint && npm run build"
   },
   "dependencies": {

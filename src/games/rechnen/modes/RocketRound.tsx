@@ -4,6 +4,7 @@ import { PageLayout } from '../../../components/templates/PageLayout'
 import type { RoundControls } from '../../sdk/LevelGame'
 import { LevelChanges } from '../../sdk/LevelChanges'
 import { useRoundEnd } from '../../sdk/useRoundEnd'
+import { StickerGifts } from '../../../stickers/StickerGifts'
 import { LEVELS, findLevel } from '../model/levels'
 import type { RocketConfig } from '../model/types'
 import { useRocketGame } from '../model/useRocketGame'
@@ -41,7 +42,10 @@ export function RocketRound({ config, ...controls }: Props) {
       </div>
       {game.finished && (
         <RocketResult players={users} scores={game.scores} mistakes={game.mistakes}
-          extra={<LevelChanges changes={changes} users={users} levels={LEVELS} />}>
+          extra={<>
+            <LevelChanges changes={changes} users={users} levels={LEVELS} />
+            <StickerGifts gifts={controls.gifts} users={users} />
+          </>}>
           <Button size="lg" color="var(--color-success)" onClick={controls.onAgain}>Nochmal 🔁</Button>
           <Button variant="soft" onClick={controls.onSetup}>Einstellungen</Button>
           <Button variant="soft" onClick={controls.onExit}>Andere Spiele</Button>

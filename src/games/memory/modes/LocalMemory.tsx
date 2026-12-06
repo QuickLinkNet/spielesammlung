@@ -8,6 +8,8 @@ import type { MemoryConfig } from '../model/types'
 import { MemoryBoard } from '../components/MemoryBoard'
 import { MemoryHud } from '../components/MemoryHud'
 import { MemoryResult } from '../components/MemoryResult'
+import { memoryAwards } from '../model/stickers'
+import { RoundStickers } from '../../../stickers/RoundStickers'
 
 interface Props {
   config: MemoryConfig
@@ -35,7 +37,8 @@ export function LocalMemory({ config, onFinish, onAgain, onSetup, onExit }: Prop
     }>
       <MemoryBoard view={game} level={level} players={players} active={!game.finished} onFlip={game.flip} />
       {game.finished && (
-        <MemoryResult players={players} scores={game.scores} moves={game.moves}>
+        <MemoryResult players={players} scores={game.scores} moves={game.moves}
+          extra={<RoundStickers gameId="memory" awards={memoryAwards(players, game.scores, game.moves, level.pairs)} users={players} />}>
           <Button size="lg" color="var(--color-success)" onClick={onAgain}>Nochmal 🔁</Button>
           <Button variant="soft" onClick={onSetup}>Einstellungen</Button>
           <Button variant="soft" onClick={onExit}>Andere Spiele</Button>

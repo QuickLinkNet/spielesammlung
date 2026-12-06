@@ -45,6 +45,7 @@ export function TopBar({ title, back, right }: Props) {
               <div className={styles.menu} role="menu">
                 {me.role === 'admin' && <button role="menuitem" onClick={() => navigate('/verwaltung')}>⚙️ Verwaltung</button>}
                 <button role="menuitem" onClick={() => navigate('/spiele')}>🎮 Alle Spiele</button>
+                <button role="menuitem" onClick={() => navigate('/album')}>📒 Sticker-Album</button>
                 <button role="menuitem" onClick={() => void logout().then(() => navigate('/'))}>👋 Abmelden</button>
               </div>
             )}

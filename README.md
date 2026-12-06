@@ -120,6 +120,7 @@ Schema auf UPSERT, `RETURNING`, JSON-Funktionen und Window-Functions – bitte b
 - `games/sdk/LevelGame` – Einstellungen (1–2 Spieler, Stufe je Spieler nach Alter, Rundenlänge) → Runde → Nochmal
 - `games/sdk/useTurnRound` – Abwechseln, richtig/falsch, Lösung zeigen, faires Ende, Punkte, Sounds
 - `games/sdk/useRoundEnd` + `progression` – „Stufe wächst mit“: nach jeder Runde Auf-/Abstieg je Kind, gespeichert auf dem Server (`levels`)
+- `stickers/` – Sticker-Album: Katalog (eine Seite je Spiel + Glitzer), Vergabe nach jeder Runde (1 normal, perfekt → selten, Level-Up → Glitzer), Album-Seite `/album`. Neues Spiel = neue Seite in `stickers/catalog.ts`
 - `components/molecules/AnswerGrid`, `organisms/GameHud`, `organisms/GameResult` – gemeinsame Bausteine
 - Eigener Teil: `model/tasks.ts` (reiner Aufgaben-Generator) + Runden-Ansicht. Vorlagen: `src/games/buchstaben/`, `src/games/muster/`; Aufgaben-Rahmen: `organisms/TaskFrame`.
 - Reine Logik testet `*.test.ts` direkt mit Node (`npm run test:games`, läuft auch vor jedem Deploy).
@@ -133,7 +134,7 @@ Alle Aufrufe unter `api/`, Anmeldung per Header `X-Auth-Token`.
 | GET | `status`, `accounts`, `stats` | öffentlich |
 | POST | `auth/login` `{userId, pin}` | öffentlich (Sperre nach 5 Fehlern, IP-Drossel) |
 | POST/GET | `auth/logout`, `auth/me` | angemeldet |
-| POST | `results` · GET `settings` · GET `levels` · PUT `levels/{gameId}` | angemeldet |
+| POST | `results` · GET `settings` · GET `levels` · PUT `levels/{gameId}` · GET/POST `stickers` | angemeldet |
 | GET/POST | `rooms`, `rooms/{code}`, `…/join`, `…/start`, `…/act`, `…/leave` | angemeldet |
 | GET/POST | `admin/accounts` | Eltern |
 | PUT/DELETE | `admin/accounts/{id}`, PUT `admin/accounts/{id}/pin`, PUT `admin/accounts/order` | Eltern |

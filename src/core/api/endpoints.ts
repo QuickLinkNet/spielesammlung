@@ -44,3 +44,11 @@ export const adminApi = {
   remove: (id: number) => request('DELETE', `admin/accounts/${id}`),
   reorder: (ids: number[]) => request('PUT', 'admin/accounts/order', { ids }),
 }
+
+/** Sticker-Album: stickers[userId][stickerId] = Anzahl */
+export type StickerCounts = Record<string, Record<string, number>>
+
+export const stickersApi = {
+  all: () => request<{ stickers: StickerCounts }>('GET', 'stickers').then((r) => r.stickers),
+  add: (gifts: Record<number, string[]>) => request('POST', 'stickers', { gifts }),
+}

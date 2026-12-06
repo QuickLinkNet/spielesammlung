@@ -92,6 +92,17 @@ $t->expectError('Stufen nur angemeldet', 401, fn () => $t->call('GET', 'levels')
 $t->expectError('kaputte Stufe', 422, fn () => $t->call('PUT', 'levels/rechnen', ['levels' => [(string) $kidA => '<b>']], $kidToken));
 $t->expectError('unbekanntes Kind', 404, fn () => $t->call('PUT', 'levels/rechnen', ['levels' => ['999' => 'mal']], $kidToken));
 
+$t->section('Sticker-Album');
+$t->call('POST', 'stickers', ['gifts' => [(string) $kidA => ['rakete-mond', 'glitzer-krone'], (string) $kidB => ['zoo-panda']]], $kidToken);
+$t->call('POST', 'stickers', ['gifts' => [(string) $kidA => ['rakete-mond']]], $kidToken);
+$st = $t->call('GET', 'stickers', null, $kidToken)['stickers'];
+$t->expect('Sticker gesammelt + doppelte gezählt', $st[(string) $kidA]['rakete-mond'] === 2 && $st[(string) $kidA]['glitzer-krone'] === 1
+    && $st[(string) $kidB]['zoo-panda'] === 1);
+$t->expectError('Sticker nur angemeldet', 401, fn () => $t->call('GET', 'stickers'));
+$t->expectError('kaputte Sticker-ID', 422, fn () => $t->call('POST', 'stickers', ['gifts' => [(string) $kidA => ['<b>']]], $kidToken));
+$t->expectError('zu viele Sticker auf einmal', 422, fn () => $t->call('POST', 'stickers', ['gifts' => [(string) $kidA => ['a', 'b', 'c', 'd', 'e']]], $kidToken));
+$t->expectError('Sticker für unbekanntes Kind', 404, fn () => $t->call('POST', 'stickers', ['gifts' => ['999' => ['a']]], $kidToken));
+
 $t->section('Online-Memory');
 $kidBToken = $t->call('POST', 'auth/login', ['userId' => $kidB, 'pin' => '4444'])['token'];
 $t->expectError('ungültige Optionen', 422, fn () => $t->call('POST', 'rooms', ['faces' => ['a'], 'pairs' => 5], $kidToken));

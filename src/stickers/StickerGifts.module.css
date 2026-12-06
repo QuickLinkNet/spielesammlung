@@ -1,0 +1,21 @@
+.box { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.title { margin: 0; font-weight: 800; color: var(--color-ink); }
+.loading { margin: 0; color: var(--color-ink-soft); font-weight: 700; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sticker {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 96px; padding: 10px 12px 8px; border-radius: var(--radius-md);
+  background: var(--color-surface); border: 3px solid var(--color-border); box-shadow: var(--shadow-card);
+  animation: sticker-in 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.emoji { font-size: 2.6rem; line-height: 1.1; }
+.name { font-weight: 800; font-size: 0.95rem; color: var(--color-ink); }
+.tag { font-size: 0.8rem; font-weight: 700; color: var(--color-ink-soft); }
+.selten { background: linear-gradient(160deg, #fff, #e9f6ff); }
+.glitzer { background: linear-gradient(135deg, #fff7d1, #ffe08a 45%, #fff3c4); }
+.glitzer .emoji { filter: drop-shadow(0 0 6px rgba(255, 190, 40, 0.9)); }
+@keyframes sticker-in {
+  from { opacity: 0; transform: scale(0.3) rotate(-25deg); }
+  to { opacity: 1; transform: scale(1) rotate(-3deg); }
+}
+@media (prefers-reduced-motion: reduce) { .sticker { animation: none; } }

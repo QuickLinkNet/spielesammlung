@@ -7,6 +7,7 @@ import { LoginPage } from '../pages/LoginPage'
 import { LibraryPage } from '../pages/LibraryPage'
 import { GamePage } from '../pages/GamePage'
 import { StatusPage } from '../pages/StatusPage'
+import { AlbumPage } from '../pages/AlbumPage'
 import { AdminPage } from '../pages/admin/AdminPage'
 import { ErrorBoundary } from './ErrorBoundary'
 
@@ -25,6 +26,7 @@ function AppRoutes() {
       <Route path="/" element={me ? <Navigate to="/spiele" replace /> : <LoginPage />} />
       <Route path="/spiele" element={<Guard><LibraryPage /></Guard>} />
       <Route path="/spiel/:gameId" element={<Guard><GamePage /></Guard>} />
+      <Route path="/album" element={<Guard><AlbumPage /></Guard>} />
       <Route path="/verwaltung" element={<Guard admin><AdminPage /></Guard>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
