@@ -14,3 +14,9 @@ Alles nur lokal committet – **nichts deployt** (wartet auf Go).
 - Neue Abhängigkeit `three` (nur im Insel-Paket, wird erst beim Öffnen geladen).
 - Frontend und Backend zusammen deployen (neue Engines in api/src/Games).
 - Keine DB-Migration nötig.
+
+## Ladehärtung (nach „ohne Ladeprobleme“)
+- **Nach einem Deploy**: offene Tablets laden fehlende Spiel-Dateien nicht mehr ins Leere – einmal automatisch frisch laden (Sperre gegen Endlosschleife), sonst freundlicher „Nochmal laden“-Hinweis. Getestet: alter Tab + neuer Build → Spiel öffnet in neuer Version.
+- **Vorladen im Leerlauf**: nach dem Start holt die App alle Spiele still nach (3D-Insel zuletzt, nicht im Datensparmodus) → danach öffnet jedes Spiel sofort, auch bei schwachem WLAN.
+- **Service Worker v3**: speichert nie mehr eine HTML-Ersatzseite als Spiel-Datei (manche Server liefern sie statt 404).
+- **Pakete**: three.js eigenes Paket (bleibt im Cache, wenn sich die Insel ändert), Verwaltung (QR-Code) eigenes Paket → Startpaket 107 → 95 kB gzip.

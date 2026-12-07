@@ -31,4 +31,6 @@ export interface GameDefinition {
   /** Bestwert (kleinster "effort" einer Solo-Runde) in Worten, z. B. "Rekord 18 Züge"; ohne = kein Rekord */
   recordLabel?: (effort: number) => string
   component?: LazyExoticComponent<ComponentType<GameProps>>
+  /** Im Leerlauf vorladen (lazyGame) */
+  preload?: () => Promise<void>
 }

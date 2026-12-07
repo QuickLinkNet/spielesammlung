@@ -6,6 +6,12 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  build: {
+    // three.js (nur Wunderinsel) als eigenes Paket: ändert sich das Spiel, bleibt die große 3D-Bibliothek im Cache.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\/]three[\/]/ }] } } },
+    // three ist ~520 kB, wird aber nur beim Öffnen der Insel bzw. im Leerlauf geladen.
+    chunkSizeWarningLimit: 600,
+  },
   server: {
     host: true,
     port: 5180,

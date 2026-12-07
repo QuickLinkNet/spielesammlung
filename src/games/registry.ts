@@ -1,10 +1,10 @@
-import { lazy } from 'react'
+import { lazyGame } from './sdk/lazyGame'
 import type { GameCategory, GameDefinition } from './sdk/types'
 
 /**
  * Zentrale Spiele-Liste. Neues Spiel:
  * 1. Ordner src/games/<id>/ mit einer Komponente (default export), die GameProps annimmt
- * 2. Eintrag hier mit status 'ready' und component: lazy(() => import('./<id>/...'))
+ * 2. Eintrag hier mit status 'ready' und ...lazyGame(() => import('./<id>/...'))
  * 3. Online-Modus optional: Engine in api/src/Games + GameRegistry::default()
  */
 export const GAMES: GameDefinition[] = [
@@ -19,7 +19,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 4,
     online: true,
     status: 'ready',
-    component: lazy(() => import('./insel/InselGame')),
+    ...lazyGame(() => import('./insel/InselGame')),
   },
   {
     id: 'memory',
@@ -33,7 +33,7 @@ export const GAMES: GameDefinition[] = [
     online: true,
     status: 'ready',
     recordLabel: (n) => `Rekord ${n} Züge`,
-    component: lazy(() => import('./memory/MemoryGame')),
+    ...lazyGame(() => import('./memory/MemoryGame')),
   },
   {
     id: 'rechnen',
@@ -46,7 +46,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 2,
     online: false,
     status: 'ready',
-    component: lazy(() => import('./rechnen/RechenRaketeGame')),
+    ...lazyGame(() => import('./rechnen/RechenRaketeGame')),
   },
   {
     id: 'uhr',
@@ -59,7 +59,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 1,
     online: false,
     status: 'ready',
-    component: lazy(() => import('./uhr/UhrProfiGame')),
+    ...lazyGame(() => import('./uhr/UhrProfiGame')),
   },
   {
     id: 'buchstaben',
@@ -72,7 +72,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 2,
     online: false,
     status: 'ready',
-    component: lazy(() => import('./buchstaben/BuchstabenZooGame')),
+    ...lazyGame(() => import('./buchstaben/BuchstabenZooGame')),
   },
   {
     id: 'muster',
@@ -85,7 +85,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 2,
     online: false,
     status: 'ready',
-    component: lazy(() => import('./muster/MusterMeisterGame')),
+    ...lazyGame(() => import('./muster/MusterMeisterGame')),
   },
   {
     id: 'schneemann',
@@ -98,7 +98,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 4,
     online: true,
     status: 'ready',
-    component: lazy(() => import('./schneemann/SchneemannGame')),
+    ...lazyGame(() => import('./schneemann/SchneemannGame')),
   },
   {
     id: 'dreigewinnt',
@@ -111,7 +111,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 2,
     online: false,
     status: 'ready',
-    component: lazy(() => import('./dreigewinnt/DreiGewinntGame')),
+    ...lazyGame(() => import('./dreigewinnt/DreiGewinntGame')),
   },
   {
     id: 'vierreihe',
@@ -124,7 +124,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 2,
     online: false,
     status: 'ready',
-    component: lazy(() => import('./vierreihe/VierInEinerReiheGame')),
+    ...lazyGame(() => import('./vierreihe/VierInEinerReiheGame')),
   },
   {
     id: 'wuerfel',
@@ -137,7 +137,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 4,
     online: false,
     status: 'ready',
-    component: lazy(() => import('./wuerfel/WuerfelWettlaufGame')),
+    ...lazyGame(() => import('./wuerfel/WuerfelWettlaufGame')),
   },
   {
     id: 'schatzsuche',
@@ -150,7 +150,7 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 2,
     online: false,
     status: 'ready',
-    component: lazy(() => import('./schatzsuche/SchatzsucheGame')),
+    ...lazyGame(() => import('./schatzsuche/SchatzsucheGame')),
   },
 ]
 

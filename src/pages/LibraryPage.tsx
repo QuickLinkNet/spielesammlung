@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../core/auth/context'
 import { GAMES } from '../games/registry'
+import { prefetchGames } from '../games/prefetchGames'
 import { GameTile } from '../components/molecules/GameTile'
 import { TopBar } from '../components/organisms/TopBar'
 import { PageLayout } from '../components/templates/PageLayout'
@@ -12,6 +14,8 @@ export function LibraryPage() {
   const games = GAMES.filter((g) => !disabledGames.includes(g.id))
     // Fertige Spiele zuerst, danach "kommt bald".
     .sort((a, b) => Number(b.status === 'ready') - Number(a.status === 'ready'))
+  // Im Leerlauf alle Spiele vorladen: danach öffnet jedes sofort, auch bei schwachem WLAN.
+  useEffect(() => prefetchGames(), [])
 
   return (
     <PageLayout header={<TopBar title={`Hallo ${me?.name ?? ''}!`} />}>

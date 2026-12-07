@@ -4,9 +4,11 @@
  * - api/: nie speichern (Konten, Ergebnisse, Sticker sind immer live)
  * Alle Pfade relativ zum Scope → läuft unter /apps/spiele/ und später auf einer Subdomain.
  */
-const CACHE = 'spielewelt-v2'
+const CACHE = 'spielewelt-v3'
 /** Höchstens so viele Build-Dateien behalten – jede neue Version bringt neue Dateinamen mit. */
-const MAX_ASSETS = 80
+const MAX_ASSETS = 120
+/** Nur echte Build-Dateien speichern – nie eine HTML-Ersatzseite (manche Server liefern sie statt 404 mit Status 200). */
+const isAsset = (res) => res.ok && !(res.headers.get('content-type') || '').includes('text/html')
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './icons/icon-192.png', './icons/icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -40,7 +42,7 @@ self.addEventListener('fetch', (event) => {
 
   if (path.startsWith('assets/')) {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).then(trimAssets) }
+      if (isAsset(res)) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).then(trimAssets) }
       return res
     })))
     return
