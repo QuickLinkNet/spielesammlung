@@ -7,7 +7,7 @@ test('Katalog: eindeutige, gültige IDs', () => {
   const ids = ALL_STICKERS.map((s) => s.id)
   assert.equal(new Set(ids).size, ids.length)
   for (const id of ids) assert.match(id, /^[a-z0-9-]{1,30}$/)
-  assert.equal(PAGES.filter((p) => p.gameId).length, 8)
+  assert.equal(PAGES.filter((p) => p.gameId).length, 9)
 })
 
 test('normale Runde: genau ein normaler Sticker von der Spiel-Seite', () => {

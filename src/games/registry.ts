@@ -9,6 +9,19 @@ import type { GameCategory, GameDefinition } from './sdk/types'
  */
 export const GAMES: GameDefinition[] = [
   {
+    id: 'insel',
+    title: 'Wunderinsel',
+    emoji: '🏝️',
+    color: '#2bb3a3',
+    description: 'Bau deine schwebende Insel – und schau, welche Tiere einziehen!',
+    category: 'kreativ',
+    minAge: 4,
+    maxPlayers: 4,
+    online: true,
+    status: 'ready',
+    component: lazy(() => import('./insel/InselGame')),
+  },
+  {
     id: 'memory',
     title: 'Memory',
     emoji: '🃏',
@@ -116,6 +129,7 @@ export const GAMES: GameDefinition[] = [
 ]
 
 export const CATEGORY_LABELS: Record<GameCategory, string> = {
+  kreativ: 'Bauen & Entdecken',
   gedaechtnis: 'Gedächtnis',
   rechnen: 'Rechnen',
   buchstaben: 'Buchstaben',

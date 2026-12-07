@@ -28,6 +28,9 @@ interface Props {
   /** "Wie letztes Mal": Beschreibung + Start; ohne = Knopf fehlt */
   quick?: { label: string; onStart: () => void } | null
   onNew: () => void
+  /** Text auf dem Neu-Knopf (Standard: "Neues Spiel") */
+  newLabel?: string
+  newHint?: string
   /** Nur Spiele mit Online-Modus: offene + eigene laufende Spiele */
   online?: OnlineLobbyOptions
   onExit: () => void
@@ -37,7 +40,7 @@ interface Props {
  * Erster Bildschirm jedes Spiels: sofort spielen, beitreten oder neu eröffnen –
  * Einstellungen (Motive, Schwierigkeit, Mitspieler) kommen erst danach.
  */
-export function GameLobby({ gameId, me, accounts, quick, onNew, online, onExit }: Props) {
+export function GameLobby({ gameId, me, accounts, quick, onNew, newLabel = 'Neues Spiel', newHint, online, onExit }: Props) {
   const game = findGame(gameId)
   return (
     <PageLayout width="narrow" header={<TopBar title={`${game?.emoji ?? ''} ${game?.title ?? ''}`} back={onExit} />}>
@@ -52,7 +55,7 @@ export function GameLobby({ gameId, me, accounts, quick, onNew, online, onExit }
           )}
           <button type="button" className={`${styles.big} ${styles.new}`} onClick={onNew}>
             <span className={styles.icon} aria-hidden>＋</span>
-            <span><b>Neues Spiel</b><small>{online ? 'Mitspieler hier am Tablet und Karten wählen' : 'Mitspieler und Einstellungen wählen'}</small></span>
+            <span><b>{newLabel}</b><small>{newHint ?? (online ? 'Mitspieler hier am Tablet und Karten wählen' : 'Mitspieler und Einstellungen wählen')}</small></span>
           </button>
           {online && (
             <button type="button" className={`${styles.big} ${styles.online}`} onClick={online.onNewOnline}>

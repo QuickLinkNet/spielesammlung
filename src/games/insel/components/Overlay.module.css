@@ -1,0 +1,66 @@
+/* Wunsch-Karte, Einzugs-Jubel, Tier-Buch, Kopfzeile – alles über der 3D-Insel. */
+.wish {
+  position: absolute; left: 12px; top: 76px; display: flex; align-items: center; gap: 6px;
+  border: none; background: none; padding: 0; animation: float 3s ease-in-out infinite;
+}
+.wishEmoji {
+  font-size: 3.2rem; line-height: 1; filter: drop-shadow(0 4px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 6px 10px rgba(43, 34, 80, 0.25));
+}
+.bubble {
+  position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-card); font-size: 1.6rem;
+}
+.bubble::before {
+  content: ''; position: absolute; left: -8px; top: 50%; width: 16px; height: 16px; background: #fff;
+  transform: translateY(-50%) rotate(45deg); border-radius: 3px;
+}
+.need { display: grid; justify-items: center; line-height: 1; }
+.need small { font-size: 0.75rem; font-weight: 800; color: var(--color-ink-soft); margin-top: 2px; }
+.done small { color: var(--color-success); }
+.speaker { font-size: 1rem; opacity: 0.6; }
+@keyframes float { 50% { transform: translateY(-6px); } }
+
+.arrival {
+  position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 5;
+  display: grid; justify-items: center; gap: 4px; padding: 18px 28px; border: 5px solid #fff;
+  border-radius: var(--radius-xl); background: linear-gradient(160deg, #fff7d1, #ffe3f1);
+  box-shadow: var(--shadow-pop); font-size: 1.35rem; color: var(--color-ink);
+  animation: arrive 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.arrival small { font-size: 0.95rem; color: var(--color-primary); font-weight: 700; }
+.arrivalEmoji { font-size: 4.5rem; line-height: 1; animation: wiggle 0.8s ease 0.5s 2; }
+@keyframes arrive { from { transform: translate(-50%, -40px) scale(0.4); opacity: 0; } }
+
+.book { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.page {
+  width: 100%; display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border: 3px dashed var(--color-border);
+  border-radius: var(--radius-md); background: var(--color-surface-soft); color: var(--color-ink-soft);
+}
+.page small { font-size: 0.8rem; }
+.pageEmoji { font-size: 2.4rem; line-height: 1.1; filter: grayscale(1) brightness(0.4) opacity(0.35); }
+.here { border-style: solid; border-color: var(--color-success); background: #fff; color: var(--color-ink); }
+.here .pageEmoji { filter: none; }
+
+.hud {
+  position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 12px 10px; pointer-events: none;
+}
+.hud > * { pointer-events: auto; }
+.title {
+  flex: 1; font-size: 1.25rem; font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(43, 34, 80, 0.35);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px; border: none;
+  border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.9); box-shadow: var(--shadow-card);
+  font-size: 1.1rem; font-weight: 800; color: var(--color-ink);
+}
+.players { display: flex; gap: 4px; }
+.doneBtn { background: var(--color-success); color: #fff; }
+
+@media (max-width: 600px) {
+  .title { font-size: 1rem; }
+  .wish { top: 70px; }
+  .wishEmoji { font-size: 2.6rem; }
+  .bubble { font-size: 1.3rem; }
+}

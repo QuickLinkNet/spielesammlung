@@ -2,7 +2,7 @@
  * Kleine Sound-Effekte, live erzeugt per WebAudio – keine Dateien, kein Netz.
  * Stumm-Einstellung gilt für das ganze Gerät (localStorage).
  */
-export type SoundName = 'right' | 'wrong' | 'pop' | 'win' | 'levelUp'
+export type SoundName = 'right' | 'wrong' | 'pop' | 'win' | 'levelUp' | 'place' | 'magic' | 'whoosh'
 
 const MUTE_KEY = 'spielewelt.muted'
 const listeners = new Set<(muted: boolean) => void>()
@@ -66,7 +66,7 @@ function tone(ac: AudioContext, freq: number, start: number, duration: number, t
   osc.stop(t + duration + 0.05)
 }
 
-const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, A4 = 440, F4 = 349.23
+const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, A4 = 440, F4 = 349.23, G4 = 392, E6 = 1318.5
 
 const SOUNDS: Record<SoundName, (ac: AudioContext) => void> = {
   right: (ac) => { tone(ac, E5, 0, 0.15); tone(ac, G5, 0.09, 0.22) },
@@ -75,6 +75,11 @@ const SOUNDS: Record<SoundName, (ac: AudioContext) => void> = {
   pop: (ac) => tone(ac, C6, 0, 0.09, 'sine', 0.12),
   win: (ac) => [C5, E5, G5, C6].forEach((f, i) => tone(ac, f, i * 0.12, i === 3 ? 0.5 : 0.18, 'triangle')),
   levelUp: (ac) => [G5, C6, G5, C6].forEach((f, i) => tone(ac, f * (1 + i * 0.06), 0.6 + i * 0.09, 0.16, 'square', 0.06)),
+  // Bauen: weiches "Plopp" mit kleinem Nachklang
+  place: (ac) => { tone(ac, G4, 0, 0.09, 'triangle', 0.16); tone(ac, C5 * 1.5, 0.05, 0.12, 'sine', 0.08) },
+  // Etwas Neues entdeckt: funkelnde Leiter nach oben
+  magic: (ac) => [C5, E5, G5, C6, E6].forEach((f, i) => tone(ac, f, i * 0.07, i === 4 ? 0.6 : 0.2, 'sine', 0.13)),
+  whoosh: (ac) => { tone(ac, 220, 0, 0.25, 'sine', 0.06); tone(ac, 330, 0.08, 0.3, 'sine', 0.05) },
 }
 
 export function playSound(name: SoundName): void {

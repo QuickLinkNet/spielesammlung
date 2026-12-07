@@ -1,0 +1,2 @@
+/* Ganzer Bildschirm für die Insel – ohne Seitenrand, die Insel ist die Bühne. */
+.screen { position: fixed; inset: 0; overflow: hidden; user-select: none; }

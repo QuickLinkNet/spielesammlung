@@ -202,6 +202,7 @@ final class RoomService
             'hostId' => (int) $room['host_id'],
             'version' => (int) $room['version'],
             'deckLabel' => $options['deckLabel'] ?? '',
+            'label' => (string) ($options['label'] ?? $options['deckLabel'] ?? ''),
             'pairs' => (int) ($options['pairs'] ?? 0),
             'playerIds' => $this->rooms->playerIds($code),
             'game' => $state ? $this->games->get($room['game_id'])->view($state) : null,

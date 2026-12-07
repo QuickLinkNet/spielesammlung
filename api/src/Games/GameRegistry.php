@@ -21,7 +21,7 @@ final class GameRegistry
 
     public static function default(): self
     {
-        return new self(new MemoryEngine());
+        return new self(new MemoryEngine(), new IslandEngine());
     }
 
     public function get(string $id): GameEngine

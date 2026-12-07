@@ -123,6 +123,24 @@ $t->call('POST', "rooms/{$code}/leave", null, $kidBToken);
 $t->expect('Verlassen schließt Raum', $t->call('GET', "rooms/{$code}", null, $kidToken)['room']['status'] === 'finished'
     || $t->call('GET', "rooms/{$code}", null, $kidToken)['room']['status'] === 'closed');
 
+$t->section('Wunderinsel online');
+$isle = $t->call('POST', 'rooms', ['gameId' => 'insel'], $kidToken)['room'];
+$ic = $isle['code'];
+$t->expect('Insel-Raum hat Lobby-Text', $isle['label'] === 'Wunderinsel');
+$t->call('POST', "rooms/{$ic}/join", null, $kidBToken);
+$t->call('POST', "rooms/{$ic}/start", null, $kidToken);
+$g = $t->call('POST', "rooms/{$ic}/act", ['type' => 'place', 'index' => 0, 'tool' => 'moehre'], $kidBToken)['room']['game'];
+$t->expect('Bauen ohne Reihenfolge, Feld gesetzt', $g['tiles'][0] === ['g' => 'gras', 'i' => 'moehre'] && $g['last']['by'] === $kidB);
+$g = $t->call('POST', "rooms/{$ic}/act", ['type' => 'place', 'index' => 0, 'tool' => 'wasser'], $kidToken)['room']['game'];
+$t->expect('Wasser spült das Ding weg', $g['tiles'][0] === ['g' => 'wasser', 'i' => null]);
+$t->expectError('unbekanntes Werkzeug', 422, fn () => $t->call('POST', "rooms/{$ic}/act", ['index' => 1, 'tool' => 'lava'], $kidToken));
+$t->expectError('Feld außerhalb', 422, fn () => $t->call('POST', "rooms/{$ic}/act", ['index' => 64, 'tool' => 'baum'], $kidToken));
+$done = $t->call('POST', "rooms/{$ic}/act", ['type' => 'done'], $kidBToken)['room'];
+$t->expect('Fertig beendet die Insel', $done['status'] === 'finished');
+$stats = $t->call('GET', 'stats')['stats'];
+$t->expect('Insel zählt für beide als gewonnen', ($stats[(string) $kidA]['insel']['won'] ?? 0) === 1 && ($stats[(string) $kidB]['insel']['won'] ?? 0) === 1);
+$t->call('POST', "rooms/{$ic}/leave", null, $kidToken);
+
 $t->section('IP-Drossel');
 for ($i = 0; $i < 30; $i++) {
     $t->raw('POST', 'auth/login', ['userId' => $kidA, 'pin' => '9999'], null, '10.0.0.9');

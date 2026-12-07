@@ -1,7 +1,7 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { PlayerResult, User } from '../../core/types'
 
-export type GameCategory = 'gedaechtnis' | 'rechnen' | 'buchstaben' | 'logik' | 'klassiker'
+export type GameCategory = 'kreativ' | 'gedaechtnis' | 'rechnen' | 'buchstaben' | 'logik' | 'klassiker'
 
 /** Was jedes Spiel von der Plattform bekommt. */
 export interface GameProps {

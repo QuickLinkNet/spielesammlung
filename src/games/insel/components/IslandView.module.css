@@ -1,0 +1,16 @@
+/* Himmel hinter der (durchsichtigen) 3D-Leinwand: Tag ↔ Nacht weich überblendet. */
+.sky {
+  position: absolute; inset: 0; overflow: hidden;
+  background: linear-gradient(180deg, #8fd3ff 0%, #c9ecff 45%, #fff3d6 100%);
+}
+.sky::before {
+  content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease;
+  background: linear-gradient(180deg, #0d1240 0%, #2a2a78 50%, #5b3c8f 100%);
+}
+.night::before { opacity: 1; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.broken {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 1; width: min(90%, 420px);
+  padding: 20px; border-radius: var(--radius-lg); background: #fff; box-shadow: var(--shadow-pop);
+  text-align: center; font-size: 1.1rem; font-weight: 700;
+}

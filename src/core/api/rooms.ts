@@ -10,6 +10,8 @@ export interface Room<TGame = unknown> {
   hostId: number
   version: number
   deckLabel: string
+  /** Kurzbeschreibung für die Lobby (alle Spiele) */
+  label: string
   pairs: number
   playerIds: number[]
   game: TGame | null
