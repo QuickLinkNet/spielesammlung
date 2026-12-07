@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { User } from '../../../core/types'
 import { errorMessage } from '../../../core/api/client'
 import { roomsApi } from '../../../core/api/rooms'
@@ -50,6 +50,10 @@ export function OnlineRoom({ code, me, accounts, onLeave, onExit }: Props) {
       setBusy(false)
     }
   }
+  // Stabiler Klick-Handler: Karten zeichnen sich nur neu, wenn sich an ihnen etwas ändert.
+  const runRef = useRef(run)
+  useEffect(() => { runRef.current = run })
+  const flip = useCallback((index: number) => void runRef.current(() => roomsApi.act<MemoryServerView>(code, { index })), [code])
   const leave = (then: () => void) => void roomsApi.leave(code).catch(() => undefined).finally(then)
 
   if (!room) {
@@ -87,7 +91,7 @@ export function OnlineRoom({ code, me, accounts, onLeave, onExit }: Props) {
       <MemoryHud players={players} scores={scores} turnUserId={g.turnUserId} moves={g.moves} onBack={onLeave} meId={me.id} />
     }>
       <MemoryBoard view={g} level={levelForPairs(room.pairs)} players={players} active={myTurn}
-        onFlip={(index) => void run(() => roomsApi.act<MemoryServerView>(code, { index }))} />
+        onFlip={flip} />
       {(actionError || error) && <p className={styles.error} role="alert">{actionError ?? error}</p>}
       {finished && (
         <MemoryResult players={players} scores={scores} moves={g.moves}

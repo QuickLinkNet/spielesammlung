@@ -7,6 +7,8 @@ export type SoundName = 'right' | 'wrong' | 'pop' | 'win' | 'levelUp'
 const MUTE_KEY = 'spielewelt.muted'
 const listeners = new Set<(muted: boolean) => void>()
 let ctx: AudioContext | null = null
+let sleepTimer: number | undefined
+const SLEEP_AFTER_MS = 4000
 
 export function isMuted(): boolean {
   try {
@@ -33,8 +35,19 @@ export function onMutedChange(fn: (muted: boolean) => void): () => void {
 function audio(): AudioContext | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null
   // Erst beim ersten Ton erzeugen – Browser erlauben Audio nur nach einem Tippen.
-  ctx ??= new AudioContext()
-  if (ctx.state === 'suspended') void ctx.resume()
+  try {
+    ctx ??= new AudioContext()
+  } catch {
+    return null
+  }
+  if (ctx.state === 'closed') ctx = new AudioContext()
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined)
+  // Nach ein paar stillen Sekunden schlafen legen – ein wacher AudioContext hält
+  // auf Tablets den Audio-Treiber dauerhaft an (Akku, Ruckeln nach Stunden).
+  window.clearTimeout(sleepTimer)
+  sleepTimer = window.setTimeout(() => {
+    if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined)
+  }, SLEEP_AFTER_MS)
   return ctx
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { shuffle } from '../../../core/random'
 import type { MemoryCard, MemoryView } from './types'
 
@@ -49,6 +49,8 @@ export function useLocalMemory(faces: string[], pairs: number, playerIds: number
     return () => window.clearTimeout(timer)
   }, [state.open, state.cards])
 
+  const flip = useCallback((index: number) => dispatch({ type: 'flip', index }), [])
+
   const scores: Record<number, number> = {}
   for (const id of playerIds) scores[id] = state.cards.filter((c) => c.matchedBy === id).length / 2
 
@@ -59,6 +61,6 @@ export function useLocalMemory(faces: string[], pairs: number, playerIds: number
     moves: state.moves,
     scores,
     finished: state.cards.every((c) => c.matchedBy !== null),
-    flip: (index: number) => dispatch({ type: 'flip', index }),
+    flip,
   }
 }

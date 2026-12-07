@@ -76,7 +76,8 @@ function OpenRooms({ gameId, me, accounts, options }: { gameId: string; me: User
 
   const poll = useCallback(async () => {
     try {
-      setRooms((await roomsApi.list()).filter((r) => r.gameId === gameId))
+      const next = (await roomsApi.list()).filter((r) => r.gameId === gameId)
+      setRooms((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
       setOffline(false)
     } catch {
       setOffline(true)

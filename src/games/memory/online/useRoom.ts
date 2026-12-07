@@ -17,7 +17,8 @@ export interface MemoryServerView {
 
 export type MemoryRoom = Room<MemoryServerView>
 
-const POLL_MS = 700
+/** Takt je Phase: im Spiel flott, im Warteraum/Ergebnis gemütlich (schont Tablet, Akku und Server). */
+const POLL_MS = { playing: 700, waiting: 1500, finished: 2000 } as const
 
 /**
  * Hält einen Raum aktuell. Antworten mit älterer Version werden verworfen,
@@ -29,7 +30,8 @@ export function useRoom(code: string) {
   const version = useRef(-1)
 
   const apply = useCallback((r: MemoryRoom) => {
-    if (r.version >= version.current) {
+    // Gleiche Version = nichts passiert → kein neues Zeichnen (sonst alle 0,7 s das ganze Brett).
+    if (r.version > version.current) {
       version.current = r.version
       setRoom(r)
     }
@@ -44,8 +46,8 @@ export function useRoom(code: string) {
     }
   }, [code, apply])
 
-  const stopped = room?.status === 'closed'
-  usePolling(poll, POLL_MS, !stopped)
+  const status = room?.status ?? 'waiting'
+  usePolling(poll, status === 'closed' ? 0 : POLL_MS[status], status !== 'closed')
 
   return { room, error, apply }
 }

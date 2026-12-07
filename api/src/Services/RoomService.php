@@ -59,7 +59,15 @@ final class RoomService
         if ($room['status'] === 'playing') {
             $state = $this->state($room);
             if ($this->games->get($room['game_id'])->needsTick($state, microtime(true))) {
-                Database::transaction($this->pdo, fn () => $this->mutate($code, static fn () => null));
+                Database::transaction($this->pdo, function () use ($code): void {
+                    // Mehrere Geräte fragen gleichzeitig: nur wer als Erster die Sperre hat, dreht um.
+                    // Die anderen sehen danach den fertigen Zustand statt eines Fehlers.
+                    $fresh = $this->room($code);
+                    $engine = $this->games->get($fresh['game_id']);
+                    if ($fresh['status'] === 'playing' && $engine->needsTick($this->state($fresh), microtime(true))) {
+                        $this->mutate($code, static fn () => null);
+                    }
+                });
             }
         }
         return $this->view($code);

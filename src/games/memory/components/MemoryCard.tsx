@@ -11,6 +11,10 @@ interface Props {
   onFlip: (index: number) => void
 }
 
+const same = (a: Props, b: Props) =>
+  a.card.face === b.card.face && a.card.matchedBy === b.card.matchedBy && a.index === b.index
+  && a.faceUp === b.faceUp && a.ownerColor === b.ownerColor && a.disabled === b.disabled && a.onFlip === b.onFlip
+
 export const MemoryCard = memo(function MemoryCard({ card, index, faceUp, ownerColor, disabled, onFlip }: Props) {
   const matched = card.matchedBy !== null
   return (
@@ -29,4 +33,4 @@ export const MemoryCard = memo(function MemoryCard({ card, index, faceUp, ownerC
       </span>
     </button>
   )
-})
+}, same)

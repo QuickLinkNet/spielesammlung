@@ -9,4 +9,4 @@
 @media (orientation: landscape) {
   .board { --cols: var(--cols-l); --rows: var(--rows-l); }
 }
-.waiting { filter: saturate(0.85); }
+.waiting { cursor: default; }

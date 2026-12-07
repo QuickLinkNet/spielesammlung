@@ -4,7 +4,9 @@
  * - api/: nie speichern (Konten, Ergebnisse, Sticker sind immer live)
  * Alle Pfade relativ zum Scope → läuft unter /apps/spiele/ und später auf einer Subdomain.
  */
-const CACHE = 'spielewelt-v1'
+const CACHE = 'spielewelt-v2'
+/** Höchstens so viele Build-Dateien behalten – jede neue Version bringt neue Dateinamen mit. */
+const MAX_ASSETS = 80
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './icons/icon-192.png', './icons/icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -38,7 +40,7 @@ self.addEventListener('fetch', (event) => {
 
   if (path.startsWith('assets/')) {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)) }
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).then(trimAssets) }
       return res
     })))
     return
@@ -53,3 +55,11 @@ self.addEventListener('fetch', (event) => {
     return hit || fresh
   }))
 })
+
+/** Älteste Build-Dateien löschen (Cache-Einträge liegen in Einfüge-Reihenfolge vor). */
+function trimAssets() {
+  return caches.open(CACHE).then((c) => c.keys().then((keys) => {
+    const assets = keys.filter((k) => new URL(k.url).pathname.includes('/assets/'))
+    return Promise.all(assets.slice(0, Math.max(0, assets.length - MAX_ASSETS)).map((k) => c.delete(k)))
+  })).catch(() => undefined)
+}
