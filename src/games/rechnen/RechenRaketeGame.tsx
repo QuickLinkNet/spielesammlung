@@ -10,12 +10,11 @@ const SETUP: LevelSetupOptions<LevelId> = {
   levelForAge,
   goals: GOALS,
   goalTitle: 'Wie viele Aufgaben bis zum Mond?',
-  levelTitle: (name) => (name ? `Was rechnet ${name}?` : 'Was möchtest du rechnen?'),
-  partnerTitle: 'Wer fliegt mit?',
+  levelTitle: 'Was möchtest du rechnen?',
   startLabel: 'Abheben! 🚀',
 }
 
 export default function RechenRaketeGame(props: GameProps) {
-  return <LevelGame {...props} gameId="rechnen" title="🚀 Rechen-Rakete" setup={SETUP}
+  return <LevelGame {...props} gameId="rechnen" title="🚀 Rechen-Rakete" setup={SETUP} online
     renderRound={(config, controls) => <RocketRound config={config} {...controls} />} />
 }

@@ -10,12 +10,11 @@ const SETUP: LevelSetupOptions<PatternLevelId> = {
   levelForAge,
   goals: GOALS,
   goalTitle: 'Wie lang wird die Kette?',
-  levelTitle: (name) => (name ? `Welche Muster für ${name}?` : 'Welche Muster möchtest du?'),
-  partnerTitle: 'Wer spielt mit?',
+  levelTitle: 'Welche Muster möchtest du?',
   startLabel: "Los geht's! 🧩",
 }
 
 export default function MusterMeisterGame(props: GameProps) {
-  return <LevelGame {...props} gameId="muster" title="🧩 Muster-Meister" setup={SETUP}
+  return <LevelGame {...props} gameId="muster" title="🧩 Muster-Meister" setup={SETUP} online
     renderRound={(config, controls) => <PatternRound config={config} {...controls} />} />
 }

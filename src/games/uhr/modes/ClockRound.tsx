@@ -1,4 +1,5 @@
 import { Button } from '../../../components/atoms/Button'
+import { useDuel } from '../../../core/duel/context'
 import { GameHud } from '../../../components/organisms/GameHud'
 import { GameResult } from '../../../components/organisms/GameResult'
 import { PageLayout } from '../../../components/templates/PageLayout'
@@ -20,6 +21,7 @@ interface Props extends RoundControls {
 /** Eine Runde Uhr-Profi bis das Kuckucks-Gewicht oben ist. Ergebnis wird genau einmal gespeichert. */
 export function ClockRound({ config, ...controls }: Props) {
   const game = useClockGame(config)
+  const duel = useDuel()
   const users = config.players.map((p) => p.user)
   const me = users[0]
   const level = findLevel(game.current.level)
@@ -36,7 +38,7 @@ export function ClockRound({ config, ...controls }: Props) {
         <ClockTaskCard key={game.taskNo} player={game.current.user} level={level} task={game.task}
           phase={game.phase} picked={game.picked} onAnswer={game.answer} />
       </div>
-      {game.finished && (
+      {game.finished && !duel && (
         <GameResult winners={[me]} title={`Du bist ein Uhr-Profi, ${me.name}! 🕰️`}
           detail={game.mistakes === 0 ? 'Alles richtig – wow!' : `${score} richtig, ${game.mistakes}× daneben.`}
           extra={<>

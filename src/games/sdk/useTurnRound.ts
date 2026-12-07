@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useDuel } from '../../core/duel/context'
 import { playSound } from '../../core/sound'
 import type { User } from '../../core/types'
 
@@ -7,6 +8,7 @@ import type { User } from '../../core/types'
  *  - Spieler wechseln sich ab, jeder bekommt Aufgaben auf seiner Stufe
  *  - richtig = +1 Fortschritt, falsch = Lösung zeigen; danach automatisch weiter
  *  - faires Ende: erst wenn alle gleich oft dran waren und jemand das Ziel erreicht hat
+ *  - im Online-Duell (DuelContext): jede Antwort geht an den Server, ist jemand am Ziel, endet die Runde
  */
 export type TurnPhase = 'ask' | 'right' | 'wrong'
 export type Picked = string | number | null
@@ -71,20 +73,24 @@ export function useTurnRound<P extends { user: User }, T>({ players, goal, makeT
     mistakes: players.map(() => 0),
     finished: false,
   }))
+  const duel = useDuel()
+  const finished = state.finished || (duel?.over ?? false)
   // Immer die aktuellen Optionen nutzen, ohne den Timer bei jedem Render neu zu starten.
-  const opts = useRef({ players, makeTask })
-  useEffect(() => { opts.current = { players, makeTask } })
+  const opts = useRef({ players, makeTask, duel })
+  useEffect(() => { opts.current = { players, makeTask, duel } })
 
   useEffect(() => {
-    if (state.phase !== 'ask') playSound(state.phase)
+    if (state.phase === 'ask') return
+    playSound(state.phase)
+    opts.current.duel?.report(state.phase === 'right')
   }, [state.phase])
 
   useEffect(() => {
-    if (state.phase === 'ask' || state.finished) return
+    if (state.phase === 'ask' || finished) return
     const makeNext = (turn: number, previous: T | null) => opts.current.makeTask(opts.current.players[turn], previous)
     const timer = window.setTimeout(() => dispatch({ type: 'next', goal, makeNext }), state.phase === 'right' ? showRightMs : showWrongMs)
     return () => window.clearTimeout(timer)
-  }, [state.phase, state.finished, goal, showRightMs, showWrongMs])
+  }, [state.phase, finished, goal, showRightMs, showWrongMs])
 
   /** Aufgabe ist entschieden (ein Versuch). */
   const resolve = useCallback((correct: boolean, picked: Picked = null) => dispatch({ type: 'resolve', correct, picked }), [])
@@ -104,7 +110,7 @@ export function useTurnRound<P extends { user: User }, T>({ players, goal, makeT
     mistakes: state.mistakes.reduce((x, y) => x + y, 0),
     mistakesBy: state.mistakes,
     scores,
-    finished: state.finished,
+    finished,
     resolve,
     slip,
   }

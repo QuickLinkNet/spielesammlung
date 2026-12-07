@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useDuel } from '../../../core/duel/context'
 import { Button } from '../../../components/atoms/Button'
 import { GameHud } from '../../../components/organisms/GameHud'
 import { GameResult } from '../../../components/organisms/GameResult'
@@ -27,6 +28,7 @@ const nextTask = (p: PatternPlayer, previous: PatternTask | null) => makeTask(p.
 export function PatternRound({ config, ...controls }: Props) {
   // Muster brauchen nach einem Fehler etwas länger, damit man die Erklärung sieht.
   const game = useTurnRound({ players: config.players, goal: config.goal, makeTask: nextTask, showWrongMs: 3400 })
+  const duel = useDuel()
   const { task, resolve } = game
   const users = config.players.map((p) => p.user)
   const level = findLevel(game.current.level)
@@ -55,7 +57,7 @@ export function PatternRound({ config, ...controls }: Props) {
         <PatternCard player={game.current.user} level={level} task={task} phase={game.phase}
           picked={game.picked} onAnswer={answer} />
       </div>
-      {game.finished && (
+      {game.finished && !duel && (
         <GameResult winners={winners} title={title} detail={detail}
           extra={<>
             <LevelChanges changes={changes} users={users} levels={LEVELS} />

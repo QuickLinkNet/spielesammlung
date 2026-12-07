@@ -19,6 +19,9 @@ export interface OnlineLobbyOptions {
   maxSeats: number
   onJoined: (code: string) => void
   onNewOnline: () => void
+  /** Text auf dem Online-Knopf (Standard: "Online-Spiel eröffnen") */
+  label?: string
+  hint?: string
 }
 
 interface Props {
@@ -55,12 +58,12 @@ export function GameLobby({ gameId, me, accounts, quick, onNew, newLabel = 'Neue
           )}
           <button type="button" className={`${styles.big} ${styles.new}`} onClick={onNew}>
             <span className={styles.icon} aria-hidden>＋</span>
-            <span><b>{newLabel}</b><small>{newHint ?? (online ? 'Mitspieler hier am Tablet und Karten wählen' : 'Mitspieler und Einstellungen wählen')}</small></span>
+            <span><b>{newLabel}</b><small>{newHint ?? 'Einstellungen wählen'}</small></span>
           </button>
           {online && (
             <button type="button" className={`${styles.big} ${styles.online}`} onClick={online.onNewOnline}>
               <span className={styles.icon} aria-hidden>📱📱</span>
-              <span><b>Online-Spiel eröffnen</b><small>jeder am eigenen Tablet</small></span>
+              <span><b>{online.label ?? 'Online-Spiel eröffnen'}</b><small>{online.hint ?? 'jeder am eigenen Tablet'}</small></span>
             </button>
           )}
         </div>

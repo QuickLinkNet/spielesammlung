@@ -18,16 +18,15 @@ type View =
   | { kind: 'local'; config: MemoryConfig }
   | { kind: 'room'; code: string }
 
-const describe = (c: MemoryConfig) => [
-  `${c.deck.icon} ${c.deck.label}`, `${c.level.pairs * 2} Karten`,
-  c.mode === 'online' ? 'online' : c.players.length > 1 ? `mit ${c.players.slice(1).map((p) => p.name).join(', ')}` : 'allein',
-].join(' · ')
+const describe = (c: MemoryConfig) => [`${c.deck.icon} ${c.deck.label}`, `${c.level.pairs * 2} Karten`, c.mode === 'online' ? 'online' : 'allein'].join(' · ')
 
-/** Lobby (offene Spiele, Neues Spiel, Wie letztes Mal) → Einstellungen → am Tablet oder online. */
+/** Lobby (offene Spiele, Allein spielen, Wie letztes Mal) → Einstellungen → allein am Tablet oder online. */
 export default function MemoryGame({ me, accounts, onFinish, onExit }: GameProps) {
   const { toast } = useFeedback()
   const [view, setView] = useState<View>({ kind: 'lobby' })
-  const [last, setLast] = useLastConfig<MemoryConfig>('memory', me, accounts)
+  const [saved, setLast] = useLastConfig<MemoryConfig>('memory', me, accounts)
+  // Früher gab es Memory zu mehreren am selben Tablet – davon bleibt nur die eigene Einstellung.
+  const last = saved && { ...saved, players: [me] }
   const [round, setRound] = useState(0)
   const [busy, setBusy] = useState(false)
   const lobby = () => setView({ kind: 'lobby' })
@@ -53,7 +52,7 @@ export default function MemoryGame({ me, accounts, onFinish, onExit }: GameProps
     return (
       <GameLobby gameId="memory" me={me} accounts={accounts} onExit={onExit}
         quick={last ? { label: describe(last), onStart: () => void start(last) } : null}
-        onNew={() => setView({ kind: 'setup', mode: 'hier' })}
+        onNew={() => setView({ kind: 'setup', mode: 'hier' })} newLabel="Allein spielen" newHint="Karten und Schwierigkeit wählen"
         online={{
           maxSeats: MAX_PLAYERS,
           roomLabel: (r) => `${r.deckLabel} · ${r.pairs * 2} Karten`,
@@ -66,7 +65,7 @@ export default function MemoryGame({ me, accounts, onFinish, onExit }: GameProps
   if (view.kind === 'setup') {
     return (
       <PageLayout header={<TopBar title={view.mode === 'online' ? '📱📱 Online-Memory' : '🃏 Memory'} back={lobby} />}>
-        <MemorySetup me={me} accounts={accounts} mode={view.mode} busy={busy}
+        <MemorySetup me={me} mode={view.mode} busy={busy}
           initial={last?.mode === view.mode ? last : null} onStart={(c) => void start(c)} />
       </PageLayout>
     )

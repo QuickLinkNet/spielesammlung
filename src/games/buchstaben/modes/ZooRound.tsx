@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useDuel } from '../../../core/duel/context'
 import { Button } from '../../../components/atoms/Button'
 import { GameHud } from '../../../components/organisms/GameHud'
 import { GameResult } from '../../../components/organisms/GameResult'
@@ -26,6 +27,7 @@ const nextTask = (p: ZooPlayer, previous: ZooTask | null) => makeTask(p.level, p
 /** Eine Runde, bis ein Zoo voll ist. Wortbauen zählt immer als geschafft, Fehlgriffe nur als Fehler. */
 export function ZooRound({ config, ...controls }: Props) {
   const game = useTurnRound({ players: config.players, goal: config.goal, makeTask: nextTask })
+  const duel = useDuel()
   const { task, resolve } = game
   const users = config.players.map((p) => p.user)
   const level = findLevel(game.current.level)
@@ -58,7 +60,7 @@ export function ZooRound({ config, ...controls }: Props) {
           picked={typeof game.picked === 'string' ? game.picked : null}
           onAnswer={answer} onSlip={game.slip} onBuilt={built} />
       </div>
-      {game.finished && (
+      {game.finished && !duel && (
         <GameResult winners={winners} title={title} detail={detail}
           extra={<>
             <LevelChanges changes={changes} users={users} levels={LEVELS} />

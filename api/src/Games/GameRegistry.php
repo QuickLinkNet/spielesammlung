@@ -24,6 +24,7 @@ final class GameRegistry
         return new self(
             new MemoryEngine(), new IslandEngine(), new SnowmanEngine(),
             new TicTacToeEngine(), new ConnectFourEngine(), new RaceEngine(), new HuntEngine(),
+            new DuelEngine('rechnen'), new DuelEngine('buchstaben'), new DuelEngine('muster'), new DuelEngine('uhr'),
         );
     }
 

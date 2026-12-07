@@ -19,7 +19,7 @@ interface Props {
   onExit: () => void
 }
 
-/** Memory am selben Tablet. Jede Runde wird genau einmal gespeichert. */
+/** Memory allein am Tablet. Jede Runde wird genau einmal gespeichert. */
 export function LocalMemory({ config, onFinish, onAgain, onSetup, onExit }: Props) {
   const { players, deck, level } = config
   const game = useLocalMemory(deck.faces, level.pairs, players.map((p) => p.id))

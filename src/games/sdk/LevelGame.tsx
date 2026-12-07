@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { errorMessage } from '../../core/api/client'
 import { levelsApi } from '../../core/api/endpoints'
 import type { LevelMap } from '../../core/api/endpoints'
-import { giveStickers } from '../../stickers/give'
+import { roomsApi } from '../../core/api/rooms'
+import { useFeedback } from '../../core/feedback/context'
 import type { StickerGift } from '../../stickers/give'
 import { TopBar } from '../../components/organisms/TopBar'
 import { PageLayout } from '../../components/templates/PageLayout'
+import { DuelRoom } from './duel/DuelRoom'
 import { GameLobby } from './GameLobby'
 import { useLastConfig } from './lastConfig'
+import { finishLevelRound } from './levelRoundEnd'
 import { LevelSetup } from './LevelSetup'
 import type { LevelConfig, LevelSetupOptions } from './LevelSetup'
-import { progress } from './progression'
 import type { LevelChange, RoundStat } from './progression'
 import type { GameProps } from './types'
 
@@ -32,12 +35,21 @@ interface Props<L extends string> extends GameProps {
   setup: LevelSetupOptions<L>
   /** Eine Runde; bekommt bei "Nochmal" einen neuen key = frische Aufgaben */
   renderRound: (config: LevelConfig<L>, controls: RoundControls) => ReactNode
+  /** Online-Duell anbieten: jeder am eigenen Gerät auf seiner Stufe (Mehrspieler gibt es nur so) */
+  online?: boolean
 }
 
-/** Gerüst für Stufen-Spiele: Einstellungen → Runde → Nochmal. Die Stufe jedes Kindes wächst mit. */
-export function LevelGame<L extends string>({ gameId, title, setup, renderRound, me, accounts, onFinish, onExit }: Props<L>) {
+/**
+ * Gerüst für Stufen-Spiele: allein üben (Einstellungen → Runde → Nochmal) oder online im Duell.
+ * Die Stufe jedes Kindes wächst mit.
+ */
+export function LevelGame<L extends string>({ gameId, title, setup, renderRound, online = false, me, accounts, onFinish, onExit }: Props<L>) {
+  const { toast } = useFeedback()
+  const [roomCode, setRoomCode] = useState<string | null>(null)
   const [config, setConfig] = useState<LevelConfig<L> | null>(null)
-  const [lastConfig, setLastConfig] = useLastConfig<LevelConfig<L>>(gameId, me, accounts)
+  const [saved, setLastConfig] = useLastConfig<LevelConfig<L>>(gameId, me, accounts)
+  // Früher gab es "abwechselnd am selben Gerät" – davon bleibt nur die eigene Einstellung.
+  const lastConfig = saved && saved.players[0]?.user.id === me.id ? { ...saved, players: saved.players.slice(0, 1) } : null
   const [inSetup, setInSetup] = useState(false)
   const [stored, setStored] = useState<Record<number, L>>({})
   const [round, setRound] = useState(0)
@@ -58,44 +70,54 @@ export function LevelGame<L extends string>({ gameId, title, setup, renderRound,
     }).catch(() => undefined) // ohne Netz: Vorschlag nach Alter
   }, [gameId, setup.levels])
 
-  const onRoundEnd = useCallback((stats: RoundStat[]) => {
+  const onRoundEnd = (stats: RoundStat[]): LevelChange[] => {
     if (!config) return []
-    const result = progress(order, config.players.map((p) => ({ userId: p.user.id, level: p.level })), stats, config.goal)
+    const result = finishLevelRound(gameId, order, config.players.map((p) => ({ userId: p.user.id, level: p.level })), stats, config.goal)
     const next = { ...config, players: config.players.map((p) => ({ ...p, level: result.levels[p.user.id] ?? p.level })) }
     setPending(next)
     setStored((s) => ({ ...s, ...result.levels }))
     setLastConfig(next)
-    levelsApi.save(gameId, result.levels).catch(() => undefined)
-    const awards = stats.map((st) => ({
-      userId: st.userId,
-      perfect: st.mistakes === 0 && st.solved >= config.goal,
-      levelUp: result.changes.some((c) => c.userId === st.userId && c.direction === 'up'),
-    }))
     // Gehört zur Runde von jetzt – kommt die Antwort erst nach "Nochmal", wird sie nicht mehr gezeigt.
-    giveStickers(gameId, awards).then((list) => setGifts({ round, list })).catch(() => setGifts({ round, list: [] }))
+    void result.gifts.then((list) => setGifts({ round, list }))
     return result.changes
-  }, [config, order, gameId, round, setLastConfig])
+  }
 
   const begin = (c: LevelConfig<L>) => { setLastConfig(c); setConfig(c); setRound((r) => r + 1) }
   const labelOf = (id: L) => setup.levels.find((l) => l.id === id)?.label ?? id
   // "Wie letztes Mal" mit den inzwischen gewachsenen Stufen.
   const quick = lastConfig && { ...lastConfig, players: lastConfig.players.map((p) => ({ ...p, level: stored[p.user.id] ?? p.level })) }
 
-  // Ohne "Wie letztes Mal" hätte die Lobby nur einen Knopf – dann direkt zu den Einstellungen.
-  if (!config && !inSetup && lastConfig) {
+  const openRoom = async () => {
+    try { setRoomCode((await roomsApi.create(gameId, { goal: lastConfig?.goal ?? setup.defaultGoal ?? 10 })).code) } catch (e) { toast(errorMessage(e), 'error') }
+  }
+  if (roomCode && online) {
+    return (
+      <DuelRoom gameId={gameId} title={title} code={roomCode} me={me} accounts={accounts} levels={setup.levels}
+        level={stored[me.id] ?? setup.levelForAge(me.age)} renderRound={renderRound}
+        onLevel={(level) => setStored((s) => ({ ...s, [me.id]: level }))} onLeave={() => setRoomCode(null)} onExit={onExit} />
+    )
+  }
+
+  // Ohne "Wie letztes Mal" und ohne Duell hätte die Lobby nur einen Knopf – dann direkt zu den Einstellungen.
+  if (!config && !inSetup && (lastConfig || online)) {
     return (
       <GameLobby gameId={gameId} me={me} accounts={accounts} onExit={onExit} onNew={() => setInSetup(true)}
+        newLabel={online ? 'Allein üben' : undefined} newHint={online ? 'Deine Stufe, dein Tempo' : undefined}
         quick={quick ? {
-          label: `${quick.players.map((p) => `${p.user.name}: ${labelOf(p.level)}`).join(' · ')} · ${quick.goal} Aufgaben`,
+          label: `${labelOf(quick.players[0].level)} · ${quick.goal} Aufgaben`,
           onStart: () => begin(quick),
-        } : null} />
+        } : null}
+        online={online ? {
+          maxSeats: 4, roomLabel: (room) => `Duell · ${room.label}`, onJoined: setRoomCode, onNewOnline: () => void openRoom(),
+          label: 'Online-Duell eröffnen', hint: 'jeder am eigenen Tablet, auf seiner Stufe',
+        } : undefined} />
     )
   }
 
   if (!config) {
     return (
-      <PageLayout header={<TopBar title={title} back={lastConfig ? () => setInSetup(false) : onExit} />}>
-        <LevelSetup {...setup} me={me} accounts={accounts} initial={lastConfig} stored={stored} onStart={begin} />
+      <PageLayout header={<TopBar title={title} back={lastConfig || online ? () => setInSetup(false) : onExit} />}>
+        <LevelSetup {...setup} me={me} initial={lastConfig} stored={stored} onStart={begin} />
       </PageLayout>
     )
   }

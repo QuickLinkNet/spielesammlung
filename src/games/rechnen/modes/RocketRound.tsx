@@ -1,4 +1,5 @@
 import { Button } from '../../../components/atoms/Button'
+import { useDuel } from '../../../core/duel/context'
 import { GameHud } from '../../../components/organisms/GameHud'
 import { PageLayout } from '../../../components/templates/PageLayout'
 import type { RoundControls } from '../../sdk/LevelGame'
@@ -20,6 +21,7 @@ interface Props extends RoundControls {
 /** Eine Runde bis zum Mond. Das Ergebnis wird genau einmal gespeichert. */
 export function RocketRound({ config, ...controls }: Props) {
   const game = useRocketGame(config)
+  const duel = useDuel()
   const users = config.players.map((p) => p.user)
   const level = findLevel(game.current.level)
   const changes = useRoundEnd(users, game, controls)
@@ -40,7 +42,7 @@ export function RocketRound({ config, ...controls }: Props) {
           picked={game.picked} onAnswer={game.answer} />
         {users.length > 1 && track(1)}
       </div>
-      {game.finished && (
+      {game.finished && !duel && (
         <RocketResult players={users} scores={game.scores} mistakes={game.mistakes}
           extra={<>
             <LevelChanges changes={changes} users={users} levels={LEVELS} />

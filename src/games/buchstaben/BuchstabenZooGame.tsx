@@ -12,14 +12,13 @@ const SETUP: LevelSetupOptions<ZooLevelId> = {
   levelForAge,
   goals: GOALS,
   goalTitle: 'Wie viele Tiere sollen in den Zoo?',
-  levelTitle: (name) => (name ? `Was übt ${name}?` : 'Was möchtest du üben?'),
-  partnerTitle: 'Wer spielt mit?',
+  levelTitle: 'Was möchtest du üben?',
   startLabel: "Los geht's! 🦁",
 }
 
 export default function BuchstabenZooGame(props: GameProps) {
   // Beim Verlassen nicht weiterreden.
   useEffect(() => stopSpeaking, [])
-  return <LevelGame {...props} gameId="buchstaben" title="🔤 Buchstaben-Zoo" setup={SETUP}
+  return <LevelGame {...props} gameId="buchstaben" title="🔤 Buchstaben-Zoo" setup={SETUP} online
     renderRound={(config, controls) => <ZooRound config={config} {...controls} />} />
 }

@@ -1,0 +1,14 @@
+.race { display: inline-flex; flex-direction: column; gap: 4px; width: min(100%, 420px); vertical-align: middle; }
+.lane { display: flex; align-items: center; gap: 8px; }
+.track {
+  position: relative; flex: 1; height: 10px; border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--color) calc(var(--done) * 100%), color-mix(in srgb, var(--color) 18%, white) 0);
+  transition: background 0.4s ease;
+}
+.runner {
+  position: absolute; top: 50%; left: calc(var(--done) * (100% - 1.4em)); transform: translateY(-55%);
+  font-size: 1.15rem; line-height: 1; transition: left 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.count { min-width: 2.8em; white-space: nowrap; font-size: 0.85rem; font-weight: 900; color: var(--color-ink-soft); text-align: right; }
+.me .count { color: var(--color-ink); }
+.track::after { content: '🏁'; position: absolute; right: -0.3em; top: 50%; transform: translateY(-50%); font-size: 0.75rem; }

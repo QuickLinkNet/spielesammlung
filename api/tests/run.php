@@ -279,6 +279,32 @@ $g = $hunt($kidA, ['type' => 'shoot', 'cell' => 4]);
 $t->expect('alle 4 gefunden gewinnt, Verstecke aufgedeckt', $g['finished'] && $g['winnerId'] === $kidA && $g['revealed'] === [[0, 6, 12, 24], [1, 2, 3, 4]]);
 $t->call('POST', "rooms/{$hc}/leave", null, $kidToken);
 
+$t->section('Lern-Duell online');
+$duel = new Spiele\Games\DuelEngine('rechnen');
+$s = $duel->start(['goal' => 5], [11, 22]);
+$duel->act($s, 11, ['type' => 'answer', 'correct' => true], 100.0);
+$t->expectError('zu schnell hintereinander', 409, fn () => $duel->act($s, 11, ['type' => 'answer', 'correct' => true], 100.1));
+$duel->act($s, 22, ['type' => 'answer', 'correct' => false], 100.1);
+$t->expect('jeder zählt für sich (richtig/falsch)', $s['solved'] === [1, 0] && $s['mistakes'] === [0, 1]);
+for ($k = 1; $k <= 4; $k++) {
+    $duel->act($s, 11, ['type' => 'answer', 'correct' => true], 100.0 + $k);
+}
+$t->expect('wer zuerst am Ziel ist, gewinnt', $s['finished'] && $s['winner'] === 0 && $duel->results($s)[0]['won'] && $duel->results($s)[1]['score'] === 0);
+$t->expectError('danach keine Antwort mehr', 409, fn () => $duel->act($s, 22, ['type' => 'answer', 'correct' => true], 200.0));
+
+$dr = $t->call('POST', 'rooms', ['gameId' => 'buchstaben', 'goal' => 15], $kidToken)['room'];
+$t->expect('Duell-Raum mit Ziel im Label', $dr['label'] === '15 Aufgaben');
+$t->call('POST', "rooms/{$dr['code']}/join", null, $kidBToken);
+$t->call('POST', "rooms/{$dr['code']}/join", null, $omaToken);
+$g = $t->call('POST', "rooms/{$dr['code']}/start", null, $kidToken)['room']['game'];
+$t->expect('drei im Duell, keiner ist "dran"', $g['solved'] === [0, 0, 0] && $g['turnId'] === null && $g['goal'] === 15);
+$t->expectError('Antwort ohne richtig/falsch', 422, fn () => $t->call('POST', "rooms/{$dr['code']}/act", ['type' => 'answer'], $kidBToken));
+$g = $t->call('POST', "rooms/{$dr['code']}/act", ['type' => 'answer', 'correct' => true], $kidBToken)['room']['game'];
+$t->expect('Antwort zählt beim richtigen Kind', $g['solved'][array_search($kidB, $g['order'], true)] === 1 && $g['moves'] === 1);
+$t->call('POST', "rooms/{$dr['code']}/leave", null, $kidToken);
+$t->expect('Duell gibt es für alle 4 Lernspiele', count(array_filter(['rechnen', 'buchstaben', 'muster', 'uhr'],
+    fn (string $id) => $t->call('POST', 'rooms', ['gameId' => $id], $kidBToken)['room']['label'] === '10 Aufgaben')) === 4);
+
 $t->section('IP-Drossel');
 for ($i = 0; $i < 30; $i++) {
     $t->raw('POST', 'auth/login', ['userId' => $kidA, 'pin' => '9999'], null, '10.0.0.9');
