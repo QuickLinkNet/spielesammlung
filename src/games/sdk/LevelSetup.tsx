@@ -20,7 +20,8 @@ export interface LevelSetupOptions<L extends string> {
   goalTitle: string
   /** Überschrift pro Spieler, z. B. (name) => `Was rechnet ${name}?` */
   levelTitle: (name: string | null) => string
-  partnerTitle: string
+  /** Mitspieler-Auswahl (am selben Gerät). Weglassen = nur allein (neue Spiele: Mehrspieler nur online). */
+  partnerTitle?: string
   startLabel: string
   defaultGoal?: number
 }
@@ -43,22 +44,24 @@ export function LevelSetup<L extends string>({ me, accounts, initial, stored = {
   const [chosen, setChosen] = useState<Record<number, L>>(() => Object.fromEntries(initial?.players.map((p) => [p.user.id, p.level]) ?? []))
   const [goal, setGoal] = useState(String(initial?.goal ?? defaultGoal))
 
-  const partner = others.find((o) => String(o.id) === partnerId)
+  const partner = partnerTitle ? others.find((o) => String(o.id) === partnerId) : undefined
   const players = partner ? [me, partner] : [me]
   // Reihenfolge: hier gewählt → gespeichert (wächst mit) → Vorschlag nach Alter
   const levelOf = (u: User) => chosen[u.id] ?? stored[u.id] ?? levelForAge(u.age)
 
   return (
     <div className={styles.setup}>
-      <ChoiceGroup
-        title={partnerTitle}
-        selected={partnerId}
-        onSelect={setPartnerId}
-        choices={[
-          { value: SOLO, label: 'Nur ich', icon: <Avatar user={me} size={48} /> },
-          ...others.map((p) => ({ value: String(p.id), label: p.name, icon: <Avatar user={p} size={48} /> })),
-        ]}
-      />
+      {partnerTitle && (
+        <ChoiceGroup
+          title={partnerTitle}
+          selected={partnerId}
+          onSelect={setPartnerId}
+          choices={[
+            { value: SOLO, label: 'Nur ich', icon: <Avatar user={me} size={48} /> },
+            ...others.map((p) => ({ value: String(p.id), label: p.name, icon: <Avatar user={p} size={48} /> })),
+          ]}
+        />
+      )}
       <ChoiceGroup
         title={goalTitle}
         selected={goal}

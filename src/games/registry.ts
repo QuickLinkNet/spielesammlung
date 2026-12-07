@@ -49,6 +49,19 @@ export const GAMES: GameDefinition[] = [
     component: lazy(() => import('./rechnen/RechenRaketeGame')),
   },
   {
+    id: 'uhr',
+    title: 'Uhr-Profi',
+    emoji: '🕰️',
+    color: '#e2a93b',
+    description: 'Uhr lesen, Uhren finden, Zeiger selber drehen – der Kuckuck ruft!',
+    category: 'rechnen',
+    minAge: 5,
+    maxPlayers: 1,
+    online: false,
+    status: 'ready',
+    component: lazy(() => import('./uhr/UhrProfiGame')),
+  },
+  {
     id: 'buchstaben',
     title: 'Buchstaben-Zoo',
     emoji: '🔤',
@@ -144,7 +157,7 @@ export const GAMES: GameDefinition[] = [
 export const CATEGORY_LABELS: Record<GameCategory, string> = {
   kreativ: 'Bauen & Entdecken',
   gedaechtnis: 'Gedächtnis',
-  rechnen: 'Rechnen',
+  rechnen: 'Zahlen & Uhr',
   buchstaben: 'Buchstaben',
   logik: 'Knobeln',
   klassiker: 'Klassiker',

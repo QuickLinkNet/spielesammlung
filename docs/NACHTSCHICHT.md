@@ -8,7 +8,7 @@ Alles nur lokal committet – **nichts deployt** (wartet auf Go).
 | Master-Design (docs/MASTER-DESIGN.md) | fertig | ee79e66 |
 | 🏝️ Wunderinsel (3D, allein + online) | fertig, im Browser getestet (Tablet/Handy, online mit 2 Geräten) | ee79e66 |
 | ⛄ Schneemann-Raten (allein gegen Eule + online) | fertig, im Browser getestet (allein + online mit 2 Geräten) | s. Log |
-| 🕰️ Uhr-Profi (Stufen-Spiel) | offen | – |
+| 🕰️ Uhr-Profi (Stufen-Spiel: ablesen, Uhr finden, Zeiger drehen) | fertig, im Browser getestet (Tablet hoch/quer, Handy) | s. Log |
 
 ## Hinweise fürs Deployen
 - Neue Abhängigkeit `three` (nur im Insel-Paket, wird erst beim Öffnen geladen).

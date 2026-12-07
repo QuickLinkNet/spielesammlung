@@ -2,7 +2,7 @@
  * Kleine Sound-Effekte, live erzeugt per WebAudio – keine Dateien, kein Netz.
  * Stumm-Einstellung gilt für das ganze Gerät (localStorage).
  */
-export type SoundName = 'right' | 'wrong' | 'pop' | 'win' | 'levelUp' | 'place' | 'magic' | 'whoosh'
+export type SoundName = 'right' | 'wrong' | 'pop' | 'win' | 'levelUp' | 'place' | 'magic' | 'whoosh' | 'cuckoo' | 'tick'
 
 const MUTE_KEY = 'spielewelt.muted'
 const listeners = new Set<(muted: boolean) => void>()
@@ -80,6 +80,10 @@ const SOUNDS: Record<SoundName, (ac: AudioContext) => void> = {
   // Etwas Neues entdeckt: funkelnde Leiter nach oben
   magic: (ac) => [C5, E5, G5, C6, E6].forEach((f, i) => tone(ac, f, i * 0.07, i === 4 ? 0.6 : 0.2, 'sine', 0.13)),
   whoosh: (ac) => { tone(ac, 220, 0, 0.25, 'sine', 0.06); tone(ac, 330, 0.08, 0.3, 'sine', 0.05) },
+  // Kuckucksuhr: zweimal fallende Terz
+  cuckoo: (ac) => [0, 0.42].forEach((d) => { tone(ac, E5 * 1.12, d, 0.18, 'sine', 0.16); tone(ac, C5 * 1.12, d + 0.2, 0.24, 'sine', 0.16) }),
+  // Zeiger rastet ein: ganz leises Klicken
+  tick: (ac) => tone(ac, 2200, 0, 0.03, 'square', 0.025),
 }
 
 export function playSound(name: SoundName): void {

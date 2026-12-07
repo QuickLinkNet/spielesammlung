@@ -1,0 +1,9 @@
+.arena {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(8px, 2vw, 20px);
+  align-items: stretch; width: 100%; max-width: 1000px; margin: 0 auto;
+  height: 100%; min-height: min(560px, calc(100dvh - 110px));
+}
+.arena > section { align-self: center; }
+@media (max-width: 600px) {
+  .arena { grid-template-columns: 1fr; grid-template-rows: auto 1fr; min-height: 0; gap: 8px; }
+}
