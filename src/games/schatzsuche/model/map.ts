@@ -35,6 +35,15 @@ export function shoot(treasures: number[], cell: number): Shot {
 
 export const found = (shots: Shot[]) => shots.filter((s) => s.hit).length
 
+/** Ergebnis zum Vorlesen und Anzeigen, z. B. "C3: Wasser – 2 Schätze in der Nähe." */
+export function shotText({ cell, hit, near }: Shot): string {
+  if (hit) return `${coord(cell)}: Schatz gefunden!`
+  if (near) return `${coord(cell)}: Wasser – ${near} ${near === 1 ? 'Schatz' : 'Schätze'} in der Nähe.`
+  return `${coord(cell)}: nur Wasser.`
+}
+
+export const shotIcon = ({ hit, near }: Shot) => (hit ? '💰' : near ? '📡' : '🌊')
+
 /**
  * Eule: leicht = zufälliges freies Feld.
  * schlau = nutzt die Detektor-Zahlen: Nachbarn einer 0 sind sicher leer, hohe Zahlen ziehen an.

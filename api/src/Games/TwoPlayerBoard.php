@@ -122,13 +122,9 @@ abstract class TwoPlayerBoard implements GameEngine, SeatLimit
         ];
     }
 
-    /** Ganzzahl aus der Anfrage in [0, max) – sonst ungültiger Zug. */
+    /** Ganzzahl aus der Anfrage in [0, max) – sonst ungültiger Zug. @param array<string, mixed> $action */
     protected static function index(array $action, string $key, int $max): int
     {
-        $value = $action[$key] ?? null;
-        if (!is_int($value) || $value < 0 || $value >= $max) {
-            throw HttpException::badRequest('INVALID_MOVE', 'Dieses Feld gibt es nicht.');
-        }
-        return $value;
+        return ActionInput::index($action, $key, $max);
     }
 }

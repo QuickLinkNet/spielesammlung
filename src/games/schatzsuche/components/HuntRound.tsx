@@ -5,9 +5,11 @@ import { GameHud } from '../../../components/organisms/GameHud'
 import { PageLayout } from '../../../components/templates/PageLayout'
 import type { BoardRoundProps } from '../../sdk/board/BoardGame'
 import { useBotTurn } from '../../sdk/board/useBotTurn'
-import { TREASURES, botShot, coord, found, randomTreasures, shoot } from '../model/map'
+import { TREASURES, botShot, found, randomTreasures, shoot, shotIcon, shotText } from '../model/map'
 import type { Shot } from '../model/map'
 import { HideStep } from './HideStep'
+import { HuntScores } from './HuntScores'
+import { HiddenMark, ShotMark } from './ShotMark'
 import { TreasureMap } from './TreasureMap'
 import styles from './Hunt.module.css'
 
@@ -30,9 +32,8 @@ export function HuntRound({ seats, round, onDone, onBack }: BoardRoundProps<null
     const shot = shoot(targets, cell)
     const mine = [...shots[turn], shot]
     setShots((all) => all.map((s, i) => (i === turn ? mine : s)))
-    const text = shot.hit ? `${coord(cell)}: Schatz gefunden!`
-      : shot.near ? `${coord(cell)}: Wasser – ${shot.near} ${shot.near === 1 ? 'Schatz' : 'Schätze'} in der Nähe.` : `${coord(cell)}: nur Wasser.`
-    setNote(`${shot.hit ? '💰' : shot.near ? '📡' : '🌊'} ${seat.user.name} – ${text}`)
+    const text = shotText(shot)
+    setNote(`${shotIcon(shot)} ${seat.user.name} – ${text}`)
     speak(text.replace(':', ','))
     playSound(shot.hit ? 'right' : 'pop')
     if (found(mine) >= TREASURES) { onDone([seat.user.id]); return }
@@ -66,13 +67,7 @@ export function HuntRound({ seats, round, onDone, onBack }: BoardRoundProps<null
   return (
     <PageLayout width="full" header={header}>
       <div className={styles.wrap}>
-        <div className={styles.scores}>
-          {seats.map((s, i) => (
-            <span key={s.user.id} className={`${styles.score} ${i === turn ? styles.active : ''}`}>
-              {s.user.avatar} {s.user.name}: {found(shots[i])}/{TREASURES} 💰
-            </span>
-          ))}
-        </div>
+        <HuntScores users={seats.map((s) => s.user)} found={shots.map(found)} active={turn} />
         <p className={styles.note} role="status">
           <span className={styles.avatar} style={{ background: seat.user.color }} aria-hidden>{seat.user.avatar}</span>
           <span>{note || (bot
@@ -83,8 +78,8 @@ export function HuntRound({ seats, round, onDone, onBack }: BoardRoundProps<null
           render={(cell) => {
             const s = shots[turn].find((x) => x.cell === cell)
             // Sucht die Eule, sieht man die eigenen Verstecke blass – so ist klar, wo sie gerade sucht.
-            if (!s) return bot && treasures[other]?.includes(cell) ? <span className={styles.mine}>💰</span> : null
-            return s.hit ? '💰' : s.near ? <span>{s.near}<span className={styles.near}>📡</span></span> : '🌊'
+            if (!s) return bot && treasures[other]?.includes(cell) ? <HiddenMark /> : null
+            return <ShotMark shot={s} />
           }}
           canTap={(cell) => !busy && !over && bot === null && !shots[turn].some((s) => s.cell === cell)}
           onTap={fire} />

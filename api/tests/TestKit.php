@@ -49,7 +49,8 @@ final class TestKit
             $fn();
             $this->expect("{$name} (kein Fehler, erwartet {$status})", false);
         } catch (RuntimeException $e) {
-            $ok = $e->getCode() === $status;
+            // Engines direkt getestet werfen HttpException (Status als Feld), die App liefert den Code.
+            $ok = ($e instanceof \Spiele\Core\HttpException ? $e->status : $e->getCode()) === $status;
             $this->expect($ok ? $name : "{$name} (bekam {$e->getMessage()})", $ok);
         }
     }

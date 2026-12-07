@@ -209,6 +209,76 @@ $g = $drop($first, 0);
 $t->expect('vier senkrecht gewinnt', $g['finished'] === true && $g['winnerId'] === $first && $g['line'] === [14, 21, 28, 35]);
 $t->call('POST', "rooms/{$cc}/leave", null, $kidToken);
 
+$t->section('Würfel-Wettlauf + Schatzsuche online');
+// Regeln direkt an der Engine – mit festem Würfel.
+$dice = [];
+$race = new Spiele\Games\RaceEngine(static function () use (&$dice): int { return array_shift($dice) ?? 1; });
+$s = $race->start(['figures' => 2], [11, 22]);
+$s['turn'] = 0;
+$s['pos'] = [[2, 0], [5, 0]];
+$dice = [3];
+$race->act($s, 11, ['type' => 'roll'], 0.0);
+$t->expect('zwei Figuren auf verschiedenen Feldern: wählen', $s['phase'] === 'choose' && $s['roll'] === 3);
+$t->expectError('erst wählen, nicht nochmal würfeln', 409, fn () => $race->act($s, 11, ['type' => 'roll'], 0.0));
+$t->expectError('Figur gibt es nicht', 422, fn () => $race->act($s, 11, ['type' => 'move', 'fig' => 2], 0.0));
+$race->act($s, 11, ['type' => 'move', 'fig' => 0], 0.0);
+$t->expect('auf fremder Figur landen wirft raus', $s['pos'] === [[5, 0], [0, 0]] && $s['last']['hits'] === [[1, 0]] && $s['turn'] === 1);
+$s['pos'] = [[5, 0], [0, 0]];
+$dice = [4];
+$race->act($s, 22, ['type' => 'roll'], 0.0);
+$t->expect('beide am Start = eine Wahl, Stern = nochmal', $s['pos'][1] === [4, 0] && $s['last']['again'] === true && $s['turn'] === 1);
+$s['pos'] = [[28, 29], [4, 0]];
+$s['turn'] = 0;
+$dice = [6];
+$race->act($s, 11, ['type' => 'roll'], 0.0);
+$t->expect('alle im Ziel gewinnt (6 = Ziel, kein Nochmal)', $s['finished'] === true && $s['winner'] === 0 && $s['last']['again'] === false);
+
+$rr = $t->call('POST', 'rooms', ['gameId' => 'wuerfel', 'figures' => 1], $kidToken)['room'];
+$t->expect('Würfel-Raum: Option im Label', $rr['label'] === '1 Figur');
+$omaId = $t->call('GET', 'auth/me', null, $omaToken)['user']['id'];
+$tok3 = [$kidA => $kidToken, $kidB => $kidBToken, $omaId => $omaToken];
+$t->call('POST', "rooms/{$rr['code']}/join", null, $kidBToken);
+$t->call('POST', "rooms/{$rr['code']}/join", null, $omaToken);
+$g = $t->call('POST', "rooms/{$rr['code']}/start", null, $kidToken)['room']['game'];
+$t->expect('drei Spieler am Start', count($g['order']) === 3 && $g['pos'] === [[0], [0], [0]] && $g['phase'] === 'roll');
+$idle = array_values(array_diff($g['order'], [$g['turnId']]))[0];
+$t->expectError('wer nicht dran ist, würfelt nicht', 409, fn () => $t->call('POST', "rooms/{$rr['code']}/act", ['type' => 'roll'], $tok3[$idle]));
+for ($i = 0; $i < 400 && !$g['finished']; $i++) {
+    $g = $t->call('POST', "rooms/{$rr['code']}/act", ['type' => 'roll'], $tok3[$g['turnId']])['room']['game'];
+}
+$t->expect('Partie läuft bis ins Ziel (Server würfelt)', $g['finished'] && in_array([29], $g['pos'], true) && $g['winnerId'] !== null);
+$t->call('POST', "rooms/{$rr['code']}/leave", null, $kidToken);
+
+$hc = $t->call('POST', 'rooms', ['gameId' => 'schatzsuche'], $kidToken)['room']['code'];
+$t->call('POST', "rooms/{$hc}/join", null, $kidBToken);
+$t->expectError('Schatzsuche: nur zu zweit', 409, fn () => $t->call('POST', "rooms/{$hc}/join", null, $omaToken));
+$t->call('POST', "rooms/{$hc}/start", null, $kidToken);
+$hunt = fn (int $who, array $action) => $t->call('POST', "rooms/{$hc}/act", $action, $tok[$who])['room']['game'];
+$t->expectError('zu wenige Schätze', 422, fn () => $hunt($kidA, ['type' => 'hide', 'cells' => [0, 1, 2]]));
+$t->expectError('doppeltes Versteck', 422, fn () => $hunt($kidA, ['type' => 'hide', 'cells' => [0, 1, 2, 2]]));
+$t->expectError('Feld außerhalb', 422, fn () => $hunt($kidA, ['type' => 'hide', 'cells' => [0, 1, 2, 25]]));
+$g = $hunt($kidA, ['type' => 'hide', 'cells' => [24, 0, 6, 12]]);
+$t->expect('eigene Verstecke sichtbar, sortiert', $g['mine'] === [0, 6, 12, 24] && $g['ready'] === [true, false]);
+$t->expectError('suchen, bevor alle versteckt haben', 409, fn () => $hunt($kidA, ['type' => 'shoot', 'cell' => 1]));
+$g = $hunt($kidB, ['type' => 'hide', 'cells' => [1, 2, 3, 4]]);
+$t->expect('fremde Verstecke bleiben geheim', $g['mine'] === [1, 2, 3, 4] && $g['revealed'] === null && !str_contains(json_encode($g), '24'));
+$t->expect('beide versteckt: Suche beginnt', $g['phase'] === 'hunt' && in_array($g['turnId'], [$kidA, $kidB], true));
+if ($g['turnId'] === $kidB) {
+    $hunt($kidB, ['type' => 'shoot', 'cell' => 20]);
+}
+$t->expectError('Kind B ist nicht dran', 409, fn () => $hunt($kidB, ['type' => 'shoot', 'cell' => 21]));
+$g = $hunt($kidA, ['type' => 'shoot', 'cell' => 7]);
+$t->expect('Detektor zählt Schätze rundherum', $g['last'] === ['player' => 0, 'cell' => 7, 'hit' => false, 'near' => 3]);
+$hunt($kidB, ['type' => 'shoot', 'cell' => 22]);
+$t->expectError('dasselbe Feld nochmal', 409, fn () => $hunt($kidA, ['type' => 'shoot', 'cell' => 7]));
+foreach ([1, 2, 3] as $k => $cell) {
+    $hunt($kidA, ['type' => 'shoot', 'cell' => $cell]);
+    $hunt($kidB, ['type' => 'shoot', 'cell' => 10 + $k]);
+}
+$g = $hunt($kidA, ['type' => 'shoot', 'cell' => 4]);
+$t->expect('alle 4 gefunden gewinnt, Verstecke aufgedeckt', $g['finished'] && $g['winnerId'] === $kidA && $g['revealed'] === [[0, 6, 12, 24], [1, 2, 3, 4]]);
+$t->call('POST', "rooms/{$hc}/leave", null, $kidToken);
+
 $t->section('IP-Drossel');
 for ($i = 0; $i < 30; $i++) {
     $t->raw('POST', 'auth/login', ['userId' => $kidA, 'pin' => '9999'], null, '10.0.0.9');

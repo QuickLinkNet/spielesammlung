@@ -36,8 +36,14 @@ interface Props<O> extends GameProps {
   renderRound: (props: BoardRoundProps<O>) => ReactNode
   /** Für "Wie letztes Mal", z. B. "2 Figuren" */
   describeOptions?: (options: O) => string
-  /** Online zu zweit, jeder am eigenen Gerät. Mit Online gibt es am Gerät nur noch die Eule als Gegner. */
-  online?: { renderRoom: (code: string, nav: { onLeave: () => void; onExit: () => void }) => ReactNode }
+  /** Online, jeder am eigenen Gerät. Mit Online gibt es am Gerät nur noch die Eule als Gegner. */
+  online?: {
+    renderRoom: (code: string, nav: { onLeave: () => void; onExit: () => void }) => ReactNode
+    /** Plätze im Raum (Standard 2) */
+    maxSeats?: number
+    /** Einstellungen, mit denen ein neuer Raum eröffnet wird (z. B. Figuren) */
+    roomOptions?: (options: O) => Record<string, unknown>
+  }
 }
 
 /** Gerüst für Brettspiele: Gegner wählen → Partie → Sieger + Sticker → Nochmal (anderer fängt an). */
@@ -78,7 +84,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
   const toSetup = () => { setWinnerIds(null); setShowResult(false); setSeats(null); setInSetup(true) }
 
   const openRoom = async () => {
-    try { setRoomCode((await roomsApi.create(gameId, {})).code) } catch (e) { toast(errorMessage(e), 'error') }
+    try { setRoomCode((await roomsApi.create(gameId, online?.roomOptions?.(options) ?? {})).code) } catch (e) { toast(errorMessage(e), 'error') }
   }
   if (roomCode && online) return <>{online.renderRoom(roomCode, { onLeave: () => setRoomCode(null), onExit })}</>
 
@@ -92,7 +98,9 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
           label: [last.seats.length > 2 ? `mit ${rivals}` : `gegen ${rivals}`, describeOptions?.(last.options)].filter(Boolean).join(' · '),
           onStart: () => begin(last.seats, last.options),
         } : null}
-        online={online ? { maxSeats: 2, roomLabel: () => 'zu zweit', onJoined: setRoomCode, onNewOnline: () => void openRoom() } : undefined} />
+        online={online ? {
+          maxSeats: online.maxSeats ?? 2, roomLabel: (r) => r.label || 'zu zweit', onJoined: setRoomCode, onNewOnline: () => void openRoom(),
+        } : undefined} />
     )
   }
 

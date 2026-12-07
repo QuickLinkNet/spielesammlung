@@ -25,4 +25,7 @@ Alles nur lokal committet – **nichts deployt** (wartet auf Go).
 - ❌⭕ Drei gewinnt + 🔴🟡 Vier in einer Reihe: **online zu zweit**, jeder am eigenen Gerät; Server prüft jeden Zug (wer dran ist, besetzte Felder, volle Spalten), Anfang per Zufall, „Nochmal“ für den Gastgeber.
 - Am Gerät gibt es bei diesen beiden nur noch die Eule als Gegner (kein Tablet-Teilen mehr, auch nicht über „Wie letztes Mal“).
 - Gemeinsame Bausteine: `TwoPlayerBoard.php` (Server), `OnlineBoardRoom` (Frontend), Bretter als reine Anzeige (`TicBoard`, `ConnectBoard`).
-- Offen nach gleichem Muster: Würfel-Wettlauf, Schatzsuche, Rechen-Rakete, Buchstaben-Zoo, Muster-Meister haben noch Mitspieler am selben Gerät.
+- 🎲 Würfel-Wettlauf **online mit 2–4 Spielern**: der Server würfelt (keiner kann schummeln), alle Geräte sehen Würfel rollen und Figur hüpfen (mitzählen 1–6), Rauswerfen, Stern/Sechs = nochmal.
+- 🏴‍☠️ Schatzsuche **online zu zweit**: beide verstecken gleichzeitig und geheim; der Server zeigt jedem nur die eigenen Verstecke (erst am Ende alles). Nach jedem Suchen bleibt das Ergebnis kurz stehen und wird vorgelesen; sucht der andere, sieht man live, wo er auf der eigenen Karte gräbt.
+- `OnlineBoardRoom` ist jetzt für jedes rundenbasierte Spiel (2–4 Plätze, eigene Statuszeile, eigene Töne); `ActionInput.php` prüft Zahlen aus Spielzügen zentral.
+- Offen nach gleichem Muster: Rechen-Rakete, Buchstaben-Zoo, Muster-Meister haben noch „abwechselnd am selben Gerät“.

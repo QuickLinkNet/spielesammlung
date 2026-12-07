@@ -16,41 +16,59 @@ import { useRoomState } from '../online/useRoomState'
 import { WaitingRoom } from '../online/WaitingRoom'
 import { withDistinctColors } from './seats'
 
-/** Was der Server für jedes Brettspiel zu zweit liefert (api/src/Games/TwoPlayerBoard.php). */
-export interface BoardServerView {
+/** Was jedes rundenbasierte Online-Spiel mindestens liefert. */
+export interface TurnView {
   order: number[]
-  board: (number | null)[]
   turnId: number | null
+  /** Zählt jeden Zug – daran erkennen die Geräte Neues (Ton, Animation) */
   moves: number
-  last: number | null
   winnerId: number | null
-  line: number[] | null
   finished: boolean
 }
 
-export interface BoardRenderArgs {
-  view: BoardServerView
-  /** Spieler nach Index (Feldwert 0/1), mit gut unterscheidbaren Farben */
+/** Brettspiele zu zweit (api/src/Games/TwoPlayerBoard.php). */
+export interface BoardServerView extends TurnView {
+  board: (number | null)[]
+  last: number | null
+  line: number[] | null
+}
+
+export interface BoardRenderArgs<V extends TurnView = BoardServerView> {
+  view: V
+  me: User
+  /** Spieler nach Sitz-Index, mit gut unterscheidbaren Farben */
   players: User[]
   turn: number | null
   canPlay: boolean
+  /** Ein eigener Zug ist unterwegs zum Server */
+  busy: boolean
   act: (action: Record<string, unknown>) => void
 }
 
-interface Props {
+interface Props<V extends TurnView> {
   gameId: string
   code: string
   title: string
   me: User
   accounts: User[]
-  renderBoard: (args: BoardRenderArgs) => ReactNode
+  renderBoard: (args: BoardRenderArgs<V>) => ReactNode
+  /** Eigene Statuszeile (z. B. "Alle verstecken ihre Schätze"); undefined = "X ist dran" */
+  status?: (args: BoardRenderArgs<V>) => ReactNode | undefined
+  /** Plätze im Raum (Standard 2) */
+  maxSeats?: number
+  /** Wie lange das Brett nach dem letzten Zug stehen bleibt (Animationen ausspielen) */
+  resultDelayMs?: number
+  /** false = das Spiel macht seine Töne selbst */
+  moveSound?: boolean
   onLeave: () => void
   onExit: () => void
 }
 
-/** Brettspiel online zu zweit – jeder am eigenen Gerät. Der Server prüft jeden Zug. */
-export function OnlineBoardRoom({ gameId, code, title, me, accounts, renderBoard, onLeave, onExit }: Props) {
-  const { room, error, apply } = useRoomState<BoardServerView>(code)
+/** Rundenbasiertes Spiel online – jeder am eigenen Gerät. Der Server prüft jeden Zug. */
+export function OnlineBoardRoom<V extends TurnView = BoardServerView>({
+  gameId, code, title, me, accounts, renderBoard, status: customStatus, maxSeats = 2, resultDelayMs = 1800, moveSound = true, onLeave, onExit,
+}: Props<V>) {
+  const { room, error, apply } = useRoomState<V>(code)
   const { reloadStats } = useAuth()
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -58,7 +76,7 @@ export function OnlineBoardRoom({ gameId, code, title, me, accounts, renderBoard
   const g = room?.game ?? null
   const finished = room?.status === 'finished'
 
-  const run = useCallback(async (fn: () => Promise<Room<BoardServerView>>) => {
+  const run = useCallback(async (fn: () => Promise<Room<V>>) => {
     setBusy(true)
     setActionError(null)
     try { apply(await fn()) } catch (e) { setActionError(errorMessage(e)) } finally { setBusy(false) }
@@ -68,17 +86,17 @@ export function OnlineBoardRoom({ gameId, code, title, me, accounts, renderBoard
   const moves = useRef(0)
   useEffect(() => {
     if (!g) return
-    if (g.moves > moves.current) playSound(g.finished ? (g.winnerId === me.id ? 'win' : 'right') : 'pop')
+    if (moveSound && g.moves > moves.current) playSound(g.finished ? (g.winnerId === me.id ? 'win' : 'right') : 'pop')
     moves.current = g.moves
-  }, [g, me.id])
+  }, [g, me.id, moveSound])
 
   // Kurz das Brett mit der Gewinnreihe zeigen, dann der Siegerbildschirm.
   useEffect(() => {
     if (!finished) return
     void reloadStats()
-    const t = window.setTimeout(() => setShowResult(true), 1800)
+    const t = window.setTimeout(() => setShowResult(true), resultDelayMs)
     return () => { window.clearTimeout(t); setShowResult(false) }
-  }, [finished, reloadStats])
+  }, [finished, reloadStats, resultDelayMs])
 
   const players = useMemo(() => {
     const users = (g?.order ?? room?.playerIds ?? []).map((id) => accounts.find((a) => a.id === id)).filter((u): u is User => !!u)
@@ -94,8 +112,8 @@ export function OnlineBoardRoom({ gameId, code, title, me, accounts, renderBoard
   }
   if (room.status === 'waiting' || !g) {
     return (
-      <WaitingRoom heading={`${title} · zu zweit`} players={players} maxSeats={2} isHost={isHost} hostName={hostName}
-        busy={busy} error={actionError ?? error} onStart={() => void run(() => roomsApi.start<BoardServerView>(code))}
+      <WaitingRoom heading={`${title} · ${maxSeats === 2 ? 'zu zweit' : `2–${maxSeats} Spieler`}`} players={players} maxSeats={maxSeats}
+        isHost={isHost} hostName={hostName} busy={busy} error={actionError ?? error} onStart={() => void run(() => roomsApi.start<V>(code))}
         onBack={onLeave} onLeave={() => leave(onLeave)} />
     )
   }
@@ -104,12 +122,15 @@ export function OnlineBoardRoom({ gameId, code, title, me, accounts, renderBoard
   const current = players[turn ?? 0] ?? me
   const winner = players.find((p) => p.id === g.winnerId) ?? null
   const myTurn = g.turnId === me.id
-  const status = g.finished ? (winner ? `🏆 ${winner.id === me.id ? 'Du gewinnst' : `${winner.name} gewinnt`}!` : '🤝 Unentschieden!')
-    : myTurn ? <>Du bist dran! 👆</> : <><b style={{ color: current.color }}>{current.name}</b> ist dran …</>
+  const args: BoardRenderArgs<V> = {
+    view: g, me, players, turn, busy, canPlay: myTurn && !busy, act: (action) => void run(() => roomsApi.act<V>(code, action)),
+  }
+  const status = customStatus?.(args) ?? (g.finished ? (winner ? `🏆 ${winner.id === me.id ? 'Du gewinnst' : `${winner.name} gewinnt`}!` : '🤝 Unentschieden!')
+    : myTurn ? <>Du bist dran! 👆</> : <><b style={{ color: current.color }}>{current.name}</b> ist dran …</>)
 
   return (
     <PageLayout width="full" header={<GameHud title={title} current={current} multi status={status} onBack={onLeave} />}>
-      {renderBoard({ view: g, players, turn, canPlay: myTurn && !busy, act: (action) => void run(() => roomsApi.act<BoardServerView>(code, action)) })}
+      {renderBoard(args)}
       {actionError && <p role="alert">{actionError}</p>}
       {finished && showResult && (
         <GameResult winners={winner ? [winner] : players}
@@ -117,7 +138,7 @@ export function OnlineBoardRoom({ gameId, code, title, me, accounts, renderBoard
           detail={winner && winner.id !== me.id ? 'Nochmal? Diesmal schaffst du es! 💪' : 'Super gemacht!'}
           extra={<RoundStickers gameId={gameId} users={[me]} awards={[{ userId: me.id, perfect: winner?.id === me.id, levelUp: false }]} />}>
           {isHost ? (
-            <Button size="lg" color="var(--color-success)" disabled={busy} onClick={() => void run(() => roomsApi.start<BoardServerView>(code))}>
+            <Button size="lg" color="var(--color-success)" disabled={busy} onClick={() => void run(() => roomsApi.start<V>(code))}>
               Nochmal 🔁
             </Button>
           ) : <p>Wenn {hostName} nochmal startet, geht es hier weiter.</p>}
