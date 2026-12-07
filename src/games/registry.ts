@@ -118,7 +118,7 @@ export const GAMES: GameDefinition[] = [
     title: 'Vier in einer Reihe',
     emoji: '🔴',
     color: '#3b6fd8',
-    description: 'Chips fallen lassen und vier in eine Reihe bringen.',
+    description: 'Chips fallen lassen und vier in eine Reihe bringen – gegen die Eule oder online.',
     category: 'klassiker',
     minAge: 5,
     maxPlayers: 2,
