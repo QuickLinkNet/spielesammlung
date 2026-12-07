@@ -65,6 +65,10 @@ export const PAGES: AlbumPage[] = [
     ['eule', '🦉', 'Eule'], ['hund', '🐶', 'Hund'], ['marienkaefer', '🐞', 'Marienkäfer'], ['schmetterling', '🦋', 'Schmetterling'],
     ['krabbe', '🦀', 'Krabbe'],
   ], [['fisch', '🐟', 'Fisch'], ['baer', '🐻', 'Bär'], ['einhorn', '🦄', 'Einhorn']]),
+  page('winter', 'Winter', '⛄', 'schneemann', [
+    ['schneemann', '⛄', 'Schneemann'], ['flocke', '❄️', 'Schneeflocke'], ['handschuh', '🧤', 'Handschuhe'], ['schal', '🧣', 'Schal'],
+    ['schlitten', '🛷', 'Schlitten'], ['eiswuerfel', '🧊', 'Eiswürfel'], ['ski', '🎿', 'Ski'], ['berg', '🏔️', 'Schneeberg'], ['kakao', '☕', 'Kakao'],
+  ], [['eisbaer', '🐻‍❄️', 'Eisbär'], ['rentier', '🦌', 'Rentier'], ['tannenbaum', '🎄', 'Tannenbaum']]),
   page('glitzer', 'Glitzer', '✨', null, [], [
     ['krone', '👑', 'Krone'], ['stern', '🌟', 'Glitzerstern'], ['schloss', '🏰', 'Schloss'], ['karussell', '🎠', 'Karussell'],
     ['schmetterling', '🦋', 'Schmetterling'], ['feuerwerk', '🎆', 'Feuerwerk'], ['fee', '🧚', 'Fee'], ['kleeblatt', '🍀', 'Kleeblatt'],

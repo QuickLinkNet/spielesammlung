@@ -1,0 +1,16 @@
+# Nachtschicht 7./8. Dezember 2026
+
+Alles nur lokal committet – **nichts deployt** (wartet auf Go).
+
+| Schritt | Stand | Commit |
+|---|---|---|
+| Härtung „App wird zäh“ | fertig | 1aeaa6b |
+| Master-Design (docs/MASTER-DESIGN.md) | fertig | ee79e66 |
+| 🏝️ Wunderinsel (3D, allein + online) | fertig, im Browser getestet (Tablet/Handy, online mit 2 Geräten) | ee79e66 |
+| ⛄ Schneemann-Raten (allein gegen Eule + online) | fertig, im Browser getestet (allein + online mit 2 Geräten) | s. Log |
+| 🕰️ Uhr-Profi (Stufen-Spiel) | offen | – |
+
+## Hinweise fürs Deployen
+- Neue Abhängigkeit `three` (nur im Insel-Paket, wird erst beim Öffnen geladen).
+- Frontend und Backend zusammen deployen (neue Engines in api/src/Games).
+- Keine DB-Migration nötig.

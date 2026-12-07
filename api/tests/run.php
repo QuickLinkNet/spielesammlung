@@ -141,6 +141,27 @@ $stats = $t->call('GET', 'stats')['stats'];
 $t->expect('Insel zählt für beide als gewonnen', ($stats[(string) $kidA]['insel']['won'] ?? 0) === 1 && ($stats[(string) $kidB]['insel']['won'] ?? 0) === 1);
 $t->call('POST', "rooms/{$ic}/leave", null, $kidToken);
 
+$t->section('Schneemann-Raten online');
+$sr = $t->call('POST', 'rooms', ['gameId' => 'schneemann', 'level' => 'bild'], $kidToken)['room'];
+$sc = $sr['code'];
+$t->call('POST', "rooms/{$sc}/join", null, $kidBToken);
+$t->call('POST', "rooms/{$sc}/start", null, $kidToken);
+$t->expectError('Ratende denken sich kein Wort aus', 409, fn () => $t->call('POST', "rooms/{$sc}/act", ['type' => 'choose', 'word' => 'EIS', 'emoji' => '🍦'], $kidBToken));
+$t->expectError('kaputtes Wort', 422, fn () => $t->call('POST', "rooms/{$sc}/act", ['type' => 'choose', 'word' => 'eis<b>', 'emoji' => '🍦'], $kidToken));
+$mine = $t->call('POST', "rooms/{$sc}/act", ['type' => 'choose', 'word' => 'BÄR', 'emoji' => '🐻'], $kidToken)['room']['game'];
+$t->expect('Ausdenker sieht sein Wort', $mine['word'] === 'BÄR');
+$theirs = $t->call('GET', "rooms/{$sc}", null, $kidBToken)['room']['game'];
+$t->expect('Ratende sehen das Wort nicht, nur Lücken (+ Bild bei "Mit Bild")', $theirs['word'] === null && $theirs['slots'] === [null, null, null] && $theirs['emoji'] === '🐻');
+$t->expectError('Ausdenker rät nicht mit', 409, fn () => $t->call('POST', "rooms/{$sc}/act", ['type' => 'guess', 'letter' => 'B'], $kidToken));
+$t->expectError('unbekannter Buchstabe', 422, fn () => $t->call('POST', "rooms/{$sc}/act", ['type' => 'guess', 'letter' => '1'], $kidBToken));
+$t->call('POST', "rooms/{$sc}/act", ['type' => 'guess', 'letter' => 'A'], $kidBToken);
+$g = $t->call('POST', "rooms/{$sc}/act", ['type' => 'guess', 'letter' => 'Ä'], $kidBToken)['room']['game'];
+$t->expect('Umlaut eigener Buchstabe, falscher zählt', $g['slots'] === [null, 'Ä', null] && $g['wrong'] === 1);
+$t->call('POST', "rooms/{$sc}/act", ['type' => 'guess', 'letter' => 'B'], $kidBToken);
+$g = $t->call('POST', "rooms/{$sc}/act", ['type' => 'guess', 'letter' => 'R'], $kidBToken)['room']['game'];
+$t->expect('Wort geschafft: Auflösung für alle, Punkt für Ratende', $g['phase'] === 'reveal' && $g['word'] === 'BÄR' && $g['scores'][(string) $kidB] === 1);
+$t->call('POST', "rooms/{$sc}/leave", null, $kidToken);
+
 $t->section('IP-Drossel');
 for ($i = 0; $i < 30; $i++) {
     $t->raw('POST', 'auth/login', ['userId' => $kidA, 'pin' => '9999'], null, '10.0.0.9');

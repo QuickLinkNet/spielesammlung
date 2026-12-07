@@ -8,6 +8,7 @@ use PDO;
 use Spiele\Core\Database;
 use Spiele\Core\HttpException;
 use Spiele\Games\GameRegistry;
+use Spiele\Games\PersonalView;
 use Spiele\Models\User;
 use Spiele\Repositories\ResultRepository;
 use Spiele\Repositories\RoomRepository;
@@ -33,7 +34,7 @@ final class RoomService
     public function listFor(User $user): array
     {
         $codes = $this->rooms->listCodesFor($user->id, time() - self::WAITING_TTL);
-        return array_map(fn (string $code) => $this->view($code), $codes);
+        return array_map(fn (string $code) => $this->view($code, $user->id), $codes);
     }
 
     /** @param array<string, mixed> $input */
@@ -47,7 +48,7 @@ final class RoomService
                 $code = (string) random_int(1000, 9999);
             } while ($this->rooms->exists($code));
             $this->rooms->create($code, $gameId, $host->id, $options);
-            return $this->view($code);
+            return $this->view($code, $host->id);
         });
     }
 
@@ -70,7 +71,7 @@ final class RoomService
                 });
             }
         }
-        return $this->view($code);
+        return $this->view($code, $user->id);
     }
 
     public function join(User $user, string $code): array
@@ -79,7 +80,7 @@ final class RoomService
             $room = $this->room($code);
             $players = $this->rooms->playerIds($code);
             if (in_array($user->id, $players, true)) {
-                return $this->view($code);
+                return $this->view($code, $user->id);
             }
             if ($room['status'] !== 'waiting') {
                 throw HttpException::conflict('STARTED', 'Das Spiel hat schon angefangen.');
@@ -89,7 +90,7 @@ final class RoomService
             }
             $this->rooms->addPlayer($code, $user->id, count($players));
             $this->rooms->touch($code);
-            return $this->view($code);
+            return $this->view($code, $user->id);
         });
     }
 
@@ -107,7 +108,7 @@ final class RoomService
             $engine = $this->games->get($room['game_id']);
             $options = json_decode((string) $room['options'], true);
             $this->rooms->save($code, 'playing', $engine->start($options, $players));
-            return $this->view($code);
+            return $this->view($code, $user->id);
         });
     }
 
@@ -117,7 +118,7 @@ final class RoomService
         return Database::transaction($this->pdo, function () use ($user, $code, $action): array {
             $engine = $this->games->get($this->room($code)['game_id']);
             $this->mutate($code, static fn (array &$s) => $engine->act($s, $user->id, $action, microtime(true)));
-            return $this->view($code);
+            return $this->view($code, $user->id);
         });
     }
 
@@ -189,8 +190,15 @@ final class RoomService
         }
     }
 
+    /** Spiele mit Geheimnissen (z. B. das ausgedachte Wort) zeigen jedem Gerät seine eigene Sicht. */
+    private function gameView(string $gameId, array $state, int $viewerId): array
+    {
+        $engine = $this->games->get($gameId);
+        return $engine instanceof PersonalView ? $engine->viewFor($state, $viewerId) : $engine->view($state);
+    }
+
     /** @return array<string, mixed> */
-    private function view(string $code): array
+    private function view(string $code, int $viewerId): array
     {
         $room = $this->room($code);
         $options = json_decode((string) $room['options'], true) ?: [];
@@ -205,7 +213,7 @@ final class RoomService
             'label' => (string) ($options['label'] ?? $options['deckLabel'] ?? ''),
             'pairs' => (int) ($options['pairs'] ?? 0),
             'playerIds' => $this->rooms->playerIds($code),
-            'game' => $state ? $this->games->get($room['game_id'])->view($state) : null,
+            'game' => $state ? $this->gameView($room['game_id'], $state, $viewerId) : null,
         ];
     }
 }
