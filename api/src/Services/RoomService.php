@@ -8,6 +8,7 @@ use PDO;
 use Spiele\Core\Database;
 use Spiele\Core\HttpException;
 use Spiele\Games\GameRegistry;
+use Spiele\Games\SeatLimit;
 use Spiele\Games\PersonalView;
 use Spiele\Models\User;
 use Spiele\Repositories\ResultRepository;
@@ -85,7 +86,9 @@ final class RoomService
             if ($room['status'] !== 'waiting') {
                 throw HttpException::conflict('STARTED', 'Das Spiel hat schon angefangen.');
             }
-            if (count($players) >= self::MAX_PLAYERS) {
+            $engine = $this->games->get($room['game_id']);
+            $max = $engine instanceof SeatLimit ? $engine->maxPlayers() : self::MAX_PLAYERS;
+            if (count($players) >= $max) {
                 throw HttpException::conflict('FULL', 'Der Raum ist voll.');
             }
             $this->rooms->addPlayer($code, $user->id, count($players));

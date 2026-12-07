@@ -20,3 +20,9 @@ Alles nur lokal committet – **nichts deployt** (wartet auf Go).
 - **Vorladen im Leerlauf**: nach dem Start holt die App alle Spiele still nach (3D-Insel zuletzt, nicht im Datensparmodus) → danach öffnet jedes Spiel sofort, auch bei schwachem WLAN.
 - **Service Worker v3**: speichert nie mehr eine HTML-Ersatzseite als Spiel-Datei (manche Server liefern sie statt 404).
 - **Pakete**: three.js eigenes Paket (bleibt im Cache, wenn sich die Insel ändert), Verwaltung (QR-Code) eigenes Paket → Startpaket 107 → 95 kB gzip.
+
+## Grundgesetz 1 nachgezogen: Brettspiele online
+- ❌⭕ Drei gewinnt + 🔴🟡 Vier in einer Reihe: **online zu zweit**, jeder am eigenen Gerät; Server prüft jeden Zug (wer dran ist, besetzte Felder, volle Spalten), Anfang per Zufall, „Nochmal“ für den Gastgeber.
+- Am Gerät gibt es bei diesen beiden nur noch die Eule als Gegner (kein Tablet-Teilen mehr, auch nicht über „Wie letztes Mal“).
+- Gemeinsame Bausteine: `TwoPlayerBoard.php` (Server), `OnlineBoardRoom` (Frontend), Bretter als reine Anzeige (`TicBoard`, `ConnectBoard`).
+- Offen nach gleichem Muster: Würfel-Wettlauf, Schatzsuche, Rechen-Rakete, Buchstaben-Zoo, Muster-Meister haben noch Mitspieler am selben Gerät.

@@ -1,13 +1,12 @@
 import { useCallback, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { playSound } from '../../../core/sound'
 import { GameHud } from '../../../components/organisms/GameHud'
 import { PageLayout } from '../../../components/templates/PageLayout'
 import type { BoardRoundProps } from '../../sdk/board/BoardGame'
 import { useBotTurn } from '../../sdk/board/useBotTurn'
-import { COLS, ROWS, botMove, drop, emptyGrid, isFull, winnerOf } from '../model/grid'
+import { botMove, drop, emptyGrid, isFull, winnerOf } from '../model/grid'
 import type { Grid } from '../model/grid'
-import styles from './ConnectRound.module.css'
+import { ConnectBoard } from './ConnectBoard'
 
 /** Spalte antippen → Chip fällt. Vier in einer Reihe (auch schräg) gewinnt. */
 export function ConnectRound({ seats, round, onDone, onBack }: BoardRoundProps<null>) {
@@ -36,34 +35,8 @@ export function ConnectRound({ seats, round, onDone, onBack }: BoardRoundProps<n
   return (
     <PageLayout width="full" header={<GameHud title="🔴🟡 Vier in einer Reihe" current={seat.user} multi onBack={onBack}
       status={win ? `🏆 ${seats[win.player].user.name} gewinnt!` : over ? '🤝 Unentschieden!' : undefined} />}>
-      <div className={styles.wrap}>
-        <div className={styles.players}>
-          {seats.map((s, i) => (
-            <span key={s.user.id} className={`${styles.player} ${i === turn && !over ? styles.active : ''}`}>
-              <span className={styles.chip} style={{ background: s.user.color }}>{s.user.avatar}</span> {s.user.name}
-            </span>
-          ))}
-        </div>
-        <div className={styles.board} style={{ '--cols': COLS, '--rows': ROWS } as CSSProperties}>
-          {Array.from({ length: COLS }, (_, col) => (
-            <button key={col} type="button" className={styles.column} aria-label={`Spalte ${col + 1}`}
-              disabled={over || bot !== null || grid[col] !== null} onClick={() => play(col)}>
-              {Array.from({ length: ROWS }, (_, row) => {
-                const i = row * COLS + col
-                const owner = grid[i] === null ? null : seats[grid[i]!].user
-                return (
-                  <span key={row} className={`${styles.hole} ${win?.line.includes(i) ? styles.win : ''}`}>
-                    {owner && (
-                      <span className={`${styles.chip} ${i === last ? styles.falling : ''}`}
-                        style={{ background: owner.color, '--fall': row + 1 } as CSSProperties}>{owner.avatar}</span>
-                    )}
-                  </span>
-                )
-              })}
-            </button>
-          ))}
-        </div>
-      </div>
+      <ConnectBoard players={seats.map((s) => s.user)} grid={grid} turn={over ? null : turn} line={win?.line ?? null}
+        last={last} canPlay={!over && bot === null} onDrop={play} />
     </PageLayout>
   )
 }

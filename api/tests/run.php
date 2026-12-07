@@ -162,6 +162,53 @@ $g = $t->call('POST', "rooms/{$sc}/act", ['type' => 'guess', 'letter' => 'R'], $
 $t->expect('Wort geschafft: Auflösung für alle, Punkt für Ratende', $g['phase'] === 'reveal' && $g['word'] === 'BÄR' && $g['scores'][(string) $kidB] === 1);
 $t->call('POST', "rooms/{$sc}/leave", null, $kidToken);
 
+$t->section('Brettspiele zu zweit online');
+$tok = [$kidA => $kidToken, $kidB => $kidBToken];
+$tc = $t->call('POST', 'rooms', ['gameId' => 'dreigewinnt'], $kidToken)['room']['code'];
+$t->call('POST', "rooms/{$tc}/join", null, $kidBToken);
+$t->expectError('Drei gewinnt: dritter Platz gibt es nicht', 409, fn () => $t->call('POST', "rooms/{$tc}/join", null, $omaToken));
+$g = $t->call('POST', "rooms/{$tc}/start", null, $kidToken)['room']['game'];
+$first = $g['turnId'];
+$second = $first === $kidA ? $kidB : $kidA;
+$t->expect('Anfang ist einer der beiden, Brett leer', in_array($first, [$kidA, $kidB], true) && $g['board'] === array_fill(0, 9, null));
+$place = fn (int $who, int $i) => $t->call('POST', "rooms/{$tc}/act", ['type' => 'place', 'index' => $i], $tok[$who])['room']['game'];
+$t->expectError('wer nicht dran ist, darf nicht setzen', 409, fn () => $place($second, 0));
+$t->expectError('Feld außerhalb', 422, fn () => $place($first, 9));
+$place($first, 0);
+$t->expectError('besetztes Feld', 409, fn () => $place($second, 0));
+$place($second, 3);
+$place($first, 1);
+$place($second, 4);
+$g = $place($first, 2);
+$t->expect('drei in einer Reihe gewinnt', $g['finished'] === true && $g['winnerId'] === $first && $g['line'] === [0, 1, 2] && $g['turnId'] === null);
+$t->expectError('nach dem Sieg kein Zug mehr', 409, fn () => $place($second, 5));
+$room = $t->call('GET', "rooms/{$tc}", null, $kidBToken)['room'];
+$t->expect('Raum ist beendet', $room['status'] === 'finished');
+$g = $t->call('POST', "rooms/{$tc}/start", null, $kidToken)['room']['game'];
+$t->expect('Nochmal: frisches Brett', $g['moves'] === 0 && $g['finished'] === false);
+$t->call('POST', "rooms/{$tc}/leave", null, $kidToken);
+
+$cc = $t->call('POST', 'rooms', ['gameId' => 'vierreihe'], $kidToken)['room']['code'];
+$t->call('POST', "rooms/{$cc}/join", null, $kidBToken);
+$g = $t->call('POST', "rooms/{$cc}/start", null, $kidToken)['room']['game'];
+$first = $g['turnId'];
+$second = $first === $kidA ? $kidB : $kidA;
+$drop = fn (int $who, mixed $col) => $t->call('POST', "rooms/{$cc}/act", ['type' => 'place', 'col' => $col], $tok[$who])['room']['game'];
+$t->expectError('Spalte muss eine Zahl sein', 422, fn () => $drop($first, 'x'));
+for ($k = 0; $k < 3; $k++) {
+    $drop($first, 6);
+    $drop($second, 6);
+}
+$t->expectError('volle Spalte', 409, fn () => $drop($first, 6));
+for ($k = 0; $k < 3; $k++) {
+    $g = $drop($first, 0);
+    $t->expect("Chip fällt nach unten ({$k})", $g['last'] === (5 - $k) * 7);
+    $drop($second, 1);
+}
+$g = $drop($first, 0);
+$t->expect('vier senkrecht gewinnt', $g['finished'] === true && $g['winnerId'] === $first && $g['line'] === [14, 21, 28, 35]);
+$t->call('POST', "rooms/{$cc}/leave", null, $kidToken);
+
 $t->section('IP-Drossel');
 for ($i = 0; $i < 30; $i++) {
     $t->raw('POST', 'auth/login', ['userId' => $kidA, 'pin' => '9999'], null, '10.0.0.9');

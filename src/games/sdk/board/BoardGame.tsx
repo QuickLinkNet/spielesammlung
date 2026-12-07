@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { errorMessage } from '../../../core/api/client'
+import { roomsApi } from '../../../core/api/rooms'
+import { useFeedback } from '../../../core/feedback/context'
 import { Button } from '../../../components/atoms/Button'
 import { GameResult } from '../../../components/organisms/GameResult'
 import { TopBar } from '../../../components/organisms/TopBar'
@@ -33,12 +36,18 @@ interface Props<O> extends GameProps {
   renderRound: (props: BoardRoundProps<O>) => ReactNode
   /** Für "Wie letztes Mal", z. B. "2 Figuren" */
   describeOptions?: (options: O) => string
+  /** Online zu zweit, jeder am eigenen Gerät. Mit Online gibt es am Gerät nur noch die Eule als Gegner. */
+  online?: { renderRoom: (code: string, nav: { onLeave: () => void; onExit: () => void }) => ReactNode }
 }
 
 /** Gerüst für Brettspiele: Gegner wählen → Partie → Sieger + Sticker → Nochmal (anderer fängt an). */
-export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptions, renderRound, describeOptions, me, accounts, onFinish, onExit }: Props<O>) {
+export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptions, renderRound, describeOptions, online, me, accounts, onFinish, onExit }: Props<O>) {
+  const { toast } = useFeedback()
+  const [roomCode, setRoomCode] = useState<string | null>(null)
   const [seats, setSeats] = useState<Seat[] | null>(null)
-  const [last, setLast] = useLastConfig<{ seats: Seat[]; options: O }>(gameId, me, accounts)
+  const [saved, setLast] = useLastConfig<{ seats: Seat[]; options: O }>(gameId, me, accounts)
+  // Mit Online-Modus nie mehr eine Runde mit Geschwistern am selben Gerät starten (auch nicht aus "Wie letztes Mal").
+  const last = saved && (!online || saved.seats.slice(1).every((s) => s.bot)) ? saved : null
   const [options, setOptions] = useState<O>(last?.options ?? defaultOptions)
   const [inSetup, setInSetup] = useState(false)
   const [round, setRound] = useState(0)
@@ -68,22 +77,29 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
   const begin = (s: Seat[], o: O) => { setLast({ seats: s, options: o }); setOptions(o); setSeats(withDistinctColors(s)); next() }
   const toSetup = () => { setWinnerIds(null); setShowResult(false); setSeats(null); setInSetup(true) }
 
-  // Ohne "Wie letztes Mal" hätte die Lobby nur einen Knopf – dann direkt zu den Einstellungen.
-  if (!seats && !inSetup && last) {
+  const openRoom = async () => {
+    try { setRoomCode((await roomsApi.create(gameId, {})).code) } catch (e) { toast(errorMessage(e), 'error') }
+  }
+  if (roomCode && online) return <>{online.renderRoom(roomCode, { onLeave: () => setRoomCode(null), onExit })}</>
+
+  // Ohne "Wie letztes Mal" und ohne Online hätte die Lobby nur einen Knopf – dann direkt zu den Einstellungen.
+  if (!seats && !inSetup && (last || online)) {
     const rivals = last?.seats.slice(1).map((s) => s.user.name).join(', ')
     return (
       <GameLobby gameId={gameId} me={me} accounts={accounts} onExit={onExit} onNew={() => setInSetup(true)}
+        newLabel={online ? 'Gegen die Eule' : undefined} newHint={online ? 'Leicht oder schlau – du entscheidest' : undefined}
         quick={last ? {
           label: [last.seats.length > 2 ? `mit ${rivals}` : `gegen ${rivals}`, describeOptions?.(last.options)].filter(Boolean).join(' · '),
           onStart: () => begin(last.seats, last.options),
-        } : null} />
+        } : null}
+        online={online ? { maxSeats: 2, roomLabel: () => 'zu zweit', onJoined: setRoomCode, onNewOnline: () => void openRoom() } : undefined} />
     )
   }
 
   if (!seats) {
     return (
-      <PageLayout header={<TopBar title={title} back={last ? () => setInSetup(false) : onExit} />}>
-        <BoardSetup {...setup} me={me} accounts={accounts} initial={last?.seats ?? null} onStart={(s) => begin(s, options)}>
+      <PageLayout header={<TopBar title={title} back={last || online ? () => setInSetup(false) : onExit} />}>
+        <BoardSetup {...setup} me={me} accounts={accounts} initial={last?.seats ?? null} localHumans={!online} onStart={(s) => begin(s, options)}>
           {renderOptions?.(options, setOptions)}
         </BoardSetup>
       </PageLayout>

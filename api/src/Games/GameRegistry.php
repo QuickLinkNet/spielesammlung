@@ -21,7 +21,10 @@ final class GameRegistry
 
     public static function default(): self
     {
-        return new self(new MemoryEngine(), new IslandEngine(), new SnowmanEngine());
+        return new self(
+            new MemoryEngine(), new IslandEngine(), new SnowmanEngine(),
+            new TicTacToeEngine(), new ConnectFourEngine(),
+        );
     }
 
     public function get(string $id): GameEngine

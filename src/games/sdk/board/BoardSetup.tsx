@@ -19,6 +19,8 @@ interface Props extends BoardSetupOptions {
   me: User
   accounts: User[]
   initial: Seat[] | null
+  /** Mitspieler am selben Gerät anbieten? Spiele mit Online-Modus: nein (jeder am eigenen Gerät). */
+  localHumans?: boolean
   /** Zusätzliche Einstellungen des Spiels */
   children?: ReactNode
   onStart: (seats: Seat[]) => void
@@ -26,10 +28,10 @@ interface Props extends BoardSetupOptions {
 
 const OWLS: BotLevel[] = ['leicht', 'schlau']
 
-/** Gegen wen? Geschwister/Eltern am selben Tablet oder die Eule (leicht/schlau). */
-export function BoardSetup({ me, accounts, initial, maxOpponents = 1, startLabel, children, onStart }: Props) {
-  const others = accounts.filter((p) => p.id !== me.id).sort((a, b) => Number(a.role === 'admin') - Number(b.role === 'admin'))
-  const fromInitial = initial?.slice(1).map((s) => (s.bot ? `bot-${s.bot}` : String(s.user.id)))
+/** Gegen wen? Die Eule (leicht/schlau) – und nur bei Spielen ohne Online-Modus auch Geschwister am selben Gerät. */
+export function BoardSetup({ me, accounts, initial, localHumans = true, maxOpponents = 1, startLabel, children, onStart }: Props) {
+  const others = localHumans ? accounts.filter((p) => p.id !== me.id).sort((a, b) => Number(a.role === 'admin') - Number(b.role === 'admin')) : []
+  const fromInitial = initial?.slice(1).filter((s) => localHumans || s.bot).map((s) => (s.bot ? `bot-${s.bot}` : String(s.user.id)))
   const [picked, setPicked] = useState<string[]>(fromInitial?.length ? fromInitial : ['bot-leicht'])
   const multi = maxOpponents > 1
 
