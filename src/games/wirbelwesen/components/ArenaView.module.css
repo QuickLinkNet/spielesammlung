@@ -3,6 +3,8 @@
 /* Oberste Leinwand nimmt die Finger: kein Scrollen/Zoomen beim Zielen */
 .touch { touch-action: none; }
 .broken {
-  position: absolute; inset: auto 16px 40% 16px; margin: 0; padding: 16px; text-align: center;
+  position: absolute; inset: auto 16px 40% 16px; padding: 16px; text-align: center;
+  display: grid; justify-items: center; gap: 12px;
   background: #130f3bdd; color: #fff; border-radius: var(--radius-lg); font-weight: 800;
 }
+.broken p { margin: 0; }

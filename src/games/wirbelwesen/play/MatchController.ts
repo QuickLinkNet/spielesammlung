@@ -2,7 +2,7 @@ import { PHYSICS, THROW, TIMING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
 import { advanceBattle, canThrow, newMatch, select, settle, throwBall } from '../model/match'
 import { planOwlThrow } from '../model/owl'
-import { isMoving, step } from '../model/physics'
+import { halt, isMoving, step } from '../model/physics'
 import type { Aim, Hit, MatchEvent, MatchState, Side, Throw } from '../model/types'
 
 /** Was die 3D-Arena von einer Partie braucht – allein gegen die Eule heute, später auch online. */
@@ -28,6 +28,8 @@ export class MatchController implements ArenaDriver {
   aim: Aim | null = null
   private version = 0
   private acc = 0
+  /** Rechenschritte des laufenden Wurfs (für die Notbremse) */
+  private rollSteps = 0
   private running = false
   private readonly owl: OwlLevel
   private readonly views = new Set<() => void>()
@@ -97,10 +99,13 @@ export class MatchController implements ArenaDriver {
     while (this.acc >= h) {
       step(this.state.bodies, this.state.plates, h, hits)
       this.acc -= h
+      this.rollSteps++
     }
+    if (this.rollSteps >= PHYSICS.maxRollSeconds * PHYSICS.stepsPerSecond) halt(this.state.bodies)
     if (!isMoving(this.state.bodies)) {
       this.state.phase = 'settle'
       this.acc = 0
+      this.rollSteps = 0
       this.followUp()
     }
     return hits

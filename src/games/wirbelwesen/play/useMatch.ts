@@ -11,10 +11,16 @@ import type { Names } from './messages'
 export function useMatch(starter: Side, owl: OwlLevel): MatchController {
   const [match] = useState(() => new MatchController(starter, owl))
   useEffect(() => {
-    match.start()
+    // Im Hintergrund (Tab/App gewechselt) pausieren: die Eule wirft nicht heimlich, Kämpfe laufen nicht ungesehen ab.
+    const sync = () => (document.hidden ? match.stop() : match.start())
+    sync()
+    document.addEventListener('visibilitychange', sync)
     // Nur lokal: in der Browser-Konsole mit window.wirbel ausprobieren/tunen (fehlt im Live-Build).
     if (import.meta.env.DEV) Object.assign(window, { wirbel: match })
-    return () => match.stop()
+    return () => {
+      document.removeEventListener('visibilitychange', sync)
+      match.stop()
+    }
   }, [match])
   useSyncExternalStore(match.subscribe, match.getVersion)
   return match

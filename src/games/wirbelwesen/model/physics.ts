@@ -30,6 +30,11 @@ export function makeBody(unit: Unit, power: number, angle: number, spin: number)
 
 export const isMoving = (bodies: readonly Body[]) => bodies.some((b) => b.vx !== 0 || b.vy !== 0)
 
+/** Alle Kugeln sofort anhalten (Notbremse). */
+export function halt(bodies: readonly Body[]): void {
+  for (const b of bodies) { b.vx = 0; b.vy = 0 }
+}
+
 function move(b: Body, plates: readonly Plate[], dt: number, hits?: Hit[]): void {
   const speed = Math.hypot(b.vx, b.vy)
   if (speed === 0) return

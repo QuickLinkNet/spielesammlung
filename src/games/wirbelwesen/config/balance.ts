@@ -21,6 +21,8 @@ export const PHYSICS = {
   stopSpeed: 8,
   /** Abprall an der Bande (1 = tot, 2 = voll elastisch) */
   wallBounce: 1.65,
+  /** Notbremse: spätestens nach so vielen Sekunden liegt alles still (sonst könnte ein Zug hängen) */
+  maxRollSeconds: 20,
   /** Abprall Kugel an Kugel (0–1) */
   restitution: 0.82,
 }

@@ -10,15 +10,20 @@ import { ArtLibrary } from './artLibrary'
 import { BallMesh } from './ball'
 import { place, toWorld } from './coords'
 import { CreatureFigure } from './figure'
+import { FrameWatch } from './frameWatch'
 import { Particles } from './particles'
 import { PlateLayer } from './plates'
 import { ArenaStage } from './stage'
 
 const FRAME_MS = 1000 / 60 // 120-Hz-Geräte: jedes zweite Bild auslassen – schont den Akku
+/** Ruhige Momente (nichts rollt, niemand zielt): 30 Bilder/s reichen – Tablet bleibt kühler */
+const CALM_MS = 1000 / 30
 
 export interface ArenaHandlers {
   /** Zusammenstoß mit spürbarer Wucht (für Ton) */
   onHit?: (force: number) => void
+  /** Fehler beim Zeichnen: Szene hat angehalten, die Ansicht soll neu aufbauen */
+  onCrash?: () => void
 }
 
 /**
@@ -46,8 +51,9 @@ export class ArenaScene {
   private readonly driver: ArenaDriver
   private readonly colors: [string, string]
   private readonly handlers: ArenaHandlers
-  /** Start des Ziehens: Welt-Punkt (Richtung) + Bildschirm-Punkt (Stärke) */
-  private drag: { x: number; y: number; sx: number; sy: number } | null = null
+  private readonly frames = new FrameWatch()
+  /** Start des Ziehens: Finger, Welt-Punkt (Richtung) + Bildschirm-Punkt (Stärke) */
+  private drag: { id: number; x: number; y: number; sx: number; sy: number } | null = null
   private shake = 0
   private last = 0
 
@@ -69,6 +75,7 @@ export class ArenaScene {
     fx.addEventListener('pointermove', this.onMove)
     fx.addEventListener('pointerup', this.onUp)
     fx.addEventListener('pointercancel', this.onCancel)
+    fx.addEventListener('lostpointercapture', this.onCancel)
     this.observer = new ResizeObserver(() => this.fit())
     this.observer.observe(gl.parentElement ?? gl)
     this.fit()
@@ -93,31 +100,35 @@ export class ArenaScene {
     return this.ray.ray.intersectPlane(this.floor, this.hit) ? toWorld(this.hit) : null
   }
 
-  // Schleuder: irgendwo aufs Feld tippen, zurückziehen, loslassen.
+  // Schleuder: irgendwo aufs Feld tippen, zurückziehen, loslassen. Nur ein Finger zählt
+  // (Handballen, zweiter Finger, rechte Maustaste werden ignoriert).
   private readonly onDown = (e: PointerEvent) => {
-    if (!this.driver.canAim()) return
+    if (this.drag || !e.isPrimary || e.button > 0 || !this.driver.canAim()) return
     const p = this.worldAt(e)
     if (!p) return
     this.fx.setPointerCapture?.(e.pointerId)
-    this.drag = { ...p, sx: e.clientX, sy: e.clientY }
+    this.drag = { id: e.pointerId, ...p, sx: e.clientX, sy: e.clientY }
     this.driver.aimAt(0, -Math.PI / 2)
   }
 
   private readonly onMove = (e: PointerEvent) => {
-    const p = this.drag && this.worldAt(e)
+    if (this.drag?.id !== e.pointerId) return
+    const p = this.worldAt(e)
     if (!this.drag || !p) return
     const full = THROW.dragShare * Math.min(this.size.w, this.size.h)
     const power = Math.hypot(e.clientX - this.drag.sx, e.clientY - this.drag.sy) / full
     this.driver.aimAt(power, Math.atan2(this.drag.y - p.y, this.drag.x - p.x))
   }
 
-  private readonly onUp = () => {
-    if (!this.drag) return
+  private readonly onUp = (e: PointerEvent) => {
+    if (this.drag?.id !== e.pointerId) return
     this.drag = null
     this.driver.release(spinNow())
   }
 
-  private readonly onCancel = () => {
+  /** Abgebrochen (System-Geste, Finger verloren): nicht werfen, Zielen vergessen. */
+  private readonly onCancel = (e: PointerEvent) => {
+    if (this.drag?.id !== e.pointerId) return
     this.drag = null
     this.driver.cancelAim()
   }
@@ -134,8 +145,22 @@ export class ArenaScene {
   }
 
   private readonly loop = (now: number) => {
-    if (this.last && now - this.last < FRAME_MS * 0.85) return
-    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60
+    try {
+      this.frame(now)
+    } catch (err) {
+      // Lieber neu aufbauen als ein eingefrorenes Bild: die Partie selbst bleibt erhalten.
+      this.stage.renderer.setAnimationLoop(null)
+      console.error('Wirbelwesen: Arena angehalten', err)
+      this.handlers.onCrash?.()
+    }
+  }
+
+  private frame(now: number): void {
+    const busy = this.driver.state.phase === 'roll' || this.drag !== null || this.shake > 0 || this.driver.aim !== null
+    const gap = now - this.last
+    if (this.last && gap < (busy ? FRAME_MS : CALM_MS) * 0.85) return
+    const dt = this.last ? Math.min(0.05, gap / 1000) : 1 / 60
+    if (this.last && busy && this.frames.isSlow(gap, this.stage.pixelRatio)) this.stage.lowerResolution()
     this.last = now
     const t = now / 1000
     for (const h of this.driver.tick(dt)) {
@@ -195,6 +220,7 @@ export class ArenaScene {
     this.fx.removeEventListener('pointermove', this.onMove)
     this.fx.removeEventListener('pointerup', this.onUp)
     this.fx.removeEventListener('pointercancel', this.onCancel)
+    this.fx.removeEventListener('lostpointercapture', this.onCancel)
     this.balls.forEach((b) => b.dispose())
     this.figures.forEach((f) => f.dispose())
     this.plates.dispose()

@@ -14,11 +14,16 @@ export class ArenaStage {
   readonly posts: [THREE.Vector3, THREE.Vector3][] = []
   private readonly glowRing: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>
   private readonly owned: { dispose: () => void }[] = []
+  private ratio = Math.min(window.devicePixelRatio || 1, 1.5)
+
+  get pixelRatio(): number {
+    return this.ratio
+  }
 
   constructor(canvas: HTMLCanvasElement, colors: [string, string]) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
     // Pixeldichte begrenzen: auf Tablets spart das viel Rechenzeit, sieht kaum anders aus.
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    this.renderer.setPixelRatio(this.ratio)
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -92,6 +97,14 @@ export class ArenaStage {
     this.camera.position.set(0, need * steep, need * back)
     this.camera.lookAt(0, 0, a < 0.8 ? 0.15 : 0.35)
     this.camera.updateProjectionMatrix()
+  }
+
+  /** Langsames Gerät: mit weniger Pixeln rechnen (1.5 → 1 → 0.75). false = schon ganz unten. */
+  lowerResolution(): boolean {
+    if (this.ratio <= 0.75) return false
+    this.ratio = this.ratio > 1 ? 1 : 0.75
+    this.renderer.setPixelRatio(this.ratio) // setzt die Größe gleich neu
+    return true
   }
 
   /** shake > 0: Kamera wackelt (Treffer, Kampf). */
