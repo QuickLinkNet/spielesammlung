@@ -1,23 +1,24 @@
-import * as THREE from 'three'
-import { BALL, THROW } from '../config/balance'
+import { BALL } from '../config/balance'
 import { ELEMENTS } from '../config/elements'
 import { plateAt } from '../model/physics'
-import { spinNow } from '../model/tips'
-import type { Body, MatchEvent, Plate } from '../model/types'
-import type { ArenaDriver } from '../play/MatchController'
+import type { Body, Plate } from '../model/types'
+import type { ArenaDriver, DriverEvent } from '../play/driver'
 import { AimLayer } from './aim'
 import { ArtLibrary } from './artLibrary'
 import { BallMesh } from './ball'
-import { place, toWorld } from './coords'
+import { place } from './coords'
 import { CreatureFigure } from './figure'
 import { FrameWatch } from './frameWatch'
 import { Particles } from './particles'
 import { PlateLayer } from './plates'
+import { SlingInput } from './sling'
 import { ArenaStage } from './stage'
+import { TrickLayer } from './trickLayer'
 
 const FRAME_MS = 1000 / 60 // 120-Hz-Geräte: jedes zweite Bild auslassen – schont den Akku
 /** Ruhige Momente (nichts rollt, niemand zielt): 30 Bilder/s reichen – Tablet bleibt kühler */
 const CALM_MS = 1000 / 30
+const TRAIL = ['', '#ffffff', '#ffd23f'] as const
 
 export interface ArenaHandlers {
   /** Zusammenstoß mit spürbarer Wucht (für Ton) */
@@ -27,8 +28,8 @@ export interface ArenaHandlers {
 }
 
 /**
- * Die ganze 3D-Arena. Liest die Partie über den ArenaDriver, zeichnet Kugeln, Wesen, Platten, Funken
- * und übersetzt Fingerbewegungen in Zielen + Wurf. dispose() gibt GPU-Speicher und Listener frei.
+ * Die ganze 3D-Arena. Liest die Partie über den ArenaDriver, zeichnet Kugeln, Wesen, Platten, Funken,
+ * Ringe und Zeitlupe; Finger gehen über SlingInput an die Partie. dispose() gibt GPU-Speicher und Listener frei.
  */
 export class ArenaScene {
   private readonly stage: ArenaStage
@@ -36,15 +37,15 @@ export class ArenaScene {
   private readonly particles = new Particles()
   private readonly art = new ArtLibrary()
   private readonly aim: AimLayer
+  private readonly tricks: TrickLayer
+  private readonly input: SlingInput
   private readonly balls = new Map<Body, BallMesh>()
   private readonly figures = new Map<Body, CreatureFigure>()
-  private readonly pops = new Map<Body, number>()
+  /** Aufplopp-Fortschritt + Blüten-Größe (Super-Plopp öffnet weiter) */
+  private readonly pops = new Map<Body, { k: number; bloom: number }>()
   private readonly overlay: CanvasRenderingContext2D
   private readonly observer: ResizeObserver
   private readonly offEvents: () => void
-  private readonly ray = new THREE.Raycaster()
-  private readonly floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
-  private readonly hit = new THREE.Vector3()
   private readonly size = { w: 1, h: 1 }
   private readonly gl: HTMLCanvasElement
   private readonly fx: HTMLCanvasElement
@@ -52,9 +53,10 @@ export class ArenaScene {
   private readonly colors: [string, string]
   private readonly handlers: ArenaHandlers
   private readonly frames = new FrameWatch()
-  /** Start des Ziehens: Finger, Welt-Punkt (Richtung) + Bildschirm-Punkt (Stärke) */
-  private drag: { id: number; x: number; y: number; sx: number; sy: number } | null = null
+  /** „Bewegung reduzieren“: keine Kamerafahrt, kein Wackeln */
+  private readonly calmMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   private shake = 0
+  private slow = 0
   private last = 0
 
   constructor(gl: HTMLCanvasElement, fx: HTMLCanvasElement, driver: ArenaDriver, colors: [string, string], handlers: ArenaHandlers = {}) {
@@ -66,16 +68,13 @@ export class ArenaScene {
     this.stage = new ArenaStage(gl, colors)
     this.plates = new PlateLayer(driver.state.plates)
     this.aim = new AimLayer(this.stage, colors)
+    this.tricks = new TrickLayer(this.stage.camera)
     this.stage.scene.add(this.plates.group, this.particles.points)
     const ctx = fx.getContext('2d')
     if (!ctx) throw new Error('Canvas 2D fehlt')
     this.overlay = ctx
     this.offEvents = driver.on(this.onEvent)
-    fx.addEventListener('pointerdown', this.onDown)
-    fx.addEventListener('pointermove', this.onMove)
-    fx.addEventListener('pointerup', this.onUp)
-    fx.addEventListener('pointercancel', this.onCancel)
-    fx.addEventListener('lostpointercapture', this.onCancel)
+    this.input = new SlingInput(fx, this.stage.camera, driver, this.size)
     this.observer = new ResizeObserver(() => this.fit())
     this.observer.observe(gl.parentElement ?? gl)
     this.fit()
@@ -93,50 +92,19 @@ export class ArenaScene {
     this.overlay.setTransform(d, 0, 0, d, 0, 0)
   }
 
-  private worldAt(e: PointerEvent): { x: number; y: number } | null {
-    const r = this.fx.getBoundingClientRect()
-    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
-    this.ray.setFromCamera(ndc, this.stage.camera)
-    return this.ray.ray.intersectPlane(this.floor, this.hit) ? toWorld(this.hit) : null
-  }
-
-  // Schleuder: irgendwo aufs Feld tippen, zurückziehen, loslassen. Nur ein Finger zählt
-  // (Handballen, zweiter Finger, rechte Maustaste werden ignoriert).
-  private readonly onDown = (e: PointerEvent) => {
-    if (this.drag || !e.isPrimary || e.button > 0 || !this.driver.canAim()) return
-    const p = this.worldAt(e)
-    if (!p) return
-    this.fx.setPointerCapture?.(e.pointerId)
-    this.drag = { id: e.pointerId, ...p, sx: e.clientX, sy: e.clientY }
-    this.driver.aimAt(0, -Math.PI / 2)
-  }
-
-  private readonly onMove = (e: PointerEvent) => {
-    if (this.drag?.id !== e.pointerId) return
-    const p = this.worldAt(e)
-    if (!this.drag || !p) return
-    const full = THROW.dragShare * Math.min(this.size.w, this.size.h)
-    const power = Math.hypot(e.clientX - this.drag.sx, e.clientY - this.drag.sy) / full
-    this.driver.aimAt(power, Math.atan2(this.drag.y - p.y, this.drag.x - p.x))
-  }
-
-  private readonly onUp = (e: PointerEvent) => {
-    if (this.drag?.id !== e.pointerId) return
-    this.drag = null
-    this.driver.release(spinNow())
-  }
-
-  /** Abgebrochen (System-Geste, Finger verloren): nicht werfen, Zielen vergessen. */
-  private readonly onCancel = (e: PointerEvent) => {
-    if (this.drag?.id !== e.pointerId) return
-    this.drag = null
-    this.driver.cancelAim()
-  }
-
-  private readonly onEvent = (e: MatchEvent) => {
+  private readonly onEvent = (e: DriverEvent) => {
     if (e.type === 'plopp') {
-      this.pops.set(e.body, 0)
-      this.particles.burst(e.body.x, e.body.y, ELEMENTS[e.body.unit.creature.element].light, 36)
+      const big = e.grade > 0
+      this.pops.set(e.body, { k: 0, bloom: 1 + e.grade * 0.08 })
+      this.particles.burst(e.body.x, e.body.y, ELEMENTS[e.body.unit.creature.element].light, big ? 60 : 36)
+      if (big) {
+        this.particles.burst(e.body.x, e.body.y, '#ffe066', 30, 0.5)
+        this.tricks.star(e.body)
+        this.tricks.pop('SUPER!', '#ffe066', e.body.x, e.body.y)
+      }
+    } else if (e.type === 'throw' && e.start === 2) {
+      const b = this.driver.state.thrown
+      if (b) this.tricks.pop('BLITZ!', '#ffd23f', b.x, b.y - 30)
     } else if (e.type === 'plateWon') {
       this.particles.burst(e.plate.x, e.plate.y, this.colors[e.side], 60, 0.2)
     } else if (e.type === 'battle') {
@@ -156,24 +124,30 @@ export class ArenaScene {
   }
 
   private frame(now: number): void {
-    const busy = this.driver.state.phase === 'roll' || this.drag !== null || this.shake > 0 || this.driver.aim !== null
+    const d = this.driver, phase = d.state.phase
+    const busy = phase === 'roll' || phase === 'plopp' || this.input.dragging || this.shake > 0 || d.aim !== null || d.trick !== null || this.slow > 0.01
     const gap = now - this.last
     if (this.last && gap < (busy ? FRAME_MS : CALM_MS) * 0.85) return
     const dt = this.last ? Math.min(0.05, gap / 1000) : 1 / 60
     if (this.last && busy && this.frames.isSlow(gap, this.stage.pixelRatio)) this.stage.lowerResolution()
     this.last = now
     const t = now / 1000
-    for (const h of this.driver.tick(dt)) {
+    for (const h of d.tick(dt)) {
       if (h.force <= 90) continue
       this.particles.burst(h.x, h.y, h.wall ? '#ffcf5a' : '#ffffff', 8)
       this.handlers.onHit?.(h.force)
       if (h.force > 380) this.shake = Math.max(this.shake, 0.18)
     }
+    // Zeitlupe weich ein- und ausblenden
+    this.slow += (d.slowmo - this.slow) * Math.min(1, dt * 6)
     this.syncBodies(dt, t)
     this.particles.update(dt)
     this.shake = Math.max(0, this.shake - dt)
-    this.stage.render(t, this.shake)
-    this.aim.draw(this.overlay, this.size, this.driver, t)
+    const ball = d.state.thrown
+    const focus = !this.calmMotion && ball && this.slow > 0.01 ? { x: ball.x, y: ball.y, k: this.slow } : null
+    this.stage.render(t, this.calmMotion ? 0 : this.shake, focus)
+    this.aim.draw(this.overlay, this.size, d, t)
+    this.tricks.draw(this.overlay, this.size, d, this.slow)
   }
 
   /** Kugeln + Wesen an die Partie angleichen: neue anlegen, weggeräumte freigeben. */
@@ -195,19 +169,25 @@ export class ArenaScene {
         this.balls.set(b, ball)
       }
       place(ball.group.position, b.x, b.y, BALL.closed / 100)
-      if (!b.open) { ball.rolling(b.rot, Math.sign(b.vy || 1), b.spin); continue }
+      if (!b.open) {
+        ball.rolling(b.rot, Math.sign(b.vy || 1), b.spin)
+        // Blitz-Schweif: weiß (gut) oder gold (perfekt)
+        if (b.start > 0 && (b.vx !== 0 || b.vy !== 0)) this.particles.trail(b.x, b.y, TRAIL[b.start])
+        continue
+      }
       const plate = plateAt(s.plates, b.x, b.y)
       if (plate) occupied.add(plate)
-      const pop = Math.min(1, (this.pops.get(b) ?? 1) + dt * 2.4)
+      const pop = this.pops.get(b) ?? { k: 1, bloom: 1 + b.plopp * 0.08 }
+      pop.k = Math.min(1, pop.k + dt * 2.4)
       this.pops.set(b, pop)
-      ball.popped(pop, t, b.unit.slot, dt)
+      ball.popped(pop.k, t, b.unit.slot, dt, pop.bloom)
       let figure = this.figures.get(b)
       if (!figure) {
         figure = new CreatureFigure(b.unit.creature, this.art)
         this.stage.scene.add(figure.group)
         this.figures.set(b, figure)
       }
-      figure.update(b, pop, t, this.stage.camera, this.art)
+      figure.update(b, pop.k, t, this.stage.camera, this.art)
     }
     this.plates.update(t, occupied)
   }
@@ -216,16 +196,13 @@ export class ArenaScene {
     this.stage.renderer.setAnimationLoop(null)
     this.observer.disconnect()
     this.offEvents()
-    this.fx.removeEventListener('pointerdown', this.onDown)
-    this.fx.removeEventListener('pointermove', this.onMove)
-    this.fx.removeEventListener('pointerup', this.onUp)
-    this.fx.removeEventListener('pointercancel', this.onCancel)
-    this.fx.removeEventListener('lostpointercapture', this.onCancel)
+    this.input.dispose()
     this.balls.forEach((b) => b.dispose())
     this.figures.forEach((f) => f.dispose())
     this.plates.dispose()
     this.particles.dispose()
     this.aim.dispose()
+    this.tricks.dispose()
     this.art.dispose()
     this.stage.dispose()
   }

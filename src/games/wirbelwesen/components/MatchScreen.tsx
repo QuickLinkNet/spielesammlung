@@ -3,6 +3,7 @@ import { playSound } from '../../../core/sound'
 import type { User } from '../../../core/types'
 import { SCORING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
+import type { TrickLevel } from '../config/tricks'
 import { tipFor } from '../model/tips'
 import type { Side } from '../model/types'
 import { startText } from '../play/messages'
@@ -19,14 +20,16 @@ interface Props {
   me: User
   owl: User
   level: OwlLevel
+  /** dein Modus: Zeitfenster der Tricks, Pendel-Tempo, Bahn-Punkte */
+  mode: TrickLevel
   starter: Side
   onOver: (winner: Side) => void
   onBack: () => void
 }
 
 /** Eine Partie Wirbelwesen gegen die Eule: Kopfzeile, 3D-Arena mit Drall-Zeiger, deine Wesen unten. */
-export function MatchScreen({ me, owl, level, starter, onOver, onBack }: Props) {
-  const match = useMatch(starter, level)
+export function MatchScreen({ me, owl, level, mode, starter, onOver, onBack }: Props) {
+  const match = useMatch(starter, level, mode)
   const s = match.state
   const names: Names = useMemo(() => ['Du', owl.name], [owl.name])
   const message = useMatchFeedback(match, names, startText(starter, names), onOver)
@@ -48,7 +51,7 @@ export function MatchScreen({ me, owl, level, starter, onOver, onBack }: Props) 
       <div className={styles.stage}>
         <ArenaView driver={match} colors={colors} onHit={hit} />
         <p key={message.n} className={styles.message} role="status">{message.text}</p>
-        <SpinGauge active={match.canAim()} />
+        <SpinGauge driver={match} active={match.canAim()} />
       </div>
       <CreatureTray units={s.units[0]} selected={s.selected[0]} tip={myTurn ? tipFor(s, 0) : null} myTurn={myTurn}
         onSelect={(slot) => match.select(slot)} />

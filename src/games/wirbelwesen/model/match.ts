@@ -1,17 +1,18 @@
 import { PLATES } from '../config/arena.ts'
 import { SCORING, THROW } from '../config/balance.ts'
 import { creatureById, TEAMS } from '../config/creatures.ts'
+import type { TrickLevel } from '../config/tricks.ts'
 import { makeBody, plateAt } from './physics.ts'
 import { bodiesOn, findBattle } from './rules.ts'
-import type { Body, MatchEvent, MatchState, Side, Throw, Unit } from './types.ts'
+import type { Body, Grade, MatchEvent, MatchState, Side, Throw, ThrowInput, Unit } from './types.ts'
 
 /**
  * Ablauf einer Partie als reine Zustandsübergänge (ohne Zeit, ohne Grafik):
- * zielen → werfen → rollen (physics) → settle (aufploppen/raus) → evtl. Kampf → nächster Zug.
+ * zielen → werfen → rollen (physics) → settle (raus/Plopp-Ring) → plopp → evtl. Kampf → nächster Zug.
  * Jede Funktion ändert den Zustand und meldet, was passiert ist (für Ton, Text, Funken).
  */
 
-export function newMatch(starter: Side): MatchState {
+export function newMatch(starter: Side, modes: [TrickLevel, TrickLevel] = ['normal', 'normal']): MatchState {
   const units = TEAMS.map((team, side) => team.map((id, slot): Unit => ({
     creature: creatureById(id), side: side as Side, slot, home: true, hp: SCORING.hearts,
   }))) as [Unit[], Unit[]]
@@ -19,7 +20,16 @@ export function newMatch(starter: Side): MatchState {
     phase: 'aim', turn: starter, units,
     plates: PLATES.map((p, id) => ({ ...p, id, wonBy: null })),
     bodies: [], selected: [0, 0], score: [0, 0], landings: 0, thrown: null, battle: null, winner: null,
+    modes: [...modes], throws: [],
   }
+}
+
+const clampGrade = (g: number | undefined): Grade => (g === 1 || g === 2 ? g : 0)
+
+/** Wurf vervollständigen: alte Würfe ohne Tricks gelten als „normal, kein Kick, kein Mega“. */
+export function fullThrow(t: ThrowInput): Throw {
+  return { slot: t.slot, power: t.power, angle: t.angle, spin: t.spin,
+    start: clampGrade(t.start), kick: t.kick ?? null, plopp: clampGrade(t.plopp), mega: t.mega ?? false }
 }
 
 /** Wesen, die gerade geworfen werden können. */
@@ -33,16 +43,18 @@ export function select(s: MatchState, side: Side, slot: number): boolean {
   return true
 }
 
-export function throwBall(s: MatchState, t: Throw): MatchEvent[] {
+export function throwBall(s: MatchState, input: ThrowInput): MatchEvent[] {
+  const t = fullThrow(input)
   const unit = s.units[s.turn][t.slot]
   if (!canThrow(s) || !unit || !unit.home || unit.hp <= 0) return []
   unit.home = false
   const power = Math.max(0, Math.min(THROW.maxPower, t.power))
-  const body = makeBody(unit, power, t.angle, Math.max(-1, Math.min(1, t.spin)))
+  const body = makeBody(unit, power, t.angle, Math.max(-1, Math.min(1, t.spin)), t.start)
   s.bodies.push(body)
   s.thrown = body
+  s.throws.push({ ...t, plopp: 0 })
   s.phase = 'roll'
-  return [{ type: 'throw', side: s.turn, unit }]
+  return [{ type: 'throw', side: s.turn, unit, start: t.start }]
 }
 
 function removeBody(s: MatchState, b: Body): void {
@@ -50,21 +62,41 @@ function removeBody(s: MatchState, b: Body): void {
   b.unit.home = true
 }
 
-/** Alles liegt still: neben den Platten → zurück in die Hand, auf einer Platte → Plopp, dann evtl. Kampf. */
+function open(s: MatchState, b: Body, grade: Grade): MatchEvent {
+  b.open = true
+  b.landed = ++s.landings
+  b.plopp = grade
+  return { type: 'plopp', body: b, grade }
+}
+
+/**
+ * Alles liegt still: neben den Platten → zurück in die Hand. Liegt die geworfene Kugel auf einer Platte,
+ * kommt der Plopp-Ring (Phase plopp, weiter mit plopp()). Sonst gleich Kampf oder nächster Zug.
+ */
 export function settle(s: MatchState): MatchEvent[] {
   const events: MatchEvent[] = []
   for (const b of [...s.bodies]) {
     if (!plateAt(s.plates, b.x, b.y)) {
       events.push(b === s.thrown ? { type: 'miss', unit: b.unit } : { type: 'pushedOut', unit: b.unit })
       removeBody(s, b)
-    } else if (!b.open) {
-      b.open = true
-      b.landed = ++s.landings
-      events.push({ type: 'plopp', body: b })
-    }
+    } else if (!b.open && b !== s.thrown) events.push(open(s, b, b.plopp))
+  }
+  if (s.thrown && s.bodies.includes(s.thrown)) {
+    s.phase = 'plopp'
+    return events
   }
   s.thrown = null
   return [...events, ...startBattleOrNext(s)]
+}
+
+/** Plopp-Ring vorbei (Tipp oder Zeit um): Kugel öffnet sich mit Güte, Wurf ist komplett, dann evtl. Kampf. */
+export function plopp(s: MatchState, grade: Grade): MatchEvent[] {
+  const b = s.thrown
+  if (s.phase !== 'plopp' || !b) return []
+  const last = s.throws[s.throws.length - 1]
+  if (last) last.plopp = grade
+  s.thrown = null
+  return [open(s, b, grade), ...startBattleOrNext(s)]
 }
 
 function startBattleOrNext(s: MatchState): MatchEvent[] {

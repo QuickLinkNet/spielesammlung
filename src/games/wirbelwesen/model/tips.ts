@@ -1,4 +1,3 @@
-import { SPIN } from '../config/balance.ts'
 import { BEATS } from '../config/elements.ts'
 import { hand } from './match.ts'
 import { plateAt } from './physics.ts'
@@ -20,7 +19,3 @@ export function tipFor(s: MatchState, side: Side): number | null {
   }
   return best?.slot ?? null
 }
-
-/** Stellung des Drall-Zeigers (−1 … 1) – Anzeige und Wurf lesen dieselbe Uhr. */
-export const spinAt = (seconds: number) => Math.sin(seconds * SPIN.speed)
-export const spinNow = () => spinAt(performance.now() / 1000)

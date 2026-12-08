@@ -3,6 +3,7 @@
  * Stumm-Einstellung gilt für das ganze Gerät (localStorage).
  */
 export type SoundName = 'right' | 'wrong' | 'pop' | 'win' | 'levelUp' | 'place' | 'magic' | 'whoosh' | 'cuckoo' | 'tick'
+  | 'blitz' | 'plopp2' | 'ooh'
 
 const MUTE_KEY = 'spielewelt.muted'
 const listeners = new Set<(muted: boolean) => void>()
@@ -51,13 +52,17 @@ function audio(): AudioContext | null {
   return ctx
 }
 
-/** Ein weicher Ton: Frequenz in Hz, Start/Dauer in Sekunden. */
-function tone(ac: AudioContext, freq: number, start: number, duration: number, type: OscillatorType = 'sine', volume = 0.18) {
+/** Ein weicher Ton: Frequenz in Hz, Start/Dauer in Sekunden; glideTo = Tonhöhe gleitet bis zum Ende dorthin. */
+function tone(ac: AudioContext, freq: number, start: number, duration: number, type: OscillatorType = 'sine', volume = 0.18, glideTo?: number) {
   const osc = ac.createOscillator()
   const gain = ac.createGain()
   osc.type = type
   osc.frequency.value = freq
   const t = ac.currentTime + start
+  if (glideTo) {
+    osc.frequency.setValueAtTime(freq, t)
+    osc.frequency.exponentialRampToValueAtTime(glideTo, t + duration)
+  }
   gain.gain.setValueAtTime(0.0001, t)
   gain.gain.exponentialRampToValueAtTime(volume, t + 0.02)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
@@ -84,6 +89,12 @@ const SOUNDS: Record<SoundName, (ac: AudioContext) => void> = {
   cuckoo: (ac) => [0, 0.42].forEach((d) => { tone(ac, E5 * 1.12, d, 0.18, 'sine', 0.16); tone(ac, C5 * 1.12, d + 0.2, 0.24, 'sine', 0.16) }),
   // Zeiger rastet ein: ganz leises Klicken
   tick: (ac) => tone(ac, 2200, 0, 0.03, 'square', 0.025),
+  // Blitzstart: kurzer Knall nach oben + Funkeln
+  blitz: (ac) => { tone(ac, 180, 0, 0.12, 'sawtooth', 0.07, 900); tone(ac, E6, 0.06, 0.18, 'triangle', 0.08); tone(ac, C6 * 1.5, 0.12, 0.22, 'sine', 0.06) },
+  // Super-Plopp: Plopp mit aufsteigendem Stern-Glitzer
+  plopp2: (ac) => { tone(ac, C6, 0, 0.09, 'sine', 0.14); [E6, G5 * 2, C6 * 2].forEach((f, i) => tone(ac, f, 0.08 + i * 0.07, 0.25, 'sine', 0.08)) },
+  // Zeitlupe: tiefes, gedehntes „Ooooh“
+  ooh: (ac) => { tone(ac, 330, 0, 0.9, 'triangle', 0.08, 220); tone(ac, 415, 0.05, 0.85, 'sine', 0.05, 277) },
 }
 
 export function playSound(name: SoundName): void {

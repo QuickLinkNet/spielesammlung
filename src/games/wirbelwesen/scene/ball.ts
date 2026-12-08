@@ -64,12 +64,12 @@ export class BallMesh {
     this.roll.rotation.set(rot * dirSign, 0, spin * 0.6)
   }
 
-  /** Aufploppen: k 0 → 1 (leicht überschwingend), pulsierender Ring. */
-  popped(k: number, t: number, seed: number, dt: number): void {
+  /** Aufploppen: k 0 → 1 (leicht überschwingend), pulsierender Ring. bloom > 1: Super-Plopp – die Blüte öffnet weiter. */
+  popped(k: number, t: number, seed: number, dt: number, bloom = 1): void {
     const ease = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2)
     this.roll.rotation.x *= 1 - Math.min(1, dt * 10)
     this.roll.rotation.z *= 1 - Math.min(1, dt * 10)
-    for (const p of this.petals) p.pivot.setRotationFromAxisAngle(p.axis, Math.min(1.08, ease) * SHELL_OPEN)
+    for (const p of this.petals) p.pivot.setRotationFromAxisAngle(p.axis, Math.min(1.08, ease) * SHELL_OPEN * bloom)
     this.core.scale.setScalar(1 - 0.55 * k)
     this.core.position.y = -0.06 * k
     this.ring.scale.setScalar((BALL.closed + 4 + (BALL.open - BALL.closed) * k) / 100)

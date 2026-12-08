@@ -35,6 +35,16 @@ export class Particles {
     }
   }
 
+  /** Ein Funke als Schweif hinter einer rollenden Kugel (Blitzstart): steigt kaum, verglüht schnell. */
+  trail(x: number, y: number, color: string): void {
+    this.color.set(color)
+    place(this.at, x, y, 0.12)
+    const i = this.next++ % COUNT
+    this.pos.set([this.at.x + (Math.random() - 0.5) * 0.08, this.at.y, this.at.z + (Math.random() - 0.5) * 0.08], i * 3)
+    this.col.set([this.color.r, this.color.g, this.color.b], i * 3)
+    Object.assign(this.vel[i], { x: 0, y: 0.9 + Math.random() * 0.6, z: 0, life: 0.25 + Math.random() * 0.15 })
+  }
+
   update(dt: number): void {
     let alive = false
     for (let i = 0; i < COUNT; i++) {

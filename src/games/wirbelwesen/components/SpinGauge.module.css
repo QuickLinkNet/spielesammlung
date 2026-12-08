@@ -5,3 +5,10 @@
 .active { opacity: 1; }
 .gauge svg { width: 100%; display: block; overflow: visible; }
 .gauge small { display: block; margin-top: -4px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; color: #c3bdf5; }
+.lock { display: none; margin-right: 4px; }
+/* Drall fest: Zeiger rastet ein, kurzer Glanz, Schloss */
+.locked { opacity: 1; animation: shine 0.45s ease-out; }
+.locked .lock { display: inline; }
+.locked small { color: #ffe066; }
+@keyframes shine { 0% { filter: brightness(2.2) drop-shadow(0 0 10px #ffe066); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .locked { animation: none; } }

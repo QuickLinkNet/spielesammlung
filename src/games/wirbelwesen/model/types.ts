@@ -1,8 +1,12 @@
 import type { Creature } from '../config/creatures.ts'
 import type { PlateKind } from '../config/elements.ts'
+import type { TrickLevel } from '../config/tricks.ts'
 
 /** 0 = unten (du), 1 = oben (Gegner) */
 export type Side = 0 | 1
+
+/** Güte eines Timing-Tricks: 0 = normal · 1 = gut · 2 = perfekt */
+export type Grade = 0 | 1 | 2
 
 /** Ein Wesen im Team: zu Hause (in der Hand) oder auf dem Feld, mit Herzen. */
 export interface Unit {
@@ -26,6 +30,10 @@ export interface Body {
   open: boolean
   /** Reihenfolge des Aufploppens (Schild-Platte: wer zuerst da war) */
   landed: number
+  /** Blitzstart-Güte: mehr Wucht (Masse), solange die Kugel rollt */
+  start: Grade
+  /** Super-Plopp-Güte: Plopp-Stern = Extra-Kraft, solange das Wesen steht */
+  plopp: Grade
 }
 
 export interface Plate {
@@ -36,15 +44,32 @@ export interface Plate {
   wonBy: Side | null
 }
 
-/** Ein Wurf – genug, um ihn auf jedem Gerät gleich nachzurechnen (für ein späteres Online-Duell). */
+/** Wirbel-Kick (kommt in Etappe 5): Rechenschritte seit dem Wurf, Seite. */
+export interface Kick {
+  from: number
+  to: number
+  dir: -1 | 1
+}
+
+/**
+ * Ein Wurf – ein festes Datenpaket, mit dem jedes Gerät denselben Zug nachrechnet (späteres Online-Duell).
+ * spin = Drall-Zeiger beim Antippen · start = Blitzstart · plopp = Super-Plopp (wird nach dem Plopp eingetragen).
+ */
 export interface Throw {
   slot: number
   power: number
   angle: number
   spin: number
+  start: Grade
+  kick: Kick | null
+  plopp: Grade
+  mega: boolean
 }
 
-export type BonusKind = 'plate' | 'element' | 'first'
+/** Alte Würfe (nur Wesen, Stärke, Winkel, Drall) gelten weiter: fehlende Felder = normal / aus. */
+export type ThrowInput = Pick<Throw, 'slot' | 'power' | 'angle' | 'spin'> & Partial<Throw>
+
+export type BonusKind = 'plate' | 'element' | 'first' | 'star'
 export interface Power {
   value: number
   bonuses: { kind: BonusKind; amount: number }[]
@@ -59,7 +84,8 @@ export interface Battle {
   step: 0 | 1 | 2
 }
 
-export type Phase = 'aim' | 'roll' | 'settle' | 'battle' | 'over'
+/** plopp = Kugel liegt auf einer Platte, der Plopp-Ring läuft (Tipp = Super-Plopp) */
+export type Phase = 'aim' | 'roll' | 'settle' | 'plopp' | 'battle' | 'over'
 
 export interface MatchState {
   phase: Phase
@@ -73,11 +99,15 @@ export interface MatchState {
   thrown: Body | null
   battle: Battle | null
   winner: Side | null
+  /** Modus je Seite: Zeitfenster der Tricks, Pendel-Tempo, Bahn-Punkte */
+  modes: [TrickLevel, TrickLevel]
+  /** alle Würfe der Partie (der letzte bekommt seine Plopp-Güte erst nach dem Plopp) */
+  throws: Throw[]
 }
 
 export type MatchEvent =
-  | { type: 'throw'; side: Side; unit: Unit }
-  | { type: 'plopp'; body: Body }
+  | { type: 'throw'; side: Side; unit: Unit; start: Grade }
+  | { type: 'plopp'; body: Body; grade: Grade }
   | { type: 'miss'; unit: Unit }
   | { type: 'pushedOut'; unit: Unit }
   | { type: 'battle'; battle: Battle }
@@ -95,9 +125,10 @@ export interface Hit {
   wall: boolean
 }
 
-/** Zielen: Stärke (0–maxPower) + Richtung (rad); von der Eule = nur zum Zuschauen. */
+/** Zielen: Stärke (0–maxPower) + Richtung (rad) + eingerasteter Drall; von der Eule = nur zum Zuschauen. */
 export interface Aim {
   power: number
   angle: number
+  spin: number
   byOwl: boolean
 }

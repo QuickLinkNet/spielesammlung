@@ -2,16 +2,20 @@ import { LAUNCH } from '../config/arena.ts'
 import { OWL, PHYSICS } from '../config/balance.ts'
 import type { OwlLevel } from '../config/balance.ts'
 import { hand } from './match.ts'
-import { makeBody, plateAt, simulate } from './physics.ts'
-import { powerOf } from './rules.ts'
-import type { Body, MatchState, Side, Throw } from './types.ts'
+import { plateAt } from './physics.ts'
+import { cloneMatch, resolveThrow } from './resolve.ts'
+import type { Rng } from './seed.ts'
+import { rollGrade } from './tricks.ts'
+import type { MatchEvent, MatchState, Side, Throw } from './types.ts'
 
 /**
- * Die Eule probiert Würfe in derselben Physik durch und nimmt einen der besten –
+ * Die Eule würfelt zuerst ihre Güte für Blitzstart und Super-Plopp, probiert dann Würfe in derselben
+ * Rechnung wie das Spiel (resolveThrow auf einer Kopie) und nimmt einen der besten –
  * leicht: aus den besten drei, ungenauer; schlau: den besten, fast punktgenau.
  */
-export function planOwlThrow(s: MatchState, level: OwlLevel, rng: () => number = Math.random, side: Side = 1): Throw {
+export function planOwlThrow(s: MatchState, level: OwlLevel, rng: Rng = Math.random, side: Side = 1): Throw {
   const cfg = OWL[level]
+  const start = rollGrade(cfg.start, rng), plopp = rollGrade(cfg.plopp, rng)
   const free = s.plates.filter((p) => p.wonBy === null)
   const from = LAUNCH[side]
   const dt = cfg.exact ? 1 / PHYSICS.stepsPerSecond : 1 / 60
@@ -24,16 +28,17 @@ export function planOwlThrow(s: MatchState, level: OwlLevel, rng: () => number =
         angle: Math.atan2(target.y - from.y, target.x - from.x) + (rng() - 0.5) * 0.7,
         power: 0.3 + rng() * 0.9,
         spin: rng() * 2 - 1,
+        start, kick: null, plopp, mega: false,
       }
-      const sim = s.bodies.map((b) => ({ ...b }))
-      const ball = makeBody(unit, t.power, t.angle, t.spin)
-      sim.push(ball)
-      simulate(sim, s.plates, dt, Math.ceil(15 / dt))
-      tried.push({ score: judge(s, sim, ball, side) + rng() * 4, t })
+      const sim = cloneMatch(s)
+      sim.turn = side
+      sim.phase = 'aim'
+      tried.push({ score: judge(sim, resolveThrow(sim, t, dt), side) + rng() * 4, t })
     }
   }
   tried.sort((a, b) => b.score - a.score)
-  const pick = tried[Math.floor(rng() * Math.min(cfg.pickFromBest, tried.length))]?.t ?? { slot: hand(s, side)[0]?.slot ?? 0, angle: -Math.PI / 2, power: 0.6, spin: 0 }
+  const fallback: Throw = { slot: hand(s, side)[0]?.slot ?? 0, angle: -Math.PI / 2, power: 0.6, spin: 0, start, kick: null, plopp, mega: false }
+  const pick = tried[Math.floor(rng() * Math.min(cfg.pickFromBest, tried.length))]?.t ?? fallback
   return {
     ...pick,
     angle: pick.angle + (rng() - 0.5) * cfg.aimNoise,
@@ -41,25 +46,20 @@ export function planOwlThrow(s: MatchState, level: OwlLevel, rng: () => number =
   }
 }
 
-/** Wie gut ist das Ergebnis eines gedachten Wurfs? */
-function judge(s: MatchState, sim: Body[], ball: Body, side: Side): number {
+/** Wie gut ist das Ergebnis eines gedachten Zugs? after = Partie nach dem Zug, events = was dabei passierte. */
+function judge(after: MatchState, events: MatchEvent[], side: Side): number {
   let score = 0
-  const plate = plateAt(s.plates, ball.x, ball.y)
-  if (!plate) score -= 30
-  else {
-    const on = (b: Body) => b !== ball && plateAt(s.plates, b.x, b.y) === plate
-    const foe = sim.find((b) => on(b) && b.unit.side !== side)
-    const mine = sim.some((b) => on(b) && b.unit.side === side)
-    if (foe) {
-      const me = { ...ball, open: true, landed: Infinity }
-      score += powerOf(me, plate, foe).value > powerOf(foe, plate, me).value ? 120 : -40
-    } else score += mine ? -10 : 45 + (plate.kind === ball.unit.creature.element ? 20 : 0)
+  for (const e of events) {
+    if (e.type === 'miss') score -= 30
+    else if (e.type === 'pushedOut') score += e.unit.side === side ? -35 : 35
+    else if (e.type === 'plateWon') score += e.side === side ? 120 : -40
+    else if (e.type === 'plopp' && e.body.unit.side === side && after.bodies.includes(e.body)) {
+      // steht ohne Kampf auf einer Platte: frei = gut, neben eigenem Wesen = verschenkt
+      const plate = plateAt(after.plates, e.body.x, e.body.y)
+      if (!plate) continue
+      const mate = after.bodies.some((b) => b !== e.body && b.unit.side === side && plateAt(after.plates, b.x, b.y) === plate)
+      score += mate ? -10 : 45 + (plate.kind === e.body.unit.creature.element ? 20 : 0)
+    }
   }
-  // Wer wurde von einer Platte geschubst?
-  sim.forEach((b, i) => {
-    const before = s.bodies[i]
-    if (b === ball || !before) return
-    if (plateAt(s.plates, before.x, before.y) && !plateAt(s.plates, b.x, b.y)) score += b.unit.side === side ? -35 : 35
-  })
   return score
 }

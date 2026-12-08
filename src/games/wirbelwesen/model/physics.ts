@@ -1,6 +1,7 @@
 import { ARENA, LAUNCH, PLATE_SIZE } from '../config/arena.ts'
 import { BALL, PHYSICS, THROW } from '../config/balance.ts'
-import type { Body, Hit, Plate, Unit } from './types.ts'
+import { wuchtOf } from './tricks.ts'
+import type { Body, Grade, Hit, Plate, Unit } from './types.ts'
 
 /**
  * Mini-Physik der Kugeln: Rollen mit Reibung, Drall-Kurve, runde Bande, Stöße.
@@ -8,7 +9,8 @@ import type { Body, Hit, Plate, Unit } from './types.ts'
  */
 
 export const radiusOf = (b: Body) => (b.open ? BALL.open : BALL.closed)
-const massOf = (b: Body) => (b.open ? BALL.openMass : 1)
+/** Offen = schwerer (steht fest) · rollend = Blitzstart-Wucht (1 / 1,3 / 1,6) */
+const massOf = (b: Body) => (b.open ? BALL.openMass : wuchtOf(b.start))
 
 /** Freie Platte unter dem Punkt (vergebene Platten sind weg). */
 export function plateAt(plates: readonly Plate[], x: number, y: number): Plate | null {
@@ -20,11 +22,11 @@ export function launchSpeed(unit: Unit, power: number): number {
   return THROW.baseSpeed + Math.min(1, power) * (top - THROW.baseSpeed) + Math.max(0, power - 1) * top * THROW.overdrive
 }
 
-export function makeBody(unit: Unit, power: number, angle: number, spin: number): Body {
+export function makeBody(unit: Unit, power: number, angle: number, spin: number, start: Grade = 0): Body {
   const v = launchSpeed(unit, power), from = LAUNCH[unit.side]
   return {
     unit, x: from.x, y: from.y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v,
-    spin: spin * (unit.creature.drall / 10) * THROW.spinScale, rot: 0, open: false, landed: 0,
+    spin: spin * (unit.creature.drall / 10) * THROW.spinScale, rot: 0, open: false, landed: 0, start, plopp: 0,
   }
 }
 
@@ -83,6 +85,9 @@ export function step(bodies: Body[], plates: readonly Plate[], dt: number, hits?
   for (const b of bodies) move(b, plates, dt, hits)
   for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) collide(bodies[i], bodies[j], hits)
 }
+
+/** Notbremse: höchstens so viele Rechenschritte pro Wurf (Spiel und Eule gleich). */
+export const maxRollSteps = (dt: number) => Math.round(PHYSICS.maxRollSeconds / dt)
 
 /** Rechnet, bis alles still liegt (Eule, Zielhilfe). onStep z. B. für Vorschau-Punkte. */
 export function simulate(bodies: Body[], plates: readonly Plate[], dt = 1 / 60, maxSteps = 900, onStep?: (n: number) => void): void {

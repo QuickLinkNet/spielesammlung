@@ -4,6 +4,9 @@ import { place } from './coords'
 import { floorTexture } from './textures'
 
 const R = ARENA.radius / 100
+/** Zeitlupe: wie weit die Kamera zum Ball rückt (Anteil) und wie stark sie zoomt */
+const FOCUS_PULL = 0.45
+const FOCUS_ZOOM = 0.28
 
 /** Bühne: Renderer, Kamera, Licht, Schale mit Goldrand, Startplätze mit Schleuder-Pfosten. */
 export class ArenaStage {
@@ -14,6 +17,9 @@ export class ArenaStage {
   readonly posts: [THREE.Vector3, THREE.Vector3][] = []
   private readonly glowRing: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>
   private readonly owned: { dispose: () => void }[] = []
+  private readonly target = new THREE.Vector3()
+  /** Punkt, auf den die Kamera schaut (Boden) */
+  private readonly lookAt = new THREE.Vector3()
   private ratio = Math.min(window.devicePixelRatio || 1, 1.5)
 
   get pixelRatio(): number {
@@ -95,7 +101,8 @@ export class ArenaStage {
     const need = Math.max(a < 1.15 ? (a < 0.8 ? 7.6 : 9.6) / a : 8.6, fitWidth)
     const steep = a < 0.8 ? 0.93 : 0.82, back = a < 0.8 ? 0.38 : 0.62
     this.camera.position.set(0, need * steep, need * back)
-    this.camera.lookAt(0, 0, a < 0.8 ? 0.15 : 0.35)
+    this.lookAt.set(0, 0, a < 0.8 ? 0.15 : 0.35)
+    this.camera.lookAt(this.lookAt)
     this.camera.updateProjectionMatrix()
   }
 
@@ -107,16 +114,31 @@ export class ArenaStage {
     return true
   }
 
-  /** shake > 0: Kamera wackelt (Treffer, Kampf). */
-  render(t: number, shake: number): void {
+  /**
+   * shake > 0: Kamera wackelt (Treffer, Kampf). focus: Zeitlupe – Kamera rückt um k (0 … 1) näher an (x, y) heran.
+   */
+  render(t: number, shake: number, focus: { x: number; y: number; k: number } | null = null): void {
     this.glowRing.material.color.setHSL(0.55 + Math.sin(t) * 0.05, 1, 0.7)
     const base = this.camera.position.clone()
     if (shake > 0) {
       this.camera.position.x += (Math.random() - 0.5) * shake * 0.4
       this.camera.position.y += (Math.random() - 0.5) * shake * 0.4
     }
+    if (focus) {
+      // schieben statt drehen: Blickrichtung bleibt, das Ziel wandert zur Bildmitte, dazu etwas Zoom
+      place(this.target, focus.x, focus.y)
+      const k = focus.k * FOCUS_PULL
+      this.camera.position.x += (this.target.x - this.lookAt.x) * k
+      this.camera.position.z += (this.target.z - this.lookAt.z) * k
+      this.camera.zoom = 1 + focus.k * FOCUS_ZOOM
+      this.camera.updateProjectionMatrix()
+    }
     this.renderer.render(this.scene, this.camera)
     this.camera.position.copy(base)
+    if (focus) {
+      this.camera.zoom = 1
+      this.camera.updateProjectionMatrix()
+    }
   }
 
   dispose(): void {

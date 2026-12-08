@@ -1,6 +1,7 @@
 import { SCORING } from '../config/balance.ts'
 import { BEATS } from '../config/elements.ts'
 import { plateAt } from './physics.ts'
+import { starOf } from './tricks.ts'
 import type { Battle, Body, MatchState, Plate, Power, Side } from './types.ts'
 
 /** Kampfwert eines Wesens auf einer Platte gegen einen Gegner – mit allen Boni zum Anzeigen. */
@@ -10,6 +11,7 @@ export function powerOf(me: Body, plate: Plate, foe: Body): Power {
   if (plate.kind === el) bonuses.push({ kind: 'plate', amount: SCORING.plateBonus })
   if (BEATS[el] === foe.unit.creature.element) bonuses.push({ kind: 'element', amount: SCORING.elementBonus })
   if (plate.kind === 'shield' && me.landed < foe.landed) bonuses.push({ kind: 'first', amount: SCORING.shieldBonus })
+  if (me.plopp > 0) bonuses.push({ kind: 'star', amount: starOf(me.plopp) })
   return { value: me.unit.creature.kraft + bonuses.reduce((s, b) => s + b.amount, 0), bonuses }
 }
 

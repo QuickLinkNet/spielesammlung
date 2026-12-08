@@ -44,9 +44,6 @@ export const THROW = {
   spinScale: 1.15,
 }
 
-/** Drall-Zeiger: Pendel-Tempo (rad/s). Kleiner = leichter zu treffen (Kinder-Modus). */
-export const SPIN = { speed: 2.4 }
-
 export const SCORING = {
   /** Wesen auf Platte seines Elements */
   plateBonus: 100,
@@ -61,22 +58,31 @@ export const SCORING = {
 /**
  * Die Eule: wie viele Würfe sie im Kopf probiert, aus wie vielen der besten sie zufällig wählt, wie genau sie wirft.
  * exact = rechnet im Kopf mit derselben Schrittweite wie das Spiel (trifft genauer, braucht doppelt so viel Rechenzeit).
+ * start/plopp = Würfel für Blitzstart und Super-Plopp: Chance auf Güte [normal, gut, perfekt].
+ * mode = Zeitfenster, nach denen ihr Spann- und Plopp-Ring laufen (zum Zuschauen).
  */
 export const OWL = {
-  leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false },
-  schlau: { tries: 45, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true },
-}
+  leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false,
+    start: [0.5, 0.35, 0.15], plopp: [0.5, 0.35, 0.15], mode: 'leicht' },
+  schlau: { tries: 40, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true,
+    start: [0.1, 0.4, 0.5], plopp: [0.1, 0.4, 0.5], mode: 'normal' },
+} as const
 export type OwlLevel = keyof typeof OWL
 
-/** Abläufe in ms */
+/** Abläufe in ms (die Pause vor dem Aufploppen ist jetzt der Plopp-Ring, siehe tricks.ts) */
 export const TIMING = {
-  /** Kugeln liegen still → kurz warten, dann aufploppen */
-  settle: 350,
   /** Kampf: Werte zeigen · Sieger leuchtet · Platte vergeben */
   battleSteps: [900, 900, 1600] as const,
-  /** Eule denkt nach · zielt sichtbar, dann Wurf */
+  /** Eule denkt nach · zielt sichtbar (mindestens so lange, dann loslassen beim passenden Blitz) */
   owlThink: 900,
   owlAim: 1000,
   /** Hinweis-Zeile oben */
   message: 2200,
 }
+
+/**
+ * Zeitlupe, wenn es knapp wird: geworfene Kugel langsamer als slowmoBelowSpeed (cm/s) und
+ * höchstens slowmoNearCm vom Rand einer freien Platte entfernt. Einmal pro Wurf, höchstens slowmoMaxMs.
+ * slowmoReduced = Tempo bei „Bewegung reduzieren“ (dann auch keine Kamerafahrt).
+ */
+export const SHOW = { slowmo: 0.35, slowmoReduced: 0.6, slowmoMaxMs: 1200, slowmoBelowSpeed: 140, slowmoNearCm: 40 }
