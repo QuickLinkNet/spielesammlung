@@ -25,7 +25,7 @@ const Chevron = ({ left }: { left?: boolean }) => (
 export function SpinWheel({ step, enabled, locked, onStep }: Props) {
   const last = SPIN_STEPS.length - 1
   return (
-    <div className={`${styles.wheel} ${locked ? styles.locked : ''}`} role="group" aria-label={`Drall: ${SPIN_NAMES[step]}`}>
+    <div className={`${styles.wheel} ${locked ? styles.locked : ''}`} data-tut="rad" role="group" aria-label={`Drall: ${SPIN_NAMES[step]}`}>
       <span className={styles.title}>{locked ? '🔒 ' : ''}Drall</span>
       <button type="button" className={`${styles.key} ${styles.arrow}`} disabled={!enabled || step <= 0}
         onClick={() => onStep(step - 1)} aria-label="Drall mehr nach links"><Chevron left /></button>

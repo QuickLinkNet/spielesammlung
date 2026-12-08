@@ -13,6 +13,14 @@
 .quick { background: linear-gradient(135deg, #ffb020, #ff7a45); }
 .new { background: linear-gradient(135deg, #2fbf8f, #1f9d74); }
 .online { background: linear-gradient(135deg, #7b5cff, #5b3cc4); }
+.extra { position: relative; background: linear-gradient(135deg, #3aa0ff, #2a6fd6); }
+.glow { animation: pop-in 0.35s both, lobby-glow 1.8s ease-in-out 0.4s infinite; }
+@keyframes lobby-glow { 50% { box-shadow: 0 0 0 6px #3aa0ff55, var(--shadow-card); } }
+.badge {
+  position: absolute; top: -12px; right: 14px; padding: 3px 12px; border-radius: 999px;
+  background: #ffd23f; color: #3a2a00; font-size: 0.95rem; font-weight: 900; box-shadow: var(--shadow-card);
+}
+@media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
 .rooms { width: 100%; text-align: center; }
 .rooms h2 { font-size: 1.4rem; margin: 6px 0 10px; }
 .rooms ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }

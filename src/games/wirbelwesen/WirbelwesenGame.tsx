@@ -10,6 +10,9 @@ import type { Side } from './model/types'
 import { MatchScreen } from './components/MatchScreen'
 import { TeamPicker } from './components/team/TeamPicker'
 import { saveTeam } from './play/lastTeam'
+import { Practice } from './tutorial/components/Practice'
+import { LESSONS } from './tutorial/lessons'
+import { loadStars } from './tutorial/progress'
 
 /** Einstellungen, die „Wie letztes Mal“ pro Konto merkt. */
 interface WirbelOptions {
@@ -42,7 +45,14 @@ function WirbelRound({ seats, options, round, onDone, onBack }: BoardRoundProps<
  * Vorerst gegen die Eule; ein Online-Duell kann später andocken (Würfe sind deterministisch nachrechenbar).
  */
 export default function WirbelwesenGame(props: GameProps) {
+  const [practice, setPractice] = useState(false)
+  if (practice) return <Practice me={props.me} onExit={() => setPractice(false)} />
+  const fresh = loadStars(props.me.id, LESSONS.map((l) => l.id)).length === 0
   return <BoardGame<WirbelOptions | null> {...props} gameId="wirbelwesen" title="🌀 Wirbelwesen" defaultOptions={DEFAULTS} localHumans={false}
+    lobbyExtras={[{
+      icon: '🎓', label: 'Üben', hint: 'Übungswiese mit Funzel', onClick: () => setPractice(true),
+      glow: fresh ? 'Neu hier? Erst üben!' : undefined,
+    }]}
     setup={{ startLabel: 'In die Arena! 🌀' }}
     renderOptions={(o, set) => (
       <ChoiceGroup title="Dein Modus" selected={modeOf(o)} onSelect={(mode) => set({ mode })}

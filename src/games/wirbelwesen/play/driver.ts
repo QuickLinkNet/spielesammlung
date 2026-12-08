@@ -16,6 +16,8 @@ export type ShowEvent =
   | { type: 'putBack'; side: Side; pulled: boolean }
   /** Drall-Rad: Stufe (Index in SPIN_STEPS) und ihr Wert (−1 … 1) */
   | { type: 'spinSet'; side: Side; step: number; spin: number }
+  /** Wesen in der Leiste gewählt (slot = Platz im Team, id = Wesen) */
+  | { type: 'select'; side: Side; slot: number; id: string }
   | { type: 'flash'; side: Side }
   | { type: 'ring'; side: Side }
   | { type: 'slowmo' }

@@ -1,0 +1,8 @@
+.funzel { flex: none; overflow: visible; filter: drop-shadow(0 4px 10px #ffd23f55); }
+.halo { animation: halo 2.4s ease-in-out infinite; transform-origin: 50px 58px; }
+.talk { animation: wobble 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+.happy { animation: hop 0.7s ease-in-out infinite; }
+@keyframes halo { 50% { transform: scale(1.12); opacity: 0.3; } }
+@keyframes wobble { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes hop { 50% { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .halo, .talk, .happy { animation: none; } }

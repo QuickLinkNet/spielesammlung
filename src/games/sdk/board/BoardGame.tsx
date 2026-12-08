@@ -10,6 +10,7 @@ import { PageLayout } from '../../../components/templates/PageLayout'
 import { RoundStickers } from '../../../stickers/RoundStickers'
 import type { GameProps } from '../types'
 import { GameLobby } from '../GameLobby'
+import type { LobbyAction } from '../GameLobby'
 import { useLastConfig } from '../lastConfig'
 import { BoardSetup } from './BoardSetup'
 import type { BoardSetupOptions } from './BoardSetup'
@@ -38,6 +39,8 @@ interface Props<O> extends GameProps {
   describeOptions?: (options: O) => string
   /** Geschwister am selben Gerät anbieten? Standard: nur ohne Online-Modus. Neue Spiele: false (jeder am eigenen Gerät). */
   localHumans?: boolean
+  /** Spiel-eigene Zusatz-Knöpfe in der Lobby (z. B. Üben) – dann gibt es die Lobby immer */
+  lobbyExtras?: LobbyAction[]
   /** Online, jeder am eigenen Gerät. Mit Online gibt es am Gerät nur noch die Eule als Gegner. */
   online?: {
     renderRoom: (code: string, nav: { onLeave: () => void; onExit: () => void }) => ReactNode
@@ -49,7 +52,7 @@ interface Props<O> extends GameProps {
 }
 
 /** Gerüst für Brettspiele: Gegner wählen → Partie → Sieger + Sticker → Nochmal (anderer fängt an). */
-export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptions, renderRound, describeOptions, localHumans, online, me, accounts, onFinish, onExit }: Props<O>) {
+export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptions, renderRound, describeOptions, localHumans, lobbyExtras, online, me, accounts, onFinish, onExit }: Props<O>) {
   const { toast } = useFeedback()
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const [seats, setSeats] = useState<Seat[] | null>(null)
@@ -92,11 +95,11 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
   if (roomCode && online) return <>{online.renderRoom(roomCode, { onLeave: () => setRoomCode(null), onExit })}</>
 
   // Ohne "Wie letztes Mal" und ohne Online hätte die Lobby nur einen Knopf – dann direkt zu den Einstellungen.
-  if (!seats && !inSetup && (last || online)) {
+  if (!seats && !inSetup && (last || online || lobbyExtras?.length)) {
     const rivals = last?.seats.slice(1).map((s) => s.user.name).join(', ')
     return (
       <GameLobby gameId={gameId} me={me} accounts={accounts} onExit={onExit} onNew={() => setInSetup(true)}
-        newLabel={allowLocal ? undefined : 'Gegen die Eule'} newHint={allowLocal ? undefined : 'Leicht oder schlau – du entscheidest'}
+        extras={lobbyExtras} newLabel={allowLocal ? undefined : 'Gegen die Eule'} newHint={allowLocal ? undefined : 'Leicht oder schlau – du entscheidest'}
         quick={last ? {
           label: [last.seats.length > 2 ? `mit ${rivals}` : `gegen ${rivals}`, describeOptions?.(last.options)].filter(Boolean).join(' · '),
           onStart: () => begin(last.seats, last.options),
@@ -109,7 +112,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
 
   if (!seats) {
     return (
-      <PageLayout header={<TopBar title={title} back={last || online ? () => setInSetup(false) : onExit} />}>
+      <PageLayout header={<TopBar title={title} back={last || online || lobbyExtras?.length ? () => setInSetup(false) : onExit} />}>
         <BoardSetup {...setup} me={me} accounts={accounts} initial={last?.seats ?? null} localHumans={allowLocal} onStart={(s) => begin(s, options)}>
           {renderOptions?.(options, setOptions)}
         </BoardSetup>

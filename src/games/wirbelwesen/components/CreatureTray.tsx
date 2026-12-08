@@ -14,7 +14,7 @@ interface Props {
 /** Deine Wesen unten: eins wählen, dann aufs Feld ziehen und werfen. */
 export function CreatureTray({ units, selected, tip, myTurn, onSelect }: Props) {
   return (
-    <nav className={styles.tray} aria-label="Deine Wesen">
+    <nav className={styles.tray} data-tut="wesen" aria-label="Deine Wesen">
       {units.map((u) => (
         <CreatureCard key={u.slot} unit={u} selected={selected === u.slot} tip={tip === u.slot}
           enabled={myTurn && u.home && u.hp > 0} onSelect={onSelect} />

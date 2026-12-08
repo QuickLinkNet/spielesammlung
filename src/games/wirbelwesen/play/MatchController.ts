@@ -2,7 +2,7 @@ import { OWL, PHYSICS, SHOW, THROW, TIMING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
 import { DEFAULT_TEAMS } from '../config/creatures'
 import type { TrickLevel } from '../config/tricks'
-import { advanceBattle, canThrow, newMatch, plopp, select, setSpin, settle, throwBall } from '../model/match'
+import { advanceBattle, canThrow, newMatch, nextTurn, plopp, select, setSpin, settle, throwBall } from '../model/match'
 import { planOwlThrow } from '../model/owl'
 import { halt, isMoving, maxRollSteps, step } from '../model/physics'
 import { freshSeed, seeded } from '../model/seed'
@@ -18,6 +18,13 @@ export type { ArenaDriver } from './driver'
 const ME: Side = 0
 const H = 1 / PHYSICS.stepsPerSecond
 const MAX_STEPS = maxRollSteps(H)
+/** Übungswiese: die Eule wirft nicht, ihr Zug geht nach dieser Pause gleich zurück an dich */
+const PASSIVE_PASS_MS = 450
+
+export interface MatchOptions {
+  /** Eule bleibt passiv (Tutorial): kein eigener Wurf, der Zug kommt sofort zurück */
+  passive?: boolean
+}
 
 /**
  * Hält eine Partie am Laufen: Physik im festen Takt, Ringe und Pausen zwischen den Schritten, die Eule.
@@ -44,14 +51,17 @@ export class MatchController implements ArenaDriver {
   rivalSpin: number | null = null
   private ploppTimer: number | undefined
   private readonly owl: OwlLevel
+  private readonly passive: boolean
   private readonly rng: Rng
   private readonly reduced: boolean
   private readonly views = new Set<() => void>()
   private readonly listeners = new Set<(e: DriverEvent) => void>()
   private readonly timers = new Set<number>()
 
-  constructor(starter: Side, owl: OwlLevel, mode: TrickLevel = 'leicht', teams: readonly [Team, Team] = DEFAULT_TEAMS, seed = freshSeed()) {
+  constructor(starter: Side, owl: OwlLevel, mode: TrickLevel = 'leicht', teams: readonly [Team, Team] = DEFAULT_TEAMS, seed = freshSeed(),
+    options: MatchOptions = {}) {
     this.owl = owl
+    this.passive = options.passive ?? false
     this.rng = seeded(seed)
     this.state = newMatch(starter, [mode, OWL[owl].mode], teams)
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -88,7 +98,9 @@ export class MatchController implements ArenaDriver {
   }
 
   select(slot: number): void {
-    if (this.state.turn === ME && this.state.phase === 'aim' && select(this.state, ME, slot)) this.bump()
+    if (this.state.turn !== ME || this.state.phase !== 'aim' || !select(this.state, ME, slot)) return
+    this.emit({ type: 'select', side: ME, slot, id: this.state.units[ME][slot].creature.id })
+    this.bump()
   }
 
   canAim(): boolean {
@@ -236,6 +248,8 @@ export class MatchController implements ArenaDriver {
       this.beginPloppRing()
     } else if (s.phase === 'battle' && s.battle) {
       this.later(TIMING.battleSteps[s.battle.step], () => this.run(advanceBattle(s)))
+    } else if (s.phase === 'aim' && s.turn !== ME && this.passive) {
+      this.later(PASSIVE_PASS_MS, () => { if (s.phase === 'aim' && s.turn !== ME) this.run(nextTurn(s)) })
     } else if (s.phase === 'aim' && s.turn !== ME) {
       this.later(TIMING.owlThink, () => this.owlTurn())
     }

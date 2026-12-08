@@ -24,6 +24,15 @@ export interface OnlineLobbyOptions {
   hint?: string
 }
 
+/** Zusatz-Knopf eines Spiels in der Lobby (z. B. „🎓 Üben“). glow = sanft hervorheben, mit kleinem Hinweis darüber. */
+export interface LobbyAction {
+  icon: string
+  label: string
+  hint: string
+  onClick: () => void
+  glow?: string
+}
+
 interface Props {
   gameId: string
   me: User
@@ -34,6 +43,8 @@ interface Props {
   /** Text auf dem Neu-Knopf (Standard: "Neues Spiel") */
   newLabel?: string
   newHint?: string
+  /** Spiel-eigene Zusatz-Knöpfe (unter den anderen) */
+  extras?: LobbyAction[]
   /** Nur Spiele mit Online-Modus: offene + eigene laufende Spiele */
   online?: OnlineLobbyOptions
   onExit: () => void
@@ -43,7 +54,7 @@ interface Props {
  * Erster Bildschirm jedes Spiels: sofort spielen, beitreten oder neu eröffnen –
  * Einstellungen (Motive, Schwierigkeit, Mitspieler) kommen erst danach.
  */
-export function GameLobby({ gameId, me, accounts, quick, onNew, newLabel = 'Neues Spiel', newHint, online, onExit }: Props) {
+export function GameLobby({ gameId, me, accounts, quick, onNew, newLabel = 'Neues Spiel', newHint, extras = [], online, onExit }: Props) {
   const game = findGame(gameId)
   return (
     <PageLayout width="narrow" header={<TopBar title={`${game?.emoji ?? ''} ${game?.title ?? ''}`} back={onExit} />}>
@@ -60,6 +71,13 @@ export function GameLobby({ gameId, me, accounts, quick, onNew, newLabel = 'Neue
             <span className={styles.icon} aria-hidden>＋</span>
             <span><b>{newLabel}</b><small>{newHint ?? 'Einstellungen wählen'}</small></span>
           </button>
+          {extras.map((x) => (
+            <button key={x.label} type="button" className={`${styles.big} ${styles.extra} ${x.glow ? styles.glow : ''}`} onClick={x.onClick}>
+              {x.glow && <span className={styles.badge}>{x.glow}</span>}
+              <span className={styles.icon} aria-hidden>{x.icon}</span>
+              <span><b>{x.label}</b><small>{x.hint}</small></span>
+            </button>
+          ))}
           {online && (
             <button type="button" className={`${styles.big} ${styles.online}`} onClick={online.onNewOnline}>
               <span className={styles.icon} aria-hidden>📱📱</span>

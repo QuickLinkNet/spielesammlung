@@ -1,0 +1,28 @@
+/* Oben mittig über Arena/Team-Wahl, über der Abdunkelung. Nur der 🔊-Knopf fängt Finger. */
+.coach {
+  position: fixed; z-index: 50; top: calc(env(safe-area-inset-top) + 64px); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: flex-end; gap: 6px; width: min(94vw, 560px); pointer-events: none;
+}
+.bubble {
+  position: relative; flex: 1; padding: 10px 14px 8px; border-radius: 20px 20px 20px 6px;
+  background: #fffdf3; color: #2a1b5e; box-shadow: 0 6px 22px #0006; border: 3px solid #ffd23f;
+  animation: bubble-in 0.35s cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+.tip { background: #fff3c4; border-color: #ff9f1c; }
+.text { margin: 0; font-size: clamp(1.15rem, 4vw, 1.5rem); font-weight: 900; line-height: 1.2; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: #d9d2f5; }
+.dots .doneDot { background: #2fbf8f; }
+.dots .nowDot { background: #ffb020; box-shadow: 0 0 0 3px #ffb02055; }
+.speak {
+  pointer-events: auto; min-width: 48px; min-height: 44px; border: none; border-radius: 14px;
+  background: #6b4bd6; color: #fff; font-size: 1.4rem; cursor: pointer;
+}
+.speak:active { transform: translateY(2px); }
+@keyframes bubble-in { from { opacity: 0; transform: scale(0.85) translateY(-6px); } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .coach { top: calc(env(safe-area-inset-top) + 52px); width: min(70vw, 520px); }
+  .text { font-size: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }

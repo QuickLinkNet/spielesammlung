@@ -18,3 +18,11 @@ export async function giveStickers(gameId: string, players: RoundAward[]): Promi
   return Object.entries(gifts).flatMap(([userId, ids]) =>
     ids.map((stickerId) => ({ userId: Number(userId), stickerId, isNew: !owned[userId]?.[stickerId] })))
 }
+
+/** Besonderer Sticker für ein Ziel (z. B. alle Übungen geschafft): nur einmal je Konto. Ohne Netz: keiner. */
+export async function giveSpecialSticker(userId: number, stickerId: string): Promise<StickerGift[]> {
+  const owned = await stickersApi.all()
+  if (owned[String(userId)]?.[stickerId]) return []
+  await stickersApi.add({ [userId]: [stickerId] })
+  return [{ userId, stickerId, isNew: true }]
+}

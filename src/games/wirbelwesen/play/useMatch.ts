@@ -11,8 +11,10 @@ import { eventText, hintText } from './messages'
 import type { Names } from './messages'
 
 /** Eine Partie für React: Steuerer anlegen, starten/anhalten, bei jeder Änderung neu zeichnen. */
-export function useMatch(starter: Side, owl: OwlLevel, mode: TrickLevel, teams: readonly [Team, Team]): MatchController {
-  const [match] = useState(() => new MatchController(starter, owl, mode, teams))
+/** create = eigener Steuerer (Übungswiese: passive Eule, Übungs-Gegner) statt einer normalen Partie. */
+export function useMatch(starter: Side, owl: OwlLevel, mode: TrickLevel, teams: readonly [Team, Team],
+  create?: () => MatchController): MatchController {
+  const [match] = useState(() => create?.() ?? new MatchController(starter, owl, mode, teams))
   useEffect(() => {
     // Im Hintergrund (Tab/App gewechselt) pausieren: die Eule wirft nicht heimlich, Kämpfe laufen nicht ungesehen ab.
     const sync = () => (document.hidden ? match.stop() : match.start())

@@ -94,6 +94,19 @@ Härtungen bleiben: nur ein Finger zählt, Pause im Hintergrund (auch mitten im 
 Notbremse nach 20 s, Neuaufbau bei Grafik-Fehlern, `frameWatch` senkt die Auflösung auf schwachen Tablets.
 „Bewegung reduzieren“: Zeitlupe nur 0,6×, keine Kamerafahrt, kein Wackeln.
 
+## 🎓 Übungswiese (Tutorial)
+
+Lobby → **🎓 Üben** (ohne Stern: „Neu hier? Erst üben!“) → Karte mit 8 Stationen → Lektion mit Trainerin **Funzel** (Glimmling).
+Weiter geht es nur mit dem echten Ereignis; nach 2 Fehlversuchen oder 8 s Pause kommt ein Tipp. Eule passiv (`MatchOptions.passive`),
+Übungs-Gegner stehen auf Platten (`tutorial/setup.ts`). Sterne je Konto in localStorage, alle 8 → Sticker „Übungs-Meister“ 🎓.
+Ablauf: `tutorial/runner.ts` (Node-Tests) · Daten: `tutorial/lessons/*.ts` · Anzeige: `tutorial/components/`.
+
+**Neue Lektion in 3 Schritten**
+1. Datei `tutorial/lessons/<name>.ts` anlegen (Vorlage: `ziehen.ts`): `id`, `titel`, `icon`, `intro`, `lob`, `setup`, `schritte`
+   (je Schritt `sagen` ≤ 8 Wörter, `zeigen`, `hervorheben`, `bis`, `tipp`, optional `fehler`/`zurueck`; Bausteine in `lessons/helpers.ts`).
+2. In `tutorial/lessons/index.ts` in `LESSONS` eintragen (Reihenfolge = Pfad).
+3. In `tutorial/lessons.test.ts` ein Skript mit echten Ereignissen ergänzen, `npm test`.
+
 ## Später andocken
 
 - **Online-Duell** (jeder am eigenen Gerät): Ein Wurf ist ein festes Datenpaket

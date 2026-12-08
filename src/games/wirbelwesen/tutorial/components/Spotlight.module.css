@@ -1,0 +1,61 @@
+/* Über dem Spiel, unter der Trainer-Blase. Finger gehen durch. */
+.layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.hole {
+  position: fixed; border-radius: 22px; box-shadow: 0 0 0 200vmax #07052099;
+  transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+}
+.ring {
+  position: fixed; border-radius: 22px; border: 4px solid #ffd23f; box-sizing: border-box;
+  animation: pulse 1.3s ease-out infinite;
+  transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 #ffd23fcc; opacity: 1; }
+  100% { box-shadow: 0 0 0 22px #ffd23f00; opacity: 0.85; }
+}
+
+/* Geister-Hand: halb durchsichtig, Fingerspitze genau am Punkt */
+.hand { position: fixed; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+.finger {
+  position: absolute; left: -14px; top: -6px; font-size: 54px; line-height: 1;
+  filter: drop-shadow(0 3px 6px #0008); opacity: 0.85;
+}
+.slow { animation-duration: 3.4s !important; }
+.slow .finger { font-size: 68px; }
+
+.ziehen { animation: drag 2.4s ease-in-out infinite; }
+.halten { animation: hold 3.2s ease-in-out infinite; }
+.zurueck { animation: back 3s ease-in-out infinite; }
+.tippen { animation: tap 1.4s ease-in-out infinite; }
+
+@keyframes drag {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(1.15); }
+  12% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1); }
+  60% { opacity: 1; transform: translate(var(--tx), var(--ty)); }
+  70% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1.15); }
+  85%, 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.15); }
+}
+@keyframes hold {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(1.15); }
+  10% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1); }
+  35%, 75% { opacity: 1; transform: translate(var(--tx), var(--ty)); }
+  80% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1.2); }
+  92%, 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.2); }
+}
+@keyframes back {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(1.15); }
+  10% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1); }
+  40%, 48% { opacity: 1; transform: translate(var(--tx), var(--ty)); }
+  78% { opacity: 1; transform: translate(var(--fx), var(--fy)); }
+  86% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1.15); }
+  95%, 100% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(1.15); }
+}
+@keyframes tap {
+  0%, 100% { opacity: 0.9; transform: translate(var(--fx), calc(var(--fy) + 14px)) scale(1.1); }
+  40% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(0.9); }
+  55% { opacity: 1; transform: translate(var(--fx), calc(var(--fy) + 14px)) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation: none; }
+  .ziehen, .halten, .zurueck, .tippen { animation-duration: 4s; }
+}

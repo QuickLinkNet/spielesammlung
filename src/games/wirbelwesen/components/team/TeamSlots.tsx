@@ -6,7 +6,7 @@ import styles from './TeamSlots.module.css'
 /** Die drei Plätze unten: Platz 1 = Anführer (Krone). Ein anderes Wesen antippen = es wird Anführer. */
 export function TeamSlots({ team, onLead }: { team: Team; onLead: (id: string) => void }) {
   return (
-    <div className={styles.slots} aria-label="Dein Team">
+    <div className={styles.slots} data-tut="plaetze" aria-label="Dein Team">
       {Array.from({ length: TEAM_SIZE }, (_, k) => {
         const id = team[k], c = id ? creatureById(id) : null
         return (

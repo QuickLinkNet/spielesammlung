@@ -15,6 +15,10 @@ import { PlateLayer } from './plates'
 import { SlingInput } from './sling'
 import { ArenaStage } from './stage'
 import { TrickLayer } from './trickLayer'
+import * as THREE from 'three'
+
+/** Welt-Punkt (cm) → Pixel auf der Leinwand (null = nicht sichtbar). */
+export type Projector = (x: number, y: number) => { x: number; y: number } | null
 
 const FRAME_MS = 1000 / 60 // 120-Hz-Geräte: jedes zweite Bild auslassen – schont den Akku
 /** Ruhige Momente (nichts rollt, niemand zielt): 30 Bilder/s reichen – Tablet bleibt kühler */
@@ -194,6 +198,13 @@ export class ArenaScene {
       figure.update(b, pop.k, t, this.stage.camera, this.art)
     }
     this.plates.update(t, occupied)
+  }
+
+  /** Welt-Punkt (cm, Boden) → CSS-Pixel relativ zur Leinwand – für Hervorhebungen über der Arena. */
+  project(x: number, y: number): { x: number; y: number } | null {
+    const v = place(new THREE.Vector3(), x, y).project(this.stage.camera)
+    if (v.z > 1) return null
+    return { x: ((v.x + 1) / 2) * this.size.w, y: ((1 - v.y) / 2) * this.size.h }
   }
 
   dispose(): void {

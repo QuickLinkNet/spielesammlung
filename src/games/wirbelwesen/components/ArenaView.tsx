@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/atoms/Button'
 import type { ArenaDriver } from '../play/MatchController'
 import { ArenaScene } from '../scene/ArenaScene'
+import type { Projector } from '../scene/ArenaScene'
 import styles from './ArenaView.module.css'
 
 interface Props {
   driver: ArenaDriver
   colors: [string, string]
   onHit?: (force: number) => void
+  /** bekommt die Umrechnung Welt → Leinwand-Pixel der laufenden Szene (Übungswiese: Platte hervorheben) */
+  projectorRef?: { current: Projector | null }
 }
 
 /**
@@ -17,7 +20,7 @@ interface Props {
  */
 const MAX_REBUILDS = 3
 
-export function ArenaView({ driver, colors, onHit }: Props) {
+export function ArenaView({ driver, colors, onHit, projectorRef }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [generation, setGeneration] = useState(0)
   const [broken, setBroken] = useState(false)
@@ -49,6 +52,7 @@ export function ArenaView({ driver, colors, onHit }: Props) {
       queueMicrotask(() => setBroken(true))
       return
     }
+    if (projectorRef) projectorRef.current = (x, y) => scene.project(x, y)
     const lost = (e: Event) => {
       e.preventDefault()
       rebuild()
@@ -57,11 +61,12 @@ export function ArenaView({ driver, colors, onHit }: Props) {
     return () => {
       window.clearTimeout(retry)
       gl.removeEventListener('webglcontextlost', lost)
+      if (projectorRef) projectorRef.current = null
       scene.dispose()
       gl.remove()
       fx.remove()
     }
-  }, [driver, c0, c1, generation])
+  }, [driver, c0, c1, generation, projectorRef])
 
   return (
     <div ref={host} className={styles.host}>

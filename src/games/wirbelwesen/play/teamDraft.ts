@@ -1,6 +1,6 @@
 import { TIMING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
-import { DEFAULT_TEAMS, TEAM_SIZE } from '../config/creatures'
+import { CREATURES, DEFAULT_TEAMS, TEAM_SIZE } from '../config/creatures'
 import { freshSeed, seeded } from '../model/seed'
 import type { Rng } from '../model/seed'
 import { leaderElement, makeLeader, owlDraft, randomTeam, toggle } from '../model/teams'
@@ -31,7 +31,7 @@ export class TeamDraft {
 
   constructor(initial: Team | null, owl: OwlLevel, seed = freshSeed()) {
     this.team = initial ?? DEFAULT_TEAMS[0]
-    this.focus = this.team[0]
+    this.focus = this.team[0] ?? CREATURES[0].id
     this.owl = owl
     this.rng = seeded(seed)
   }
@@ -76,7 +76,7 @@ export class TeamDraft {
   set(team: Team, how: 'random' | 'last'): void {
     if (this.phase !== 'pick') return
     this.team = team
-    this.focus = team[0]
+    this.focus = team[0] ?? this.focus
     this.emit({ type: 'teamSet', how, team })
     this.bump()
   }

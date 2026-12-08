@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '../../../../components/atoms/Button'
 import { IconButton } from '../../../../components/atoms/IconButton'
 import { SoundToggle } from '../../../../components/atoms/SoundToggle'
@@ -9,6 +9,7 @@ import type { OwlLevel } from '../../config/balance'
 import { CREATURES, creatureById, TEAM_SIZE } from '../../config/creatures'
 import type { Team } from '../../model/teams'
 import { loadTeam } from '../../play/lastTeam'
+import type { TeamEvent } from '../../play/driver'
 import { TeamDraft } from '../../play/teamDraft'
 import { CreatureInfo } from './CreatureInfo'
 import { ElementWheel } from './ElementWheel'
@@ -23,6 +24,9 @@ interface Props {
   level: OwlLevel
   onDone: (teams: [Team, Team]) => void
   onBack: () => void
+  /** Übungswiese: mit diesem Team beginnen (z. B. leer) statt dem letzten, und jedes Ereignis mitbekommen */
+  initial?: Team
+  onEvent?: (e: TeamEvent) => void
 }
 
 const same = (a: Team, b: Team) => a.length === b.length && a.every((id, k) => id === b[k])
@@ -31,13 +35,16 @@ const same = (a: Team, b: Team) => a.length === b.length && a.every((id, k) => i
  * Team-Wahl vor jeder Partie: 12 Karten in 6 Element-Spalten, drei Plätze (Platz 1 = Anführer 👑),
  * Element-Rad zeigt, wer wen schlägt. Danach draftet die Eule (schlau: kontert) und die Teams werden enthüllt.
  */
-export function TeamPicker({ me, owl, level, onDone, onBack }: Props) {
-  const [last] = useState(() => loadTeam(me.id))
-  const [draft] = useState(() => new TeamDraft(last, level))
+export function TeamPicker({ me, owl, level, onDone, onBack, initial, onEvent }: Props) {
+  const [last] = useState(() => (initial ? null : loadTeam(me.id)))
+  const [draft] = useState(() => new TeamDraft(initial ?? last, level))
+  const latest = useRef(onEvent)
+  useEffect(() => { latest.current = onEvent })
   useSyncExternalStore(draft.subscribe, draft.getVersion)
   useEffect(() => {
     if (import.meta.env.DEV) Object.assign(window, { wirbelTeam: draft })
     const off = draft.on((e) => {
+      latest.current?.(e)
       if (e.type === 'teamPick') playSound('pop')
       else if (e.type === 'teamDrop') playSound('place')
       else if (e.type === 'leader') playSound('right')
@@ -63,7 +70,7 @@ export function TeamPicker({ me, owl, level, onDone, onBack }: Props) {
       </header>
       {picking ? (
         <div className={styles.body}>
-          <section className={styles.grid} aria-label="Alle Wesen">
+          <section className={styles.grid} data-tut="karten" aria-label="Alle Wesen">
             {CREATURES.map((c) => (
               <PickCard key={c.id} creature={c} slot={team.indexOf(c.id)} focused={draft.focus === c.id}
                 full={team.length >= TEAM_SIZE} onTap={(id) => draft.tap(id)} />
@@ -86,7 +93,7 @@ export function TeamPicker({ me, owl, level, onDone, onBack }: Props) {
           <div className={styles.actions}>
             <Button variant="soft" onClick={() => draft.random()}>🎲 Zufall</Button>
             {last && !same(last, team) && <Button variant="soft" onClick={() => draft.set(last, 'last')}>↩️ Wie letztes Mal</Button>}
-            <Button size="lg" color="var(--color-success)" disabled={!draft.ready} onClick={go}>Los! 🌀</Button>
+            <Button size="lg" color="var(--color-success)" disabled={!draft.ready} onClick={go} data-tut="los">Los! 🌀</Button>
           </div>
         </footer>
       )}

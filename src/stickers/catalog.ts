@@ -83,6 +83,13 @@ export const PAGES: AlbumPage[] = [
   ], 'glitzer'),
 ]
 
+/**
+ * Übungswiese (Wirbelwesen): für alle 8 Lektionen, klebt auf der Wirbelwesen-Seite.
+ * Glitzer-Seltenheit auf einer Spiel-Seite – kommt so nie aus einer normalen Runde (die zieht nur normal/selten der Seite).
+ */
+export const PRACTICE_STICKER: Sticker = { id: 'wirbel-meister', emoji: '🎓', name: 'Übungs-Meister', rarity: 'glitzer' }
+PAGES.find((p) => p.id === 'wirbel')?.stickers.push(PRACTICE_STICKER)
+
 export const ALL_STICKERS: Sticker[] = PAGES.flatMap((p) => p.stickers)
 
 export function findSticker(id: string): Sticker | undefined {

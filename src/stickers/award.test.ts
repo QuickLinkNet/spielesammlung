@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ALL_STICKERS, PAGES, findSticker } from './catalog.ts'
+import { ALL_STICKERS, PAGES, PRACTICE_STICKER, findSticker } from './catalog.ts'
 import { awardStickers, pickSticker } from './award.ts'
 
 test('Katalog: eindeutige, gültige IDs', () => {
@@ -34,4 +34,12 @@ test('jeder Spieler bekommt eigene Sticker, unbekanntes Spiel nichts', () => {
   const gifts = awardStickers('muster', [{ userId: 1, perfect: false, levelUp: false }, { userId: 2, perfect: false, levelUp: false }], {})
   assert.deepEqual(Object.keys(gifts), ['1', '2'])
   assert.deepEqual(awardStickers('gibtsnicht', [{ userId: 1, perfect: true, levelUp: true }], {}), {})
+})
+
+test('Übungs-Meister kommt nie aus einer normalen Wirbelwesen-Runde', () => {
+  for (let k = 0; k < 200; k++) {
+    const gifts = awardStickers('wirbelwesen', [{ userId: 1, perfect: true, levelUp: true }], {}, () => k / 200)
+    assert.ok(!gifts[1].includes(PRACTICE_STICKER.id))
+  }
+  assert.equal(findSticker(PRACTICE_STICKER.id)?.name, 'Übungs-Meister')
 })
