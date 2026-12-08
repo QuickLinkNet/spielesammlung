@@ -1,14 +1,18 @@
 # Nachtschicht 7./8. Dezember 2026
 
-Alles nur lokal committet – **nichts deployt** (wartet auf Go).
+Alles committet und am 8. Dezember 2026 **live deployt** (red-it.org/apps/spiele). Morgenbericht: docs/nachtschicht-bericht/.
 
 | Schritt | Stand | Commit |
 |---|---|---|
 | Härtung „App wird zäh“ | fertig | 1aeaa6b |
 | Master-Design (docs/MASTER-DESIGN.md) | fertig | ee79e66 |
 | 🏝️ Wunderinsel (3D, allein + online) | fertig, im Browser getestet (Tablet/Handy, online mit 2 Geräten) | ee79e66 |
-| ⛄ Schneemann-Raten (allein gegen Eule + online) | fertig, im Browser getestet (allein + online mit 2 Geräten) | s. Log |
-| 🕰️ Uhr-Profi (Stufen-Spiel: ablesen, Uhr finden, Zeiger drehen) | fertig, im Browser getestet (Tablet hoch/quer, Handy) | s. Log |
+| ⛄ Schneemann-Raten (allein gegen Eule + online) | fertig, im Browser getestet (allein + online mit 2 Geräten) | aeb24be |
+| 🕰️ Uhr-Profi (Stufen-Spiel: ablesen, Uhr finden, Zeiger drehen) | fertig, im Browser getestet (Tablet hoch/quer, Handy) | 51dd3c4 |
+| Ladehärtung (Nachladen nach Deploy, Vorladen, SW v3) | fertig | 8a91eec |
+| Drei gewinnt + Vier in einer Reihe online | fertig, mit 2 Geräten getestet | 42efedd |
+| Würfel-Wettlauf (2–4) + Schatzsuche online | fertig, mit 2–3 Geräten getestet | 169ba22 |
+| Lern-Duell (Rechnen, Buchstaben, Muster, Uhr) + kein Tablet-Teilen | fertig, mit 2 Geräten getestet | 6a89ec4 |
 
 ## Hinweise fürs Deployen
 - Neue Abhängigkeit `three` (nur im Insel-Paket, wird erst beim Öffnen geladen).
