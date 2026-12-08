@@ -1,0 +1,38 @@
+.card {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; min-height: 56px;
+  padding: 10px 6px 8px; border: 3px solid color-mix(in srgb, var(--el) 45%, transparent); border-radius: 18px;
+  background: linear-gradient(color-mix(in srgb, var(--el) 22%, #2c2775), #1a174c 70%);
+  color: #fff; font: inherit; cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.card:focus-visible { outline: 4px solid #ffcf5a; outline-offset: 2px; }
+.card:active { transform: scale(0.96); }
+.picked { border-color: #ffcf5a; box-shadow: 0 0 18px #ffcf5a88; transform: translateY(-3px); }
+.focused { animation: hop 0.35s ease-out; }
+.full { opacity: 0.55; }
+.element {
+  position: absolute; left: 6px; top: 6px; width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 50%; border: 2px solid #fff; background: var(--el); font-size: 0.85rem;
+}
+.slot {
+  position: absolute; right: 6px; top: 4px; min-width: 30px; height: 30px; padding: 0 6px; display: grid; place-items: center;
+  border-radius: 999px; background: #ffcf5a; color: #3a2300; font-weight: 900; font-size: 1rem;
+}
+.portrait { width: min(84px, 100%); aspect-ratio: 1; object-fit: contain; pointer-events: none; }
+.name { font-size: 0.95rem; line-height: 1.1; font-weight: 900; }
+.ability { font-size: 0.72rem; font-weight: 800; color: var(--light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bars { display: grid; gap: 3px; width: 100%; margin-top: 3px; }
+.bar { display: grid; grid-template-columns: 16px 1fr; gap: 4px; align-items: center; font-size: 0.65rem; }
+.bar i { height: 6px; border-radius: 4px; background: #ffffff1f; overflow: hidden; }
+.bar s { display: block; height: 100%; border-radius: 4px; text-decoration: none; }
+@keyframes hop { 40% { transform: translateY(-8px) scale(1.04); } }
+@media (max-width: 700px) {
+  .bars { display: none; }
+  .portrait { width: min(62px, 100%); }
+  .name { font-size: 0.8rem; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .bars { display: none; }
+  .portrait { width: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .card, .focused { animation: none; transition: none; } }

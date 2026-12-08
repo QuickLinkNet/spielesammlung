@@ -5,11 +5,11 @@ import { hand } from './match.ts'
 import { plateAt } from './physics.ts'
 import { cloneMatch, resolveThrow } from './resolve.ts'
 import type { Rng } from './seed.ts'
-import { rollGrade } from './tricks.ts'
+import { nearestStep, rollGrade, spinOf } from './tricks.ts'
 import type { MatchEvent, MatchState, Side, Throw } from './types.ts'
 
 /**
- * Die Eule würfelt zuerst ihre Güte für Blitzstart und Super-Plopp, probiert dann Würfe in derselben
+ * Die Eule würfelt zuerst ihre Güte für Blitzstart und Super-Plopp, probiert dann Würfe (Drall auf Stufen gerundet) in derselben
  * Rechnung wie das Spiel (resolveThrow auf einer Kopie) und nimmt einen der besten –
  * leicht: aus den besten drei, ungenauer; schlau: den besten, fast punktgenau.
  */
@@ -27,7 +27,8 @@ export function planOwlThrow(s: MatchState, level: OwlLevel, rng: Rng = Math.ran
         slot: unit.slot,
         angle: Math.atan2(target.y - from.y, target.x - from.x) + (rng() - 0.5) * 0.7,
         power: 0.3 + rng() * 0.9,
-        spin: rng() * 2 - 1,
+        // frei geplant, dann auf eine Drall-Stufe gerundet – genau so wirft sie später
+        spin: spinOf(nearestStep(rng() * 2 - 1)),
         start, kick: null, plopp, mega: false,
       }
       const sim = cloneMatch(s)

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { PLATE_SIZE } from '../config/arena'
 import { SCORING } from '../config/balance'
-import { ELEMENTS } from '../config/elements'
+import { styleOf } from '../config/elements'
 import type { Plate } from '../model/types'
 import { place } from './coords'
 import { plateTexture } from './textures'
@@ -14,16 +14,20 @@ interface PlateMesh {
   map: THREE.Texture
 }
 
-/** Die fünf Kraftplatten: leuchten, wenn ein Wesen darauf steht; verschwinden, wenn vergeben. */
+/**
+ * Die fünf Kraftplatten: leuchten, wenn ein Wesen darauf steht; verschwinden, wenn vergeben.
+ * Element-Platten des eigenen Anführers tragen ein Fähnchen in der Teamfarbe.
+ */
 export class PlateLayer {
   readonly group = new THREE.Group()
   private readonly meshes = new Map<Plate, PlateMesh>()
   private readonly geometry = new RoundedBoxGeometry(PLATE_SIZE.w / 100, 0.09, PLATE_SIZE.h / 100, 3, 0.04)
 
-  constructor(plates: readonly Plate[]) {
+  constructor(plates: readonly Plate[], colors: [string, string]) {
     for (const plate of plates) {
-      const e = ELEMENTS[plate.kind]
-      const map = plateTexture(plate.kind, plate.kind === 'shield' ? `+${SCORING.shieldBonus} Schild` : `+${SCORING.plateBonus}`)
+      const e = styleOf(plate.kind)
+      const label = plate.kind === 'shield' ? `+${SCORING.shieldBonus} Schild` : `+${SCORING.plateBonus}`
+      const map = plateTexture(plate.kind, label, plate.leader === null ? null : colors[plate.leader])
       const side = new THREE.MeshStandardMaterial({ color: e.color, emissive: e.color, emissiveIntensity: 0.4 })
       const top = new THREE.MeshStandardMaterial({ map, emissive: e.color, emissiveIntensity: 0.03, roughness: 0.5 })
       const mesh = new THREE.Mesh(this.geometry, [side, side, top, side, side, side])

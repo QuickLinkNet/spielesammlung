@@ -5,7 +5,8 @@
 
 **Auf einen Blick**
 - **6 Elemente** in zwei Kreisen (Natur 🔥🌱💧 · Himmel 🌟🌙💨), **12 Wesen** mit je einer Fähigkeit, Team-Wahl mit Anführer.
-- **3 Timing-Tricks:** Blitzstart (loslassen) · Wirbel-Kick (im Rollen halten) · Super-Plopp (beim Aufploppen tippen).
+- **Drall-Rad** (5 Stufen, vor dem Greifen) + **3 Timing-Tricks:** Blitzstart (loslassen) · Wirbel-Kick (im Rollen halten) · Super-Plopp (beim Aufploppen tippen).
+- **Zurücklegen:** Finger zurück zum Startpunkt und loslassen = kein Wurf, der Zug bleibt.
 - **4 Arenen:** Mondwiese, Kristallsee, Sternsand-Bucht, Wirbelwerk – Eis, Sand, Wirbelwind, Bumper, Drehscheibe, Teleport.
 - **8 Platten-Arten** (5 Kraftplatten + 3 Trickfelder), jede mit eigenem Symbol.
 - **Wow:** Zeitlupe, Wirbel-Sterne → Mega-Wirbel, Kombos, Publikum, Finale.
@@ -52,9 +53,10 @@ Zielwerte: 12–16 Würfe pro Partie, ein Wurf etwa 7 s, 3–5 Kräftemessen à 
 |---|---|---|---|
 | 1 | Wesen-Karte antippen | Karte hüpft, zeigt Element, Werte und Fähigkeit. Der Tipp-Pfeil leuchtet beim passendsten Wesen. | – |
 | 2 | *(bei 3 Wirbel-Sternen)* Mega-Knopf | Die Kugel wird groß und glüht | Mega-Wirbel |
-| 3 | **Finger aufs Feld legen** | Der **Drall-Zeiger bleibt stehen**, der Drall ist jetzt fest | Drall |
-| 4 | Zurückziehen | Gummiband, Bahn-Punkte **mit Kurve**, Stärke in % | – |
+| 3 | **Drall-Rad: Stufe antippen** (⟲⟲ ⟲ ● ⟳ ⟳⟳) | Das Wesen dreht sich sichtbar in Richtung und Tempo der Stufe, leises Surren. Die Stufe bleibt gemerkt | Drall |
+| 4 | Finger aufs Feld, zurückziehen | Gummiband, Bahn-Punkte **mit Kurve**, Stärke in %. Das Drall-Rad ist jetzt gesperrt 🔒 | – |
 | 5 | Halten | Ein goldener **Spann-Ring** schrumpft auf die Kugel zu, blitzt und beginnt von vorn | – |
+| 5b | *(doch nicht?)* Finger zurück zum Startpunkt | Linie wird grau, ↩ erscheint, das Wesen leuchtet. Loslassen = **zurückgelegt**, kein Wurf, der Zug bleibt | Zurücklegen |
 | 6 | **Loslassen beim Blitz** | Die Schleuder knallt, Blitz-Schweif | **Blitzstart** |
 | 7 | Zuschauen | Die Kugel rollt: Drall-Kurve, Bande, Trickfelder, Wind, Bumper | – |
 | 8 | **Einmal links oder rechts halten, dann loslassen** | Die Kugel zieht zu dieser Seite, Funken laden. Beim Loslassen gibt es Schub. | **Wirbel-Kick** |
@@ -63,8 +65,14 @@ Zielwerte: 12–16 Würfe pro Partie, ein Wurf etwa 7 s, 3–5 Kräftemessen à 
 | 11 | – | Fähigkeiten und Platten wirken, vielleicht folgt ein Kräftemessen | – |
 | 12 | – | Wirbel-Sterne und Kombo werden gezählt, dann ist der Nächste dran | – |
 
-**Warum der Drall jetzt beim Antippen kommt:** Das Loslassen gehört künftig dem Blitzstart. Zwei Zeitpunkte, eine Geste:
-*Finger runter = Drall, Finger hoch = Start.* Nebeneffekt: Die Bahn-Punkte können die Kurve schon zeigen.
+**Warum ein Drall-Rad (statt Drall beim Antippen):** Der Drall „beim Antippen“ hing an einem schwingenden Zeiger und fühlte sich
+automatisch und zufällig an. Jetzt stellt man ihn **vorher bewusst** ein: 5 Stufen, große Tasten (≥ 56 px), Pfeile oder direkt antippen.
+Das Wesen dreht sich passend, in „Leicht“ biegt sich die Zielkurve beim Ziehen. Die Geste bleibt einfach: *Finger runter = greifen,
+Finger hoch = Start (Blitzstart)*. Können steckt weiter in Blitzstart und Super-Plopp. Die Eule wählt auch eine Stufe und zeigt sie ~0,7 s vor ihrem Wurf.
+
+**Zurücklegen:** Um den Startpunkt des Fingers liegt eine Ablage-Zone (`THROW.putBack`). War der Finger draußen und kommt zurück,
+wird die Linie grau, ↩ erscheint, das Wesen leuchtet; in „Leicht“ zeigt ein zarter Kreis die Zone. Loslassen dort: kein Wurf,
+der Zug bleibt, der Spann-Ring beginnt beim nächsten Greifen neu, weiches „Plopp-zurück“. (Vorher wurde ein zu kurzer Zug stumm verworfen.)
 
 ### 2.3 Nach dem Rollen (Reihenfolge fürs Modell)
 1. Alles liegt still. Notbremse wie heute.
@@ -239,7 +247,7 @@ o : : ~ ~ ~ ~ · · · · · · ~ ~ ~ ~ : : o     o · · · - 1 1 1 1 · · 2 2
 
 | Trick | Wann | Eingabe | Normal | Leicht | Wirkung |
 |---|---|---|---|---|---|
-| **Drall** | Finger aufs Feld | Zeiger bleibt stehen | Pendel 2,4 rad/s | 1,5 rad/s | Kurve wie heute |
+| **Drall** | vor dem Greifen | Drall-Rad: 5 Stufen −1 / −0,5 / 0 / 0,5 / 1 | gleich | gleich, Zielkurve biegt sich sichtbar | Kurve wie heute (kein Timing, bewusste Wahl) |
 | **Blitzstart** | Loslassen | Spann-Ring blitzt im Takt | Takt 1000 ms · perfekt ±60 · gut ±140 | Takt 1400 · ±130 · ±260 | **Wucht** (Masse beim Rollen) ×1,3 (gut) / ×1,6 (perfekt), Blitz-Schweif. Perfekt = 1 Wirbel-Stern |
 | **Wirbel-Kick** | 1× pro Wurf im Rollen | links/rechts halten, dann loslassen | Stufen 350/700/1050 ms, max 1400 | 210/420/630, max 1000 | Halten: Kurve 380 cm/s² (leicht 300) zur Seite. Loslassen: Schub +60/+110/+160 cm/s. Ab Stufe 2 = 1 Wirbel-Stern |
 | **Super-Plopp** | Kugel liegt auf Platte | tippen, wenn der Ring trifft | Ring 800 ms · ±70 · ±150 | Ring 1200 ms · ±150 · ±300 | **Plopp-Stern** +30 (gut) / +60 (perfekt) Kraft, solange das Wesen steht. Perfekt = 1 Wirbel-Stern |
@@ -258,7 +266,7 @@ o : : ~ ~ ~ ~ · · · · · · ~ ~ ~ ~ : : o     o · · · - 1 1 1 1 · · 2 2
 
 **Deterministisch:** Ein Wurf bleibt ein festes Datenpaket. Die Güte (0/1/2) misst das eigene Gerät nach *seinem* Modus. Der Kick zählt in Rechenschritten (120/s) seit dem Wurf. `MatchState` merkt sich die Modi beider Seiten.
 ```ts
-interface Throw { slot: number; power: number; angle: number; spin: number   // wie heute (spin = Zeiger beim Antippen)
+interface Throw { slot: number; power: number; angle: number; spin: number   // spin = Wert der Drall-Stufe (SPIN_STEPS)
   start: 0 | 1 | 2; kick: { from: number; to: number; dir: -1 | 1 } | null; plopp: 0 | 1 | 2; mega: boolean }
 ```
 Alte Würfe gelten weiter mit `start 0, kick null, plopp 0, mega false`.
@@ -345,8 +353,8 @@ export const ABILITY = {
 
 // config/tricks.ts (neu)
 export type TrickLevel = 'leicht' | 'normal'
+export const SPIN_STEPS = [-1, -0.5, 0, 0.5, 1] as const   // Drall-Rad, Start = gerade (Index 2), pro Spieler gemerkt
 export const TRICKS = {
-  spinSpeed: { leicht: 1.5, normal: 2.4 },
   start: { cycle: { leicht: 1400, normal: 1000 }, perfect: { leicht: 130, normal: 60 }, good: { leicht: 260, normal: 140 }, mass: [1, 1.3, 1.6] },
   kick: { stages: { leicht: [210, 420, 630], normal: [350, 700, 1050] }, maxHold: { leicht: 1000, normal: 1400 },
           curve: { leicht: 300, normal: 380 }, boost: [0, 60, 110, 160], minSpeed: 60 },
@@ -407,7 +415,8 @@ Neue Töne (synthetisch in `core/sound.ts`): `blitz charge boost plopp2 cheer oo
 
 | Mechanik | Symbol | Ton | Effekt |
 |---|---|---|---|
-| Drall fest | 🌀 mit Schloss | `tick` | Zeiger rastet ein, kurzer Glanz |
+| Drall-Stufe | gezeichnete Bögen (⟲⟲ ⟲ ● ⟳ ⟳⟳) | `surr` (rechts steigt, links fällt, stark = länger) | Wesen dreht sich, Bogen-Pfeile kreisen; Eule zeigt ihre Stufe als Plakette |
+| Zurücklegen | ↩ | `popBack` | Linie grau, Wesen leuchtet, Funken am Startplatz |
 | Spann-Ring / Blitzstart | ⚡ | `tick` beim Blitz · `blitz` | Ring blitzt gold. Gut: weißer Schweif, perfekt: goldener Blitz-Schweif + „BLITZ!“ |
 | Wirbel-Kick | Funken-Kreis | `charge` (steigt) · `boost` | Funken blau → gold → pink, Schub-Ring, Kugel streckt sich kurz |
 | Zeitlupe | – | Ton tiefer, `ooh` | Bild 0,35×, leichte Vignette, Kamera rückt nah |
@@ -441,7 +450,7 @@ Tablet quer 1180 × 820, Text deutsch und kurz, Bild-Bausteine ohne Schrift.
 |---|---|---|---|---|
 | 1 | **Team-Wahl** | 12 Wesen in 6 Farbspalten. Unten 3 Plätze, Platz 1 mit Krönchen. Rechts klein die zwei Element-Kreise. Die Eule schaut mit „Hmm…“-Blase rüber | Elemente, Wesen, Anführer | „Wähle 3 Wesen“, „Anführer“, „Zufall“ |
 | 2 | **Arena-Rad** | Vier Arena-Kacheln als Rad: Mondwiese (Turbo-Pfeile), Kristallsee (Eis, Schnee-Inseln, Kristall-Bumper), Sternsand-Bucht (Sand-Ring, Wirbelwind, Magnet, Trampoline), Wirbelwerk (Drehscheibe, Wirbeltore, Nabe). Zeiger auf Kristallsee | Abwechslung | Arena-Namen |
-| 3 | **Blitzstart** | Nah an der Schleuder: Kugel im Gummiband, goldener Spann-Ring trifft die Kugel, Blitz. Drall-Zeiger eingerastet, Bahn-Punkte mit Kurve | Drall beim Antippen, Loslassen beim Blitz | „BLITZ!“, „Drall fest“ |
+| 3 | **Blitzstart** | Nah an der Schleuder: Kugel im Gummiband, goldener Spann-Ring trifft die Kugel, Blitz. Drall-Rad mit gewählter Stufe, Wesen dreht sich, Bahn-Punkte mit Kurve | Drall-Rad, Loslassen beim Blitz | „BLITZ!“, „Drall“ |
 | 4 | **Wirbel-Kick** | Kugel mitten im Rollen mit pinkem Funken-Schweif. Ein Finger hält links, die Bahn biegt sich um einen Gegner herum, daneben ein Turbo-Pfeil und eine Magnet-Platte | Trick im Rollen, Trickfelder | „Halten = Kurve“, „Loslassen = Schub!“ |
 | 5 | **Super-Plopp → Kräftemessen** | Zweigeteilt. Links: Zeitlupe, die Blüte öffnet sich, der Ring trifft, Stern, Glimmlinge jubeln. Rechts: Licht-Tauziehen, Bonus-Symbole fliegen (+100 Platte, +80 Element, +60 Stern), Sieger hüpft, Verlierer gähnt | Plopp-Timing, Kampfregeln | „SUPER!“, Bonus-Zahlen |
 | 6 | **Mega-Wirbel-Finale** | Matchball: Licht gedämpft, Spot. Eine Riesenkugel landet, die Druckwelle pustet Gegner von den Platten. Die Wirbel-Stern-Leiste ist voll, Feuerwerk, das Publikum steht | Wirbel-Sterne, Mega, Finale | „MEGA-WIRBEL!“, „Finale!“ |
@@ -455,15 +464,15 @@ Jede Etappe ist **einzeln spielbar**, hat Node-Tests in `model/` und einen Wow-M
 
 | Etappe | Inhalt | Wow | Neue Dateien (je < 200 Zeilen) |
 |---|---|---|---|
-| **E1 Wurf-Gefühl** | Drall beim Antippen, Spann-Ring + Blitzstart, Plopp-Ring + Super-Plopp, Leicht/Normal, neue Bahn-Punkte. Fundament: `Throw`-Felder, Seed-RNG, `cloneMatch`, `resolveThrow` | Zeitlupe, Plopp-Stern | `config/tricks.ts`, `model/tricks.ts`, `model/resolve.ts`, `model/seed.ts` |
-| **E2 Elemente & Team** | 6 Elemente, 12 Wesen (Platzhalter für neue Bilder), Team-Wahl-Bildschirm, Anführer-Platten (`el1/el2`), müde −30, Tipp-Pfeil für 6 Elemente | Teams enthüllt, Eule kontert | `components/TeamPicker.tsx`, `model/teams.ts` |
+| **E1 Wurf-Gefühl** | Drall (seit E2: Drall-Rad statt beim Antippen), Spann-Ring + Blitzstart, Plopp-Ring + Super-Plopp, Leicht/Normal, neue Bahn-Punkte. Fundament: `Throw`-Felder, Seed-RNG, `cloneMatch`, `resolveThrow` | Zeitlupe, Plopp-Stern | `config/tricks.ts`, `model/tricks.ts`, `model/resolve.ts`, `model/seed.ts` |
+| **E2 Elemente & Team** | 6 Elemente, 12 Wesen (Platzhalter für neue Bilder), Team-Wahl-Bildschirm, Anführer-Platten (`el1/el2`), müde −30, Tipp-Pfeil für 6 Elemente. Dazu: Drall-Rad, Zurücklegen, Driver-Events fürs Tutorial | Teams enthüllt, Eule kontert, Element-Duell im Kampf | `components/team/*`, `model/teams.ts`, `play/teamDraft.ts`, `components/SpinWheel.tsx` |
 | **E3 Fähigkeiten** | alle 12, Bonus-Zeilen, Immunität, Eule bewertet sie, Balance-Test Eule gegen Eule | Fähigkeits-Popups | `config/abilities.ts`, `model/abilities.ts`, `model/balance.test.ts` |
 | **E4 Arenen & Platten** | `ArenaDef`, Böden/Sand/Wind, Bumper, Trickfelder, Heil/Magnet/Frost, Drehscheibe, Wirbeltore, Spiegelung, Arena-Rad. Erst Mondwiese B + Kristallsee + Sternsand, dann Wirbelwerk | Arena-Rad, Tore, Scheibe | `config/arenas.ts`, `config/plates.ts`, `model/surfaces.ts`, `model/pads.ts`, `model/disc.ts`, `scene/decor/*.ts` |
 | **E5 Kick & Mega** | Wirbel-Kick (Live-Eingabe → Rechenschritte), Wirbel-Sterne, Kombos, Mega-Wirbel. Eule: Kick-Suche, Mega-Taktik | Mega-Wirbel | `model/meter.ts`, `components/MeterBar.tsx`, `components/MegaButton.tsx` |
 | **E6 Show** | Glimmlinge (InstancedMesh), Licht-Tauziehen im Kräftemessen, Finale, Feuerwerk, neue Töne | Finale | `scene/crowd.ts`, `scene/fireworks.ts`, `components/BattleShow.tsx` |
 
 `physics.ts` wird dabei aufgeteilt: Bewegung und Stöße bleiben, Böden/Wind/Magnet → `surfaces.ts`, Trickfelder/Bumper → `pads.ts`.
-`ArenaDriver` bekommt `grab(spin)`, `release()`, `kickDown(dir)`, `kickUp()`, `ploppTap()`, `useMega()`. Die Online-Umsetzung später implementiert dasselbe.
+`ArenaDriver` hat `setSpin(step)` (Drall-Rad), `grab()`, `release()` (Wurf oder Zurücklegen), `ploppTap()`; dazu kommen `kickDown(dir)`, `kickUp()`, `useMega()`. Die Online-Umsetzung später implementiert dasselbe.
 
 | Risiko | Gegenmittel |
 |---|---|
@@ -478,7 +487,8 @@ Jede Etappe ist **einzeln spielbar**, hat Node-Tests in `model/` und einen Wow-M
 
 ## 13. Entscheidungen (vom User bestätigt am 08.12.2026)
 
-1. **Drall beim Antippen** (Finger runter). Das Loslassen gehört dem Blitzstart.
+1. **Drall-Rad** (geändert am 08.12.2026, ersetzt „Drall beim Antippen“): 5 Stufen vor dem Greifen, pro Spieler gemerkt, beim Ziehen gesperrt.
+   Das Loslassen gehört dem Blitzstart. Ein zu kurzer Zug ist **Zurücklegen** (sichtbar, Zug bleibt).
 2. **Pflanze → Erde.** Blattzahn und Moosel werden Erde und bleiben grün.
 3. **Müde macht schwächer:** −30 Kraft pro fehlendem Herz.
 4. **Arena:** standardmäßig reihum mit dem Arena-Rad. In der Einrichtung lässt sich auch eine feste Arena wählen.

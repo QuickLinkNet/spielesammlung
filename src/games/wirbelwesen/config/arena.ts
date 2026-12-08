@@ -11,10 +11,21 @@ export const LAUNCH: readonly [{ x: number; y: number }, { x: number; y: number 
 
 export const PLATE_SIZE = { w: 124, h: 88 }
 
-export const PLATES: readonly { x: number; y: number; kind: PlateKind }[] = [
-  { x: 195, y: 295, kind: 'fire' },
-  { x: 405, y: 295, kind: 'water' },
+/**
+ * Platz einer Kraftplatte. el1 = Element deines Anführers (unten), el2 = Element des gegnerischen Anführers (oben).
+ * Punktsymmetrisch um die Mitte: (x, y) ↔ (600 − x, 880 − y), el1 ↔ el2 – die eigene Element-Platte liegt vorn links.
+ */
+export interface PlateSlot {
+  x: number
+  y: number
+  kind: PlateKind | 'el1' | 'el2'
+}
+
+/** Mondwiese A „Kreuz“ (Spieldesign § 6). Weitere Arenen folgen in Etappe 4. */
+export const PLATES: readonly PlateSlot[] = [
+  { x: 195, y: 295, kind: 'el1' },
+  { x: 405, y: 295, kind: 'el2' },
   { x: 300, y: 440, kind: 'shield' },
-  { x: 195, y: 585, kind: 'plant' },
-  { x: 405, y: 585, kind: 'fire' },
+  { x: 195, y: 585, kind: 'el1' },
+  { x: 405, y: 585, kind: 'el2' },
 ]

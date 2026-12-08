@@ -38,3 +38,61 @@ export function groundRing(ctx: CanvasRenderingContext2D, camera: THREE.Camera, 
   ctx.stroke()
   ctx.restore()
 }
+
+/**
+ * Bogen-Pfeil flach auf dem Boden um (x, y): von Winkel `from` nach `to` (rad, Welt), Spitze am Ende.
+ * Zeigt den Drall: Richtung = Drehsinn, Länge = Stärke.
+ */
+export function groundArc(ctx: CanvasRenderingContext2D, camera: THREE.Camera, size: Size, x: number, y: number, r: number,
+  from: number, to: number, color: string, width = 4): void {
+  const n = 14, pts: Point[] = []
+  for (let k = 0; k <= n; k++) {
+    const a = from + ((to - from) * k) / n
+    pts.push(project(camera, x + Math.cos(a) * r, y + Math.sin(a) * r, 0.04, size))
+  }
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
+  ctx.shadowColor = color
+  ctx.shadowBlur = 8
+  ctx.lineWidth = width
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  pts.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+  ctx.stroke()
+  const tip = pts[n], back = pts[n - 2], ang = Math.atan2(tip.y - back.y, tip.x - back.x), h = width * 2.6
+  ctx.beginPath()
+  ctx.moveTo(tip.x + Math.cos(ang) * h * 0.7, tip.y + Math.sin(ang) * h * 0.7)
+  ctx.lineTo(tip.x + Math.cos(ang + 2.4) * h, tip.y + Math.sin(ang + 2.4) * h)
+  ctx.lineTo(tip.x + Math.cos(ang - 2.4) * h, tip.y + Math.sin(ang - 2.4) * h)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+/** ↩ als gezeichneter Pfeil (Zurücklegen) – ohne Schriftart-Lücken auf alten Tablets. */
+export function backArrow(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string): void {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.strokeStyle = '#1a1050'
+  ctx.lineWidth = s * 0.42
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  const path = () => {
+    ctx.beginPath()
+    ctx.moveTo(s * 0.7, s * 0.55)
+    ctx.lineTo(s * 0.7, 0)
+    ctx.arc(s * 0.2, 0, s * 0.5, 0, -Math.PI / 2, true)
+    ctx.lineTo(-s * 0.55, -s * 0.5)
+    ctx.moveTo(-s * 0.2, -s * 0.85)
+    ctx.lineTo(-s * 0.6, -s * 0.5)
+    ctx.lineTo(-s * 0.2, -s * 0.15)
+  }
+  path()
+  ctx.stroke()
+  ctx.strokeStyle = color
+  ctx.lineWidth = s * 0.2
+  path()
+  ctx.stroke()
+  ctx.restore()
+}

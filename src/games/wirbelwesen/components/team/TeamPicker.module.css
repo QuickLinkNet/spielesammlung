@@ -1,0 +1,31 @@
+/* Team-Wahl als Nacht-Bildschirm wie die Arena: Kopf · Karten + Element-Rad · Plätze + Knöpfe */
+.screen {
+  position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
+  color: #fff; user-select: none; -webkit-user-select: none;
+  background:
+    radial-gradient(ellipse at 50% 30%, #4a3fb455, transparent 60%),
+    linear-gradient(#1a1650, #0d0b2b 75%);
+}
+.head { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 12px 4px; }
+.head h1 { flex: 1; margin: 0; text-align: center; font-size: clamp(1.25rem, 4vw, 1.8rem); font-weight: 900; }
+.head small { font-size: 0.9rem; color: #ffcf5a; margin-left: 6px; }
+.back { color: var(--color-ink); }
+.body {
+  overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-content: start;
+  padding: 10px 14px 14px; -webkit-overflow-scrolling: touch;
+}
+/* 6 Element-Spalten: je Spalte die zwei Wesen eines Elements übereinander */
+.grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 10px; }
+.side { display: grid; gap: 12px; align-content: start; }
+.single { grid-template-columns: 1fr; }
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px;
+  padding: 12px 12px calc(env(safe-area-inset-bottom) + 10px); background: #0d0b2bcc; border-top: 2px solid #ffffff14;
+}
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+/* Schmaler: Karten in Reihen zu 4 (Element-Paare bleiben nebeneinander), Rad darunter */
+@media (max-width: 900px) {
+  .body { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-flow: row; gap: 8px; }
+}
+@media (max-width: 900px) and (min-width: 600px) { .side { grid-template-columns: 1fr 1fr; align-items: center; } }

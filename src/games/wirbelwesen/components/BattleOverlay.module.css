@@ -4,7 +4,7 @@
   background: linear-gradient(#2c2775, #1a174c); box-shadow: 0 20px 60px #000a; animation: pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 .card h2 { margin: 0 0 10px; font-size: clamp(1.4rem, 5vw, 2rem); line-height: 1.1; font-weight: 900; }
-.vs { display: flex; align-items: center; gap: 8px; }
+.vs { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .x { font-size: 2rem; font-weight: 900; color: #ff5d7a; }
 .fighter { flex: 1; display: grid; justify-items: center; gap: 2px; min-width: 0; transition: transform 0.3s; }
 .fighter img { width: min(120px, 28vw); aspect-ratio: 1; object-fit: contain; }

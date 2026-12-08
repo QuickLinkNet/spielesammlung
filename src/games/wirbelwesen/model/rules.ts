@@ -1,17 +1,19 @@
 import { SCORING } from '../config/balance.ts'
-import { BEATS } from '../config/elements.ts'
+import { advantageOf } from '../config/elements.ts'
 import { plateAt } from './physics.ts'
 import { starOf } from './tricks.ts'
 import type { Battle, Body, MatchState, Plate, Power, Side } from './types.ts'
 
-/** Kampfwert eines Wesens auf einer Platte gegen einen Gegner – mit allen Boni zum Anzeigen. */
+/** Kampfwert eines Wesens auf einer Platte gegen einen Gegner – mit allen Boni (und „müde“) zum Anzeigen. */
 export function powerOf(me: Body, plate: Plate, foe: Body): Power {
   const bonuses: Power['bonuses'] = []
   const el = me.unit.creature.element
   if (plate.kind === el) bonuses.push({ kind: 'plate', amount: SCORING.plateBonus })
-  if (BEATS[el] === foe.unit.creature.element) bonuses.push({ kind: 'element', amount: SCORING.elementBonus })
+  if (advantageOf(el, foe.unit.creature.element) === 0) bonuses.push({ kind: 'element', amount: SCORING.elementBonus })
   if (plate.kind === 'shield' && me.landed < foe.landed) bonuses.push({ kind: 'first', amount: SCORING.shieldBonus })
   if (me.plopp > 0) bonuses.push({ kind: 'star', amount: starOf(me.plopp) })
+  const missing = Math.max(0, SCORING.hearts - me.unit.hp)
+  if (missing > 0) bonuses.push({ kind: 'tired', amount: -missing * SCORING.tiredPerHeart })
   return { value: me.unit.creature.kraft + bonuses.reduce((s, b) => s + b.amount, 0), bonuses }
 }
 
@@ -23,17 +25,24 @@ export function winnerOf(fighters: [Body, Body], power: [Power, Power]): Side {
 
 export const bodiesOn = (s: MatchState, plate: Plate) => s.bodies.filter((b) => b.open && plateAt(s.plates, b.x, b.y) === plate)
 
+/** Wer kämpft für eine Seite? Das Wesen mit dem höchsten Gesamtwert (inkl. Boni) gegen die Gegner auf der Platte. */
+function champion(mine: Body[], foes: Body[], plate: Plate): Body | undefined {
+  const best = (b: Body) => Math.max(...foes.map((f) => powerOf(b, plate, f).value))
+  return [...mine].sort((a, b) => best(b) - best(a) || a.landed - b.landed)[0]
+}
+
 /** Erste Platte, auf der beide Seiten stehen → Kampf (je Seite das stärkste Wesen). */
 export function findBattle(s: MatchState): Battle | null {
   for (const plate of s.plates) {
     if (plate.wonBy !== null) continue
     const on = bodiesOn(s, plate)
-    const strongest = (side: Side) => on.filter((b) => b.unit.side === side).sort((a, b) => b.unit.creature.kraft - a.unit.creature.kraft)[0]
-    const a = strongest(0), b = strongest(1)
+    const side0 = on.filter((b) => b.unit.side === 0), side1 = on.filter((b) => b.unit.side === 1)
+    const a = champion(side0, side1, plate), b = champion(side1, side0, plate)
     if (!a || !b) continue
     const fighters: [Body, Body] = [a, b]
     const power: [Power, Power] = [powerOf(a, plate, b), powerOf(b, plate, a)]
-    return { plate, fighters, power, winner: winnerOf(fighters, power), step: 0 }
+    const advantage = advantageOf(a.unit.creature.element, b.unit.creature.element)
+    return { plate, fighters, power, winner: winnerOf(fighters, power), advantage, step: 0 }
   }
   return null
 }

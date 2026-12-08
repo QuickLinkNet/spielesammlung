@@ -1,0 +1,24 @@
+.reveal { display: grid; justify-items: center; align-content: center; gap: 8px; padding: 12px; min-height: 100%; text-align: center; }
+.reveal h2 { margin: 0; font-size: 1.1rem; font-weight: 900; color: #c3bdf5; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 150px; }
+.mini {
+  position: relative; width: 112px; display: grid; justify-items: center; gap: 2px; padding: 8px 6px;
+  border: 3px solid color-mix(in srgb, var(--el) 60%, transparent); border-radius: 18px; background: linear-gradient(color-mix(in srgb, var(--el) 22%, #2c2775), #1a174c 70%);
+  animation: jump 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.mini img { width: 72px; height: 72px; object-fit: contain; }
+.mini b { font-size: 0.85rem; font-weight: 900; white-space: nowrap; }
+.mini small { font-size: 0.7rem; font-weight: 900; color: #ffb3c1; }
+.hot { box-shadow: 0 0 18px #ff8fa388; }
+.crown { position: absolute; left: -6px; top: -14px; font-size: 1.4rem; transform: rotate(-12deg); }
+.vs { font-size: 1.8rem; font-weight: 900; color: #ff5d7a; }
+.bubble {
+  margin: 0; min-height: 150px; display: grid; place-items: center; padding: 0 22px; font-size: 1.3rem; font-weight: 900;
+  animation: think 1s ease-in-out infinite;
+}
+.go { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes jump { from { transform: translateY(30px) scale(0.6); opacity: 0; } }
+@keyframes think { 50% { transform: translateY(-4px); } }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+@media (max-width: 420px) { .mini { width: 100px; } .mini img { width: 60px; height: 60px; } .row { min-height: 128px; } }
+@media (prefers-reduced-motion: reduce) { .mini, .bubble, .go { animation: none; } }

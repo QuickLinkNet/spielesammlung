@@ -1,10 +1,15 @@
 import { PLATES } from '../config/arena.ts'
+import type { PlateSlot } from '../config/arena.ts'
 import { SCORING, THROW } from '../config/balance.ts'
-import { creatureById, TEAMS } from '../config/creatures.ts'
+import { creatureById, DEFAULT_TEAMS } from '../config/creatures.ts'
+import type { Element } from '../config/elements.ts'
+import { SPIN_START } from '../config/tricks.ts'
 import type { TrickLevel } from '../config/tricks.ts'
 import { makeBody, plateAt } from './physics.ts'
 import { bodiesOn, findBattle } from './rules.ts'
-import type { Body, Grade, MatchEvent, MatchState, Side, Throw, ThrowInput, Unit } from './types.ts'
+import type { Team } from './teams.ts'
+import { clampStep } from './tricks.ts'
+import type { Body, Grade, MatchEvent, MatchState, Plate, Side, Throw, ThrowInput, Unit } from './types.ts'
 
 /**
  * Ablauf einer Partie als reine Zustandsübergänge (ohne Zeit, ohne Grafik):
@@ -12,16 +17,32 @@ import type { Body, Grade, MatchEvent, MatchState, Side, Throw, ThrowInput, Unit
  * Jede Funktion ändert den Zustand und meldet, was passiert ist (für Ton, Text, Funken).
  */
 
-export function newMatch(starter: Side, modes: [TrickLevel, TrickLevel] = ['normal', 'normal']): MatchState {
-  const units = TEAMS.map((team, side) => team.map((id, slot): Unit => ({
+/** teams = Wesen-ids je Seite [du, Gegner], Platz 0 = Anführer: färbt die Element-Platten (el1 unten, el2 oben). */
+export function newMatch(starter: Side, modes: [TrickLevel, TrickLevel] = ['normal', 'normal'],
+  teams: readonly [Team, Team] = DEFAULT_TEAMS): MatchState {
+  const units = teams.map((team, side) => team.map((id, slot): Unit => ({
     creature: creatureById(id), side: side as Side, slot, home: true, hp: SCORING.hearts,
   }))) as [Unit[], Unit[]]
+  const leaders: [Element, Element] = [units[0][0].creature.element, units[1][0].creature.element]
   return {
     phase: 'aim', turn: starter, units,
-    plates: PLATES.map((p, id) => ({ ...p, id, wonBy: null })),
+    plates: PLATES.map((p, id) => plateFrom(p, id, leaders)),
     bodies: [], selected: [0, 0], score: [0, 0], landings: 0, thrown: null, battle: null, winner: null,
-    modes: [...modes], throws: [],
+    modes: [...modes], spinSteps: [SPIN_START, SPIN_START], throws: [],
   }
+}
+
+/** Platz → Platte: el1/el2 bekommen das Element des jeweiligen Anführers. */
+function plateFrom(p: PlateSlot, id: number, leaders: [Element, Element]): Plate {
+  const leader: Side | null = p.kind === 'el1' ? 0 : p.kind === 'el2' ? 1 : null
+  const kind = p.kind === 'el1' || p.kind === 'el2' ? leaders[leader as Side] : p.kind
+  return { id, x: p.x, y: p.y, kind, leader, wonBy: null }
+}
+
+/** Drall-Rad: Stufe für eine Seite merken (gilt bis sie sie wieder ändert). */
+export function setSpin(s: MatchState, side: Side, step: number): number {
+  s.spinSteps[side] = clampStep(step)
+  return s.spinSteps[side]
 }
 
 const clampGrade = (g: number | undefined): Grade => (g === 1 || g === 2 ? g : 0)
@@ -54,7 +75,7 @@ export function throwBall(s: MatchState, input: ThrowInput): MatchEvent[] {
   s.thrown = body
   s.throws.push({ ...t, plopp: 0 })
   s.phase = 'roll'
-  return [{ type: 'throw', side: s.turn, unit, start: t.start }]
+  return [{ type: 'throw', side: s.turn, unit, start: t.start, spin: Math.max(-1, Math.min(1, t.spin)) }]
 }
 
 function removeBody(s: MatchState, b: Body): void {
@@ -66,7 +87,7 @@ function open(s: MatchState, b: Body, grade: Grade): MatchEvent {
   b.open = true
   b.landed = ++s.landings
   b.plopp = grade
-  return { type: 'plopp', body: b, grade }
+  return { type: 'plopp', body: b, grade, plate: plateAt(s.plates, b.x, b.y) }
 }
 
 /**
@@ -122,7 +143,7 @@ export function advanceBattle(s: MatchState): MatchEvent[] {
   s.score[winner]++
   loser.hp--
   s.battle = null
-  const won: MatchEvent = { type: 'plateWon', plate, side: winner, exhausted: loser.hp <= 0 ? loser : null }
+  const won: MatchEvent = { type: 'plateWon', plate, side: winner, exhausted: loser.hp <= 0 ? loser : null, battle }
   if (s.score[winner] >= SCORING.platesToWin) return [won, ...finish(s, winner)]
   return [won, ...startBattleOrNext(s)]
 }

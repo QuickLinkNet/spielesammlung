@@ -23,7 +23,7 @@ export function cloneMatch(s: MatchState): MatchState {
   }
   return {
     ...s, units, plates, bodies, battle,
-    selected: [...s.selected], score: [...s.score], modes: [...s.modes],
+    selected: [...s.selected], score: [...s.score], modes: [...s.modes], spinSteps: [...s.spinSteps],
     thrown: s.thrown ? bodyOf(s.thrown) : null,
     throws: s.throws.map((t) => ({ ...t, kick: t.kick && { ...t.kick } })),
   }

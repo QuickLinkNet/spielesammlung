@@ -25,7 +25,9 @@ export class BallMesh {
     const keep = <T extends { dispose: () => void }>(x: T) => { this.owned.push(x); return x }
     this.group.add(this.roll)
     this.core = new THREE.Mesh(keep(new THREE.SphereGeometry(R * 0.84, 20, 14)), keep(new THREE.MeshBasicMaterial({ color: e.light, toneMapped: false })))
-    const shell = keep(new THREE.MeshStandardMaterial({ color: e.color, roughness: 0.25, metalness: 0.25, side: THREE.DoubleSide }))
+    // Schatten: dunkler Kern mit Leuchten in der Element-Farbe, damit die Kugel vor der lila Arena sichtbar bleibt
+    const shell = keep(new THREE.MeshStandardMaterial({ color: e.core ?? e.color, roughness: 0.25, metalness: 0.25, side: THREE.DoubleSide,
+      emissive: e.core ? e.color : '#000000', emissiveIntensity: e.core ? 0.35 : 0 }))
     const bowl = new THREE.Mesh(keep(new THREE.SphereGeometry(R, 28, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)), shell)
     bowl.castShadow = true
     const band = new THREE.Mesh(keep(new THREE.TorusGeometry(R * 1.01, 0.02, 6, 40)),

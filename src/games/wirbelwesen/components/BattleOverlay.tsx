@@ -1,11 +1,12 @@
 import { portraitUrl } from '../art'
-import { ELEMENTS } from '../config/elements'
+import { styleOf } from '../config/elements'
 import type { Battle, Side } from '../model/types'
 import { bonusTexts } from '../play/messages'
 import type { Names } from '../play/messages'
+import { ElementDuel } from './ElementDuel'
 import styles from './BattleOverlay.module.css'
 
-/** Kampf auf einer Platte: beide Wesen gegenüber, dann die Werte mit Boni, dann leuchtet der Sieger. */
+/** Kampf auf einer Platte: beide Wesen gegenüber, dann Werte mit Boni + Element-Duell, dann leuchtet der Sieger. */
 export function BattleOverlay({ battle, names }: { battle: Battle; names: Names }) {
   const { plate, fighters, power, winner, step } = battle
   const fighter = (side: Side) => {
@@ -25,11 +26,12 @@ export function BattleOverlay({ battle, names }: { battle: Battle; names: Names 
   return (
     <div className={styles.backdrop} role="dialog" aria-live="polite" aria-label="Kampf">
       <div className={styles.card}>
-        <h2>Kampf auf der {ELEMENTS[plate.kind].name}-Platte!</h2>
+        <h2>Kampf auf der {styleOf(plate.kind).name}-Platte!</h2>
         <div className={styles.vs}>
           {fighter(0)}
           <span className={styles.x}>VS</span>
           {fighter(1)}
+          {step > 0 && <ElementDuel battle={battle} />}
         </div>
       </div>
     </div>

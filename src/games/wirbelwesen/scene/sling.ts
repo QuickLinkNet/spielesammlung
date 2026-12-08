@@ -5,7 +5,8 @@ import { toWorld } from './coords'
 import type { Size } from './rings'
 
 /**
- * Finger → Partie. Schleuder: Finger aufs Feld = Drall fest (grab), zurückziehen = zielen, loslassen = Wurf (Blitzstart).
+ * Finger → Partie. Schleuder: Finger aufs Feld = greifen (grab, Drall kommt vom Drall-Rad), zurückziehen = zielen,
+ * loslassen = Wurf (Blitzstart) – oder Zurücklegen, wenn der Finger wieder in der Ablage-Zone ist.
  * Liegt die Kugel im Plopp-Ring, ist jeder Tipp der Super-Plopp-Versuch.
  * Nur ein Finger zählt (Handballen, zweiter Finger, rechte Maustaste werden ignoriert).
  */
@@ -34,6 +35,13 @@ export class SlingInput {
 
   get dragging(): boolean {
     return this.drag !== null
+  }
+
+  /** Wo der Finger aufgesetzt hat (CSS-Pixel auf der Leinwand) = Mitte der Ablage-Zone; null = niemand zieht. */
+  get anchor(): { x: number; y: number } | null {
+    if (!this.drag) return null
+    const r = this.el.getBoundingClientRect()
+    return { x: this.drag.sx - r.left, y: this.drag.sy - r.top }
   }
 
   private worldAt(e: PointerEvent): { x: number; y: number } | null {

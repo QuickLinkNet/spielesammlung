@@ -1,24 +1,29 @@
 import { LAUNCH } from '../config/arena'
 import { BALL, THROW } from '../config/balance'
-import { TRICKS } from '../config/tricks'
+import { SPIN_SHOW_TURNS, TRICKS } from '../config/tricks'
 import { hand } from '../model/match'
 import { makeBody, step } from '../model/physics'
-import { previewSeconds, startOffset, startRing } from '../model/tricks'
+import { previewSeconds, spinOf, startOffset, startRing } from '../model/tricks'
 import type { Unit } from '../model/types'
 import type { ArenaDriver } from '../play/driver'
 import { BallMesh } from './ball'
 import { place } from './coords'
-import { groundRing, project, projectPoint } from './rings'
-import type { Size } from './rings'
+import { backArrow, groundArc, groundRing, project, projectPoint } from './rings'
+import type { Point, Size } from './rings'
 import type { ArenaStage } from './stage'
 
 const PULL = 55 // wie weit die Kugel im Gummiband zurückgezogen aussieht (cm bei 100 %)
 const DT = 1 / 60 // Vorschau gröber gerechnet als das Spiel – reicht fürs Auge
 /** ganze Bahn: höchstens so viele Schritte (≈ 12 s) */
 const FULL = 700
+const TAU = Math.PI * 2
+const GREY = '#a7a3c9'
+const SPIN_COLOR = '#7fe3ff'
 
 /**
  * Zielen: Kugel im Gummiband mit Spann-Ring, Bahn-Punkte mit Drall-Kurve, Stärke in %.
+ * Die Kugel dreht sich nach der Drall-Stufe (Richtung + Tempo, Bogen-Pfeile drumherum).
+ * Ablage-Zone: Finger zurück am Startpunkt → Linie grau, ↩, Wesen leuchtet (Leicht: zarter Kreis zeigt die Zone).
  * Leicht = ganze Bahn + Zielkreis · Normal = nur die erste Sekunde, kein Zielkreis.
  */
 export class AimLayer {
@@ -26,14 +31,19 @@ export class AimLayer {
   private ballUnit: Unit | null = null
   private readonly stage: ArenaStage
   private readonly colors: [string, string]
+  /** Drehung der Kugel um die Hochachse (rad) und Zeit des letzten Bildes */
+  private yaw = 0
+  private last = 0
 
   constructor(stage: ArenaStage, colors: [string, string]) {
     this.stage = stage
     this.colors = colors
   }
 
-  draw(ctx: CanvasRenderingContext2D, size: Size, driver: ArenaDriver, t: number): void {
+  draw(ctx: CanvasRenderingContext2D, size: Size, driver: ArenaDriver, t: number, anchor: Point | null = null): void {
     ctx.clearRect(0, 0, size.w, size.h)
+    const dt = this.last ? Math.min(0.1, t - this.last) : 0
+    this.last = t
     const s = driver.state
     if (s.phase !== 'aim' || hand(s, s.turn).length === 0) {
       if (this.ball) this.ball.group.visible = false
@@ -41,7 +51,7 @@ export class AimLayer {
     }
     const cam = this.stage.camera
     const unit = s.units[s.turn][s.selected[s.turn]]
-    const aim = driver.aim, power = aim?.power ?? 0
+    const aim = driver.aim, power = aim?.power ?? 0, back = aim?.back ?? false
     const angle = aim?.angle ?? (s.turn ? 1 : -1) * Math.PI / 2
     const from = LAUNCH[s.turn]
     const bx = from.x - Math.cos(angle) * Math.min(power, THROW.maxPower) * PULL
@@ -50,22 +60,29 @@ export class AimLayer {
     if (this.ballUnit !== unit) {
       this.ball?.dispose()
       this.ball = new BallMesh(unit.creature, this.colors[unit.side])
+      this.ball.roll.rotation.order = 'ZYX' // erst drehen, dann neigen – sonst eiert die Kugel
       this.ballUnit = unit
       this.stage.scene.add(this.ball.group)
     }
     const ball = this.ball as BallMesh
     ball.group.visible = true
     place(ball.group.position, bx, by, BALL.closed / 100)
-    ball.roll.rotation.set(0, t * 2, 0)
+    // Drall sichtbar: im Uhrzeigersinn (von oben) = Plus = Kurve zur rechten Seite des Werfers, leicht zur Seite geneigt
+    const spin = aim?.spin ?? spinOf(s.spinSteps[s.turn])
+    this.yaw -= spin * SPIN_SHOW_TURNS * TAU * dt
+    ball.roll.rotation.set(0, this.yaw, -spin * 0.3 * (s.turn === 0 ? 1 : -1))
+    this.drawSpin(ctx, size, bx, by, spin)
 
-    // Gummiband zwischen den Pfosten
+    // Gummiband zwischen den Pfosten – grau in der Ablage-Zone
     const wild = power > 1
     const [l, r] = this.stage.posts[s.turn].map((p) => projectPoint(cam, p, size))
     const b = project(cam, bx, by, 0.2, size)
-    ctx.strokeStyle = wild ? '#ff5d5d' : '#ffe066'
+    ctx.strokeStyle = back ? GREY : wild ? '#ff5d5d' : '#ffe066'
     ctx.lineWidth = 5
     ctx.lineCap = 'round'
     ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(b.x, b.y); ctx.lineTo(r.x, r.y); ctx.stroke()
+    if (aim && !aim.byOwl) this.drawZone(ctx, size, s.modes[s.turn] === 'leicht', anchor, back)
+    if (back) return this.drawPutBack(ctx, size, bx, by, t)
     this.drawStartRing(ctx, size, driver, bx, by)
     if (!aim || power <= 0.05) return
 
@@ -93,6 +110,38 @@ export class AimLayer {
     ctx.shadowBlur = 6
     ctx.fillText(`Stärke ${Math.round(power * 100)} %`, size.w - 14, size.h - 18)
     ctx.shadowBlur = 0
+  }
+
+  /** Zwei Bogen-Pfeile kreisen um die Kugel: Richtung = Drehsinn, Länge + Tempo = Stärke (gerade: keine). */
+  private drawSpin(ctx: CanvasRenderingContext2D, size: Size, x: number, y: number, spin: number): void {
+    if (Math.abs(spin) < 0.01) return
+    const len = 0.7 + Math.abs(spin) * 0.8, r = BALL.closed + 13, dir = Math.sign(spin)
+    for (const off of [0, Math.PI]) {
+      const a0 = -this.yaw + off // gleicher Drehsinn wie die Kugel (Welt-y zeigt nach unten = im Uhrzeigersinn)
+      groundArc(ctx, this.stage.camera, size, x, y, r, a0, a0 + dir * len, SPIN_COLOR, 3 + Math.abs(spin) * 2)
+    }
+  }
+
+  /** Ablage-Zone um den Startpunkt des Fingers: Leicht immer zart sichtbar, sonst nur, wenn der Finger drin ist. */
+  private drawZone(ctx: CanvasRenderingContext2D, size: Size, easy: boolean, anchor: Point | null, back: boolean): void {
+    if (!anchor || (!easy && !back)) return
+    const r = THROW.putBack * THROW.dragShare * Math.min(size.w, size.h)
+    ctx.save()
+    ctx.globalAlpha = back ? 0.8 : 0.35
+    ctx.strokeStyle = '#ffffff'
+    ctx.fillStyle = back ? '#bff6ff22' : '#ffffff10'
+    ctx.lineWidth = 2.5
+    ctx.setLineDash([6, 6])
+    ctx.beginPath(); ctx.arc(anchor.x, anchor.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+    ctx.restore()
+  }
+
+  /** Zurücklegen bereit: Wesen leuchtet, ↩ darüber. */
+  private drawPutBack(ctx: CanvasRenderingContext2D, size: Size, x: number, y: number, t: number): void {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 8)
+    groundRing(ctx, this.stage.camera, size, x, y, BALL.closed + 6 + pulse * 4, '#bff6ff', 1, 0.75 + pulse * 0.25)
+    const p = project(this.stage.camera, x, y, 0.62, size)
+    backArrow(ctx, p.x, p.y, 22, '#bff6ff')
   }
 
   /** Spann-Ring: schrumpft im Takt auf die Kugel zu und blitzt – loslassen beim Blitz = Blitzstart. */

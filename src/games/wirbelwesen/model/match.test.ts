@@ -48,7 +48,7 @@ test('Wurf: Wesen verlässt die Hand, Daneben → zurück in die Hand', () => {
 
 test('Plopp + Kampf: stärkeres Wesen holt die Platte, Verlierer −1 ♥', () => {
   const s = newMatch(0)
-  // Flammo (Feuer, 340) gegen Moosel (Pflanze, 350) auf der Feuer-Platte → Flammo +100 Platte +80 Element
+  // Flammo (Feuer, 340) gegen Moosel (Erde, 350) auf der Feuer-Platte (el1, Anführer Flammo) → +100 Platte +80 Element
   park(s, 0, 0, 0)
   park(s, 1, 1, 0)
   const events = settle(s)
@@ -69,7 +69,7 @@ test('Schild-Platte: Gleichstand gewinnt, wer zuerst da war', () => {
   park(s, 1, 0, 2) // Glutkralle 330 zuerst
   settle(s)
   s.turn = 0
-  park(s, 0, 2, 2) // Blubbo 320 + Wasser schlägt Feuer 80 = 400 gegen 330 + Schild 80 = 410
+  park(s, 0, 2, 2) // Blubbo 310 + Wasser schlägt Feuer 80 = 390 gegen 330 + Schild 80 = 410
   settle(s)
   assert.equal(s.battle?.winner, 1)
   assert.deepEqual(s.battle?.power[1].bonuses.map((b) => b.kind), ['first'])
@@ -104,7 +104,7 @@ test('Eule: plant einen gültigen Wurf, Tipp zeigt passendes Wesen', () => {
     assert.ok(hand(s, 1).some((u) => u.slot === t.slot))
     assert.ok(t.power > 0 && t.power < 1.4)
   }
-  park(s, 1, 1, 3) // Moosel (Pflanze) steht → Feuer-Wesen ist der Tipp
+  park(s, 1, 1, 3) // Moosel (Erde) steht → Feuer-Wesen ist der Tipp
   settle(s)
   assert.equal(tipFor(s, 0), 0)
 })

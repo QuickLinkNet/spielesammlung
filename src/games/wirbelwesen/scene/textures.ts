@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Creature } from '../config/creatures'
-import { ELEMENTS } from '../config/elements'
+import { ELEMENTS, styleOf } from '../config/elements'
 import type { PlateKind } from '../config/elements'
 import { glyphPath } from '../art/glyphs'
 
@@ -40,18 +40,32 @@ export function floorTexture(): THREE.CanvasTexture {
   return texture(c)
 }
 
-/** Oberseite einer Kraftplatte: Element-Farbe, Zeichen, Bonus. */
-export function plateTexture(kind: PlateKind, label: string): THREE.CanvasTexture {
-  const [c, x] = canvas(256, 180), e = ELEMENTS[kind]
+/** Fähnchen in Teamfarbe (Platte des eigenen Anführers) – Besitz nur als Fähnchen, nie als Füllung. */
+function pennant(x: CanvasRenderingContext2D, color: string): void {
+  x.save()
+  x.translate(26, 22)
+  x.fillStyle = '#fff'
+  x.fillRect(0, 0, 5, 44)
+  x.fillStyle = color
+  x.strokeStyle = '#fff'
+  x.lineWidth = 3
+  x.beginPath(); x.moveTo(5, 2); x.lineTo(38, 12); x.lineTo(5, 24); x.closePath(); x.fill(); x.stroke()
+  x.restore()
+}
+
+/** Oberseite einer Kraftplatte: Element-Farbe (Schatten: dunkler Kern, heller Rand), Zeichen, Bonus, ggf. Team-Fähnchen. */
+export function plateTexture(kind: PlateKind, label: string, flag: string | null = null): THREE.CanvasTexture {
+  const [c, x] = canvas(256, 180), e = styleOf(kind)
   const g = x.createLinearGradient(0, 0, 0, 180)
-  g.addColorStop(0, e.color)
-  g.addColorStop(1, e.light)
+  g.addColorStop(0, e.core ?? e.color)
+  g.addColorStop(1, e.core ? e.color : e.light)
   x.fillStyle = g
   x.fillRect(0, 0, 256, 180)
-  x.strokeStyle = '#fff'
-  x.lineWidth = 7
+  x.strokeStyle = e.core ? e.light : '#fff'
+  x.lineWidth = e.core ? 10 : 7
   x.strokeRect(9, 9, 238, 162)
-  x.save(); x.translate(128, 66); x.fillStyle = '#fff'; x.shadowColor = '#0006'; x.shadowBlur = 8; glyphPath(x, kind, 36); x.fill(); x.restore()
+  if (flag) pennant(x, flag)
+  x.save(); x.translate(128, 66); x.fillStyle = e.core ? e.light : '#fff'; x.shadowColor = '#0006'; x.shadowBlur = 8; glyphPath(x, kind, 36); x.fill(); x.restore()
   x.fillStyle = '#fff'
   x.font = `900 32px ${FONT}`
   x.textAlign = 'center'

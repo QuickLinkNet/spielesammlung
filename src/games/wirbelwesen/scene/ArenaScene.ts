@@ -1,3 +1,4 @@
+import { LAUNCH } from '../config/arena'
 import { BALL } from '../config/balance'
 import { ELEMENTS } from '../config/elements'
 import { plateAt } from '../model/physics'
@@ -66,7 +67,7 @@ export class ArenaScene {
     this.colors = colors
     this.handlers = handlers
     this.stage = new ArenaStage(gl, colors)
-    this.plates = new PlateLayer(driver.state.plates)
+    this.plates = new PlateLayer(driver.state.plates, colors)
     this.aim = new AimLayer(this.stage, colors)
     this.tricks = new TrickLayer(this.stage.camera)
     this.stage.scene.add(this.plates.group, this.particles.points)
@@ -109,6 +110,9 @@ export class ArenaScene {
       this.particles.burst(e.plate.x, e.plate.y, this.colors[e.side], 60, 0.2)
     } else if (e.type === 'battle') {
       this.shake = 0.4
+    } else if (e.type === 'putBack' || e.type === 'spinSet') {
+      const at = LAUNCH[e.side]
+      this.particles.burst(at.x, at.y, e.type === 'putBack' ? '#bff6ff' : '#7fe3ff', e.type === 'putBack' ? 16 : 8, 0.25)
     }
   }
 
@@ -146,7 +150,7 @@ export class ArenaScene {
     const ball = d.state.thrown
     const focus = !this.calmMotion && ball && this.slow > 0.01 ? { x: ball.x, y: ball.y, k: this.slow } : null
     this.stage.render(t, this.calmMotion ? 0 : this.shake, focus)
-    this.aim.draw(this.overlay, this.size, d, t)
+    this.aim.draw(this.overlay, this.size, d, t, this.input.anchor)
     this.tricks.draw(this.overlay, this.size, d, this.slow)
   }
 

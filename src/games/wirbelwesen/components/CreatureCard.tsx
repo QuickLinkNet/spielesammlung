@@ -29,8 +29,9 @@ export function CreatureCard({ unit, selected, tip, enabled, onSelect }: Props) 
   return (
     <button type="button" className={`${styles.card} ${selected && home && hp > 0 ? styles.selected : ''} ${state}`}
       style={{ '--el': e.color } as CSSProperties} disabled={!enabled} onClick={() => onSelect(unit.slot)}
-      aria-pressed={selected} aria-label={`${creature.name}, ${e.name}, ${hp} Herzen${home ? '' : ', auf dem Feld'}`}>
+      aria-pressed={selected} aria-label={`${creature.name}${unit.slot === 0 ? ' (Anführer)' : ''}, ${e.name}, ${hp} Herzen${home ? '' : ', auf dem Feld'}`}>
       {tip && <span className={styles.tip}>Tipp!</span>}
+      {unit.slot === 0 && <span className={styles.crown} title="Anführer">👑</span>}
       <span className={styles.element} title={e.name}>{e.icon}</span>
       <span className={styles.hearts}>{hearts}</span>
       <img className={styles.portrait} src={portraitUrl(creature)} alt="" draggable={false} />

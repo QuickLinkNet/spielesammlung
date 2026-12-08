@@ -30,8 +30,11 @@ export const PHYSICS = {
 export const THROW = {
   /** 100 % = sicherer Wurf bis zur oberen Bande, bis 125 % = wilde „Power-Zone“ */
   maxPower: 1.25,
-  /** kürzeres Ziehen zählt nicht als Wurf */
-  minPower: 0.08,
+  /**
+   * Ablage-Zone: Finger beim Ziehen wieder so nah am Startpunkt (Anteil von dragShare) → Linie grau, ↩.
+   * Loslassen dort = Wesen zurücklegen, kein Wurf, der Zug bleibt.
+   */
+  putBack: 0.18,
   /** Zieh-Weg für 100 %: Anteil der kürzeren Seite der Arena-Fläche (Handy wie Tablet gleich gut greifbar) */
   dragShare: 0.32,
   baseSpeed: 110,
@@ -40,7 +43,7 @@ export const THROW = {
   speedPerTempo: 12,
   /** Zusatz-Schub über 100 % */
   overdrive: 1.3,
-  /** Drall-Zeiger ganz außen × drall/10 × spinScale */
+  /** Drall-Stufe (−1 … 1, siehe tricks.ts SPIN_STEPS) × drall/10 × spinScale */
   spinScale: 1.15,
 }
 
@@ -53,6 +56,8 @@ export const SCORING = {
   elementBonus: 80,
   platesToWin: 3,
   hearts: 3,
+  /** müde: so viel Kraft weniger je fehlendem Herz */
+  tiredPerHeart: 30,
 }
 
 /**
@@ -60,12 +65,13 @@ export const SCORING = {
  * exact = rechnet im Kopf mit derselben Schrittweite wie das Spiel (trifft genauer, braucht doppelt so viel Rechenzeit).
  * start/plopp = Würfel für Blitzstart und Super-Plopp: Chance auf Güte [normal, gut, perfekt].
  * mode = Zeitfenster, nach denen ihr Spann- und Plopp-Ring laufen (zum Zuschauen).
+ * counterPick = Team-Wahl: false = zufällig (3 verschiedene Elemente) · true = kontert deinen Anführer und dein 2. Wesen.
  */
 export const OWL = {
   leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false,
-    start: [0.5, 0.35, 0.15], plopp: [0.5, 0.35, 0.15], mode: 'leicht' },
+    start: [0.5, 0.35, 0.15], plopp: [0.5, 0.35, 0.15], mode: 'leicht', counterPick: false },
   schlau: { tries: 40, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true,
-    start: [0.1, 0.4, 0.5], plopp: [0.1, 0.4, 0.5], mode: 'normal' },
+    start: [0.1, 0.4, 0.5], plopp: [0.1, 0.4, 0.5], mode: 'normal', counterPick: true },
 } as const
 export type OwlLevel = keyof typeof OWL
 
@@ -73,9 +79,13 @@ export type OwlLevel = keyof typeof OWL
 export const TIMING = {
   /** Kampf: Werte zeigen · Sieger leuchtet · Platte vergeben */
   battleSteps: [900, 900, 1600] as const,
-  /** Eule denkt nach · zielt sichtbar (mindestens so lange, dann loslassen beim passenden Blitz) */
+  /** Eule denkt nach · zeigt ihre Drall-Stufe (so lange vor dem Greifen) · zielt sichtbar (mindestens so lange, dann loslassen beim Blitz) */
   owlThink: 900,
+  owlSpin: 700,
   owlAim: 1000,
+  /** Team-Wahl: Eule „denkt“ (Hmm… 🦉) · Abstand, in dem ihre Karten erscheinen */
+  owlDraft: 1100,
+  owlCardGap: 380,
   /** Hinweis-Zeile oben */
   message: 2200,
 }

@@ -1,0 +1,10 @@
+.badge {
+  position: absolute; top: 12%; right: 3%; display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 6px;
+  border-radius: 999px; background: #130f3bdd; border: 2px solid #7fe3ff88; pointer-events: none;
+  box-shadow: 0 0 18px #7fe3ff55; animation: drop 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #2c2775; color: #7fe3ff; }
+.badge small { display: block; font-size: 0.7rem; font-weight: 800; color: #c3bdf5; line-height: 1; }
+.badge b { font-size: 0.95rem; font-weight: 900; white-space: nowrap; }
+@keyframes drop { from { transform: translateY(-8px) scale(0.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .badge { animation: none; } }

@@ -3,7 +3,7 @@
  * Stumm-Einstellung gilt für das ganze Gerät (localStorage).
  */
 export type SoundName = 'right' | 'wrong' | 'pop' | 'win' | 'levelUp' | 'place' | 'magic' | 'whoosh' | 'cuckoo' | 'tick'
-  | 'blitz' | 'plopp2' | 'ooh'
+  | 'blitz' | 'plopp2' | 'ooh' | 'surr' | 'popBack'
 
 const MUTE_KEY = 'spielewelt.muted'
 const listeners = new Set<(muted: boolean) => void>()
@@ -73,7 +73,8 @@ function tone(ac: AudioContext, freq: number, start: number, duration: number, t
 
 const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, A4 = 440, F4 = 349.23, G4 = 392, E6 = 1318.5
 
-const SOUNDS: Record<SoundName, (ac: AudioContext) => void> = {
+/** v = optionaler Wert je Ton (z. B. Drall-Stufe −1 … 1 für „surr“) */
+const SOUNDS: Record<SoundName, (ac: AudioContext, v: number) => void> = {
   right: (ac) => { tone(ac, E5, 0, 0.15); tone(ac, G5, 0.09, 0.22) },
   // Falsch klingt freundlich, nicht nach "Fehler-Buzzer".
   wrong: (ac) => { tone(ac, A4, 0, 0.18, 'triangle', 0.12); tone(ac, F4, 0.14, 0.28, 'triangle', 0.12) },
@@ -95,14 +96,22 @@ const SOUNDS: Record<SoundName, (ac: AudioContext) => void> = {
   plopp2: (ac) => { tone(ac, C6, 0, 0.09, 'sine', 0.14); [E6, G5 * 2, C6 * 2].forEach((f, i) => tone(ac, f, 0.08 + i * 0.07, 0.25, 'sine', 0.08)) },
   // Zeitlupe: tiefes, gedehntes „Ooooh“
   ooh: (ac) => { tone(ac, 330, 0, 0.9, 'triangle', 0.08, 220); tone(ac, 415, 0.05, 0.85, 'sine', 0.05, 277) },
+  // Drall-Rad: leises Surren – rechts gleitet nach oben, links nach unten, stärker = länger und höher; gerade = kurzer Mittelton
+  surr: (ac, v) => {
+    const len = 0.12 + Math.abs(v) * 0.16, base = 260 + Math.abs(v) * 120
+    tone(ac, base, 0, len, 'triangle', 0.05, v === 0 ? undefined : base * (v > 0 ? 1.5 : 0.66))
+    tone(ac, base * 2, 0.02, len * 0.8, 'sine', 0.02, v === 0 ? undefined : base * (v > 0 ? 3 : 1.33))
+  },
+  // Zurücklegen: weiches „Plopp-zurück“ nach unten
+  popBack: (ac) => { tone(ac, C6, 0, 0.08, 'sine', 0.1, G5); tone(ac, G4, 0.07, 0.14, 'triangle', 0.08, F4) },
 }
 
-export function playSound(name: SoundName): void {
+export function playSound(name: SoundName, v = 0): void {
   if (isMuted()) return
   const ac = audio()
   if (!ac) return
   try {
-    SOUNDS[name](ac)
+    SOUNDS[name](ac, v)
   } catch {
     // Audio ist nur Deko – nie das Spiel stören.
   }

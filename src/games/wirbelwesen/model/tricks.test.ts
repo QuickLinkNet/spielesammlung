@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { TRICKS, TRICK_LEVELS } from '../config/tricks.ts'
+import { SPIN_START, SPIN_STEPS, TRICKS, TRICK_LEVELS } from '../config/tricks.ts'
 import { pickWeighted, seeded } from './seed.ts'
 import { isClose } from './slowmo.ts'
 import { newMatch } from './match.ts'
 import { makeBody } from './physics.ts'
-import { owlPloppTap, owlStartHold, ploppDeadline, ploppGrade, spinAt, startGrade, startRing } from './tricks.ts'
+import { clampStep, nearestStep, owlPloppTap, owlStartHold, ploppDeadline, ploppGrade, spinOf, startGrade, startRing } from './tricks.ts'
 import type { Grade } from './types.ts'
 
 test('Seed-Zufall: gleicher Startwert → gleiche Folge, Werte zwischen 0 und 1', () => {
@@ -69,9 +69,17 @@ test('Eule: Loslassen und Tipp treffen genau die gewürfelte Güte (beide Modi)'
   }
 })
 
-test('Drall-Pendel: Leicht pendelt langsamer als Normal', () => {
-  assert.equal(spinAt(0, 'leicht'), 0)
-  assert.ok(Math.abs(spinAt(0.3, 'leicht')) < Math.abs(spinAt(0.3, 'normal')))
+test('Drall-Rad: 5 Stufen, Start gerade, Werte gerundet und begrenzt', () => {
+  assert.deepEqual([...SPIN_STEPS], [-1, -0.5, 0, 0.5, 1])
+  assert.equal(spinOf(SPIN_START), 0)
+  assert.equal(spinOf(0), -1)
+  assert.equal(spinOf(4), 1)
+  assert.equal(clampStep(9), 4)
+  assert.equal(clampStep(-3), 0)
+  assert.equal(clampStep(Number.NaN), SPIN_START)
+  assert.equal(nearestStep(0.3), 3)
+  assert.equal(nearestStep(-0.9), 0)
+  assert.equal(nearestStep(0.2), 2)
 })
 
 test('Zeitlupe: nur wenn die geworfene Kugel langsam nah am Plattenrand rollt', () => {

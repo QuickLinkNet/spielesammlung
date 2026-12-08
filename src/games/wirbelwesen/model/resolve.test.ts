@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PHYSICS, SCORING } from '../config/balance.ts'
+import { SPIN_STEPS } from '../config/tricks.ts'
 import { newMatch, plopp, settle, throwBall } from './match.ts'
 import { planOwlThrow } from './owl.ts'
 import { isMoving, makeBody, step } from './physics.ts'
@@ -99,7 +100,7 @@ test('Plopp-Stern zählt im Kampf (+30 dreht den Schild-Kampf)', () => {
   park(s, 1, 0, 2) // Glutkralle 330 + Schild 80 = 410
   settle(s)
   s.turn = 0
-  park(s, 0, 2, 2).plopp = 1 // Blubbo 320 + 80 Wasser schlägt Feuer + 30 Plopp-Stern = 430
+  park(s, 0, 2, 2).plopp = 1 // Blubbo 310 + 80 Wasser schlägt Feuer + 30 Plopp-Stern = 420
   settle(s)
   assert.equal(s.battle?.winner, 0)
   assert.deepEqual(s.battle?.power[0].bonuses.map((b) => [b.kind, b.amount]), [['element', 80], ['star', 30]])
@@ -123,6 +124,7 @@ test('Eule: gleicher Startwert → gleicher Plan, Güte wird vorher gewürfelt',
     assert.deepEqual(a, b)
     assert.ok([0, 1, 2].includes(a.start) && [0, 1, 2].includes(a.plopp))
     assert.equal(a.kick, null)
+    assert.ok((SPIN_STEPS as readonly number[]).includes(a.spin), `Drall ${a.spin} ist eine Stufe`)
   }
   assert.equal(s.bodies.length, 0) // das Original bleibt unberührt
 })

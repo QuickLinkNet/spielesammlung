@@ -4,6 +4,7 @@ import type { User } from '../../../core/types'
 import { SCORING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
 import type { TrickLevel } from '../config/tricks'
+import type { Team } from '../model/teams'
 import { tipFor } from '../model/tips'
 import type { Side } from '../model/types'
 import { startText } from '../play/messages'
@@ -13,23 +14,26 @@ import { ArenaView } from './ArenaView'
 import { BattleOverlay } from './BattleOverlay'
 import { CreatureTray } from './CreatureTray'
 import { MatchHud } from './MatchHud'
-import { SpinGauge } from './SpinGauge'
+import { SpinBadge } from './SpinBadge'
+import { SpinWheel } from './SpinWheel'
 import styles from './MatchScreen.module.css'
 
 interface Props {
   me: User
   owl: User
   level: OwlLevel
-  /** dein Modus: Zeitfenster der Tricks, Pendel-Tempo, Bahn-Punkte */
+  /** dein Modus: Zeitfenster der Tricks, Bahn-Punkte */
   mode: TrickLevel
+  /** Teams [du, Eule], Platz 1 = Anführer */
+  teams: readonly [Team, Team]
   starter: Side
   onOver: (winner: Side) => void
   onBack: () => void
 }
 
-/** Eine Partie Wirbelwesen gegen die Eule: Kopfzeile, 3D-Arena mit Drall-Zeiger, deine Wesen unten. */
-export function MatchScreen({ me, owl, level, mode, starter, onOver, onBack }: Props) {
-  const match = useMatch(starter, level, mode)
+/** Eine Partie Wirbelwesen gegen die Eule: Kopfzeile, 3D-Arena, unten Drall-Rad + deine Wesen. */
+export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBack }: Props) {
+  const match = useMatch(starter, level, mode, teams)
   const s = match.state
   const names: Names = useMemo(() => ['Du', owl.name], [owl.name])
   const message = useMatchFeedback(match, names, startText(starter, names), onOver)
@@ -51,10 +55,14 @@ export function MatchScreen({ me, owl, level, mode, starter, onOver, onBack }: P
       <div className={styles.stage}>
         <ArenaView driver={match} colors={colors} onHit={hit} />
         <p key={message.n} className={styles.message} role="status">{message.text}</p>
-        <SpinGauge driver={match} active={match.canAim()} />
+        {s.turn === 1 && s.phase === 'aim' && match.rivalSpin !== null && <SpinBadge name={owl.name} step={match.rivalSpin} />}
       </div>
-      <CreatureTray units={s.units[0]} selected={s.selected[0]} tip={myTurn ? tipFor(s, 0) : null} myTurn={myTurn}
-        onSelect={(slot) => match.select(slot)} />
+      <footer className={styles.deck}>
+        <SpinWheel step={s.spinSteps[0]} enabled={match.canSpin()} locked={match.aim !== null && !match.aim.byOwl}
+          onStep={(k) => match.setSpin(k)} />
+        <CreatureTray units={s.units[0]} selected={s.selected[0]} tip={myTurn ? tipFor(s, 0) : null} myTurn={myTurn}
+          onSelect={(slot) => match.select(slot)} />
+      </footer>
       {s.battle && <BattleOverlay battle={s.battle} names={names} />}
     </main>
   )

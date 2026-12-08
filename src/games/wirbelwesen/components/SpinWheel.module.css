@@ -1,0 +1,25 @@
+/* Drall-Rad: Pfeil · 5 Stufen · Pfeil – jede Taste mindestens 56 px */
+.wheel {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 14px 6px 4px; border-radius: 22px; background: #130f3b99; border: 2px solid #ffffff1f;
+}
+.title {
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 10px; border-radius: 999px;
+  background: #2c2775; color: #c3bdf5; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+.key {
+  width: 56px; height: 56px; display: grid; place-items: center; flex: none; padding: 0;
+  border: 3px solid #ffffff26; border-radius: 18px; background: linear-gradient(#2c2775, #1a174c); color: #7fe3ff;
+  cursor: pointer; transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s, opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.key:active:not(:disabled) { transform: scale(0.94); }
+.key:focus-visible { outline: 4px solid #ffcf5a; outline-offset: 2px; }
+.key:disabled { cursor: default; opacity: 0.45; }
+.on { border-color: #ffcf5a; color: #fff6c4; box-shadow: 0 0 16px #7fe3ffaa; transform: translateY(-3px); }
+.on:disabled { opacity: 0.9; }
+.arrow { color: #fff; background: #ffffff14; }
+.locked .title { color: #ffe066; }
+/* Schmale Handys: die Stufen reichen, Pfeile weg */
+@media (max-width: 440px) { .arrow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .key, .on { transition: none; transform: none; } }

@@ -41,6 +41,8 @@ export interface Plate {
   x: number
   y: number
   kind: PlateKind
+  /** Element-Platte, die der Anführer dieser Seite gefärbt hat (el1 = 0, el2 = 1) – sonst null */
+  leader: Side | null
   wonBy: Side | null
 }
 
@@ -53,7 +55,7 @@ export interface Kick {
 
 /**
  * Ein Wurf – ein festes Datenpaket, mit dem jedes Gerät denselben Zug nachrechnet (späteres Online-Duell).
- * spin = Drall-Zeiger beim Antippen · start = Blitzstart · plopp = Super-Plopp (wird nach dem Plopp eingetragen).
+ * spin = Drall-Stufe (SPIN_STEPS, −1 … 1) · start = Blitzstart · plopp = Super-Plopp (wird nach dem Plopp eingetragen).
  */
 export interface Throw {
   slot: number
@@ -69,7 +71,8 @@ export interface Throw {
 /** Alte Würfe (nur Wesen, Stärke, Winkel, Drall) gelten weiter: fehlende Felder = normal / aus. */
 export type ThrowInput = Pick<Throw, 'slot' | 'power' | 'angle' | 'spin'> & Partial<Throw>
 
-export type BonusKind = 'plate' | 'element' | 'first' | 'star'
+/** tired = müde (negativ: −30 je fehlendem Herz) */
+export type BonusKind = 'plate' | 'element' | 'first' | 'star' | 'tired'
 export interface Power {
   value: number
   bonuses: { kind: BonusKind; amount: number }[]
@@ -80,6 +83,8 @@ export interface Battle {
   fighters: [Body, Body]
   power: [Power, Power]
   winner: Side
+  /** Element-Vorteil: diese Seite schlägt das Element der anderen (null = keiner) */
+  advantage: Side | null
   /** 0 = Gegenüberstellung · 1 = Werte sichtbar · 2 = Sieger leuchtet */
   step: 0 | 1 | 2
 }
@@ -99,20 +104,22 @@ export interface MatchState {
   thrown: Body | null
   battle: Battle | null
   winner: Side | null
-  /** Modus je Seite: Zeitfenster der Tricks, Pendel-Tempo, Bahn-Punkte */
+  /** Modus je Seite: Zeitfenster der Tricks, Bahn-Punkte */
   modes: [TrickLevel, TrickLevel]
+  /** Drall-Stufe je Seite (Index in SPIN_STEPS), bleibt die ganze Partie gemerkt */
+  spinSteps: [number, number]
   /** alle Würfe der Partie (der letzte bekommt seine Plopp-Güte erst nach dem Plopp) */
   throws: Throw[]
 }
 
 export type MatchEvent =
-  | { type: 'throw'; side: Side; unit: Unit; start: Grade }
-  | { type: 'plopp'; body: Body; grade: Grade }
+  | { type: 'throw'; side: Side; unit: Unit; start: Grade; spin: number }
+  | { type: 'plopp'; body: Body; grade: Grade; plate: Plate | null }
   | { type: 'miss'; unit: Unit }
   | { type: 'pushedOut'; unit: Unit }
   | { type: 'battle'; battle: Battle }
   | { type: 'battleStep'; battle: Battle }
-  | { type: 'plateWon'; plate: Plate; side: Side; exhausted: Unit | null }
+  | { type: 'plateWon'; plate: Plate; side: Side; exhausted: Unit | null; battle: Battle }
   | { type: 'recall'; side: Side }
   | { type: 'turn'; side: Side }
   | { type: 'over'; winner: Side }
@@ -125,10 +132,14 @@ export interface Hit {
   wall: boolean
 }
 
-/** Zielen: Stärke (0–maxPower) + Richtung (rad) + eingerasteter Drall; von der Eule = nur zum Zuschauen. */
+/**
+ * Zielen: Stärke (0–maxPower) + Richtung (rad) + Drall der gewählten Stufe; von der Eule = nur zum Zuschauen.
+ * back = Finger ist zurück in der Ablage-Zone (nachdem er draußen war): Loslassen legt das Wesen zurück.
+ */
 export interface Aim {
   power: number
   angle: number
   spin: number
   byOwl: boolean
+  back: boolean
 }

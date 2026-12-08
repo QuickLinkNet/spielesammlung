@@ -15,6 +15,7 @@
   position: absolute; left: 6px; top: 6px; width: 28px; height: 28px; display: grid; place-items: center;
   border-radius: 50%; border: 2px solid #fff; background: var(--el); font-size: 0.85rem;
 }
+.crown { position: absolute; left: 26px; top: -12px; font-size: 1.1rem; transform: rotate(-12deg); filter: drop-shadow(0 2px 2px #0008); }
 .hearts { position: absolute; right: 8px; top: 7px; font-size: 0.75rem; letter-spacing: -1px; }
 .tip {
   position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 0 10px; border-radius: 999px;

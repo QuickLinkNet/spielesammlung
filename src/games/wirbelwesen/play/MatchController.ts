@@ -1,13 +1,15 @@
 import { OWL, PHYSICS, SHOW, THROW, TIMING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
+import { DEFAULT_TEAMS } from '../config/creatures'
 import type { TrickLevel } from '../config/tricks'
-import { advanceBattle, canThrow, newMatch, plopp, select, settle, throwBall } from '../model/match'
+import { advanceBattle, canThrow, newMatch, plopp, select, setSpin, settle, throwBall } from '../model/match'
 import { planOwlThrow } from '../model/owl'
 import { halt, isMoving, maxRollSteps, step } from '../model/physics'
 import { freshSeed, seeded } from '../model/seed'
 import type { Rng } from '../model/seed'
 import { isClose } from '../model/slowmo'
-import { owlPloppTap, owlStartHold, ploppDeadline, ploppGrade, spinAt, startGrade, startRing } from '../model/tricks'
+import type { Team } from '../model/teams'
+import { nearestStep, owlPloppTap, owlStartHold, ploppDeadline, ploppGrade, spinOf, startGrade, startRing } from '../model/tricks'
 import type { Aim, Grade, Hit, MatchEvent, MatchState, Side, ThrowInput } from '../model/types'
 import type { ArenaDriver, DriverEvent, TrickView } from './driver'
 
@@ -36,6 +38,10 @@ export class MatchController implements ArenaDriver {
   private slowUsed = false
   /** gewürfelte Plopp-Güte der Eule für ihren laufenden Wurf */
   private owlPlopp: Grade = 0
+  /** Finger war beim Ziehen schon außerhalb der Ablage-Zone (erst dann zeigt sie sich) */
+  private armed = false
+  /** Drall-Stufe, die die Eule gerade vor ihrem Wurf zeigt (null = keine) */
+  rivalSpin: number | null = null
   private ploppTimer: number | undefined
   private readonly owl: OwlLevel
   private readonly rng: Rng
@@ -44,10 +50,10 @@ export class MatchController implements ArenaDriver {
   private readonly listeners = new Set<(e: DriverEvent) => void>()
   private readonly timers = new Set<number>()
 
-  constructor(starter: Side, owl: OwlLevel, mode: TrickLevel = 'leicht', seed = freshSeed()) {
+  constructor(starter: Side, owl: OwlLevel, mode: TrickLevel = 'leicht', teams: readonly [Team, Team] = DEFAULT_TEAMS, seed = freshSeed()) {
     this.owl = owl
     this.rng = seeded(seed)
-    this.state = newMatch(starter, [mode, OWL[owl].mode])
+    this.state = newMatch(starter, [mode, OWL[owl].mode], teams)
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   }
 
@@ -93,20 +99,33 @@ export class MatchController implements ArenaDriver {
     return this.state.phase === 'plopp' && this.state.turn === ME && this.trick?.kind === 'plopp'
   }
 
-  spinNow(): number {
-    return spinAt(performance.now() / 1000, this.state.modes[ME])
+  canSpin(): boolean {
+    return this.state.turn === ME && canThrow(this.state) && this.aim === null
   }
 
-  /** Finger aufs Feld: Drall rastet ein, der Spann-Ring beginnt. */
+  /** Drall-Rad: Stufe wählen (bleibt für die Partie gemerkt). Beim Ziehen und Werfen gesperrt. */
+  setSpin(step: number): void {
+    if (!this.canSpin()) return
+    const k = setSpin(this.state, ME, step)
+    this.emit({ type: 'spinSet', side: ME, step: k, spin: spinOf(k) })
+    this.bump()
+  }
+
+  /** Finger aufs Feld: Wesen greifen (Drall der gewählten Stufe), der Spann-Ring beginnt. */
   grab(): void {
     if (!this.canAim() || this.aim) return
-    this.aim = { power: 0, angle: -Math.PI / 2, spin: this.spinNow(), byOwl: false }
+    this.armed = false
+    this.aim = { power: 0, angle: -Math.PI / 2, spin: spinOf(this.state.spinSteps[ME]), byOwl: false, back: false }
     this.beginStartRing(ME)
     this.bump()
   }
 
+  /** Ziehen: Stärke + Richtung. Zurück in der Ablage-Zone (nachdem der Finger draußen war) = back. */
   aimAt(power: number, angle: number): void {
-    if (this.canAim() && this.aim) this.aim = { ...this.aim, power: Math.min(THROW.maxPower, Math.max(0, power)), angle }
+    if (!this.canAim() || !this.aim) return
+    const p = Math.min(THROW.maxPower, Math.max(0, power))
+    this.armed ||= p > THROW.putBack
+    this.aim = { ...this.aim, power: p, angle, back: this.armed && p <= THROW.putBack }
   }
 
   cancelAim(): void {
@@ -116,13 +135,20 @@ export class MatchController implements ArenaDriver {
     this.bump()
   }
 
-  /** Finger hoch: werfen – nah am Blitz des Spann-Rings gibt es einen Blitzstart. */
+  /**
+   * Finger hoch: werfen – nah am Blitz des Spann-Rings gibt es einen Blitzstart.
+   * In der Ablage-Zone: Wesen zurücklegen (kein Wurf, Zug bleibt, Spann-Ring beginnt beim nächsten Greifen neu).
+   */
   release(): void {
     const aim = this.aim, trick = this.trick
     if (aim?.byOwl) return
     this.aim = null
     this.trick = null
-    if (!aim || !this.canAim() || aim.power < THROW.minPower) return this.bump()
+    if (!aim || !this.canAim()) return this.bump()
+    if (aim.power <= THROW.putBack) {
+      this.emit({ type: 'putBack', side: ME, pulled: this.armed })
+      return this.bump()
+    }
     const start = trick?.kind === 'start' ? startGrade(performance.now() - trick.since, trick.level) : 0
     this.throw({ slot: this.state.selected[ME], power: aim.power, angle: aim.angle, spin: aim.spin, start })
   }
@@ -187,6 +213,7 @@ export class MatchController implements ArenaDriver {
   private throw(t: ThrowInput): void {
     this.aim = null
     this.trick = null
+    this.rivalSpin = null
     this.slow = null
     this.slowUsed = false
     this.run(throwBall(this.state, t))
@@ -239,7 +266,10 @@ export class MatchController implements ArenaDriver {
     this.run(plopp(this.state, grade))
   }
 
-  /** Eule: Güte würfeln, Wurf planen, sichtbar zielen (Drall fest, Spann-Ring), beim passenden Moment loslassen. */
+  /**
+   * Eule: Güte würfeln, Wurf planen, ihre Drall-Stufe zeigen (TIMING.owlSpin vor dem Greifen),
+   * dann sichtbar zielen (Spann-Ring) und beim passenden Moment loslassen.
+   */
   private owlTurn(): void {
     const s = this.state
     if (s.phase !== 'aim' || s.turn === ME) return
@@ -247,10 +277,17 @@ export class MatchController implements ArenaDriver {
     const plan = planOwlThrow(s, this.owl, this.rng, side)
     s.selected[side] = plan.slot
     this.owlPlopp = plan.plopp
-    this.aim = { power: plan.power, angle: plan.angle, spin: plan.spin, byOwl: true }
-    this.beginStartRing(side)
+    const step = setSpin(s, side, nearestStep(plan.spin))
+    this.rivalSpin = step
+    this.emit({ type: 'spinSet', side, step, spin: spinOf(step) })
     this.bump()
-    this.later(owlStartHold(plan.start, s.modes[side], this.rng, TIMING.owlAim), () => this.throw(plan))
+    this.later(TIMING.owlSpin, () => {
+      if (s.phase !== 'aim' || s.turn !== side) return
+      this.aim = { power: plan.power, angle: plan.angle, spin: spinOf(step), byOwl: true, back: false }
+      this.beginStartRing(side)
+      this.bump()
+      this.later(owlStartHold(plan.start, s.modes[side], this.rng, TIMING.owlAim), () => this.throw({ ...plan, spin: spinOf(step) }))
+    })
   }
 
   private later(ms: number, fn: () => void): number {

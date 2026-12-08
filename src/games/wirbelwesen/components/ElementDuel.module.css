@@ -1,0 +1,29 @@
+/* Ebene über den beiden Kämpfern: Symbol fliegt von --from nach --to und platzt dort */
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.fly {
+  position: absolute; top: 34%; left: var(--from); font-size: 2.6rem; line-height: 1;
+  transform: translate(-50%, -50%); animation: fly 0.9s cubic-bezier(0.5, 0, 0.6, 1) 0.15s both;
+  filter: drop-shadow(0 0 10px #fff8);
+}
+.burst { position: absolute; top: 34%; left: var(--to); }
+.burst i {
+  position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; opacity: 0;
+  box-shadow: 0 0 8px currentColor; animation: spark 0.75s ease-out 0.85s both;
+}
+.caption { flex: 1 0 100%; margin: 6px 0 0; font-size: 1rem; font-weight: 800; color: #e6e1ff; }
+.caption b { font-weight: 900; }
+.caption small { display: block; margin-top: 2px; font-size: 0.8rem; font-weight: 700; color: #c3bdf5; }
+@keyframes fly {
+  0% { left: var(--from); transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  75% { left: var(--to); transform: translate(-50%, -80%) scale(1.5); opacity: 1; }
+  100% { left: var(--to); transform: translate(-50%, -50%) scale(2.3); opacity: 0; }
+}
+@keyframes spark {
+  0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fly { animation: none; left: var(--to); opacity: 0.9; }
+  .burst i { animation: none; }
+}

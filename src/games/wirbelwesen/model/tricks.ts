@@ -1,4 +1,4 @@
-import { TRICKS } from '../config/tricks.ts'
+import { SPIN_START, SPIN_STEPS, TRICKS } from '../config/tricks.ts'
 import type { TrickLevel } from '../config/tricks.ts'
 import type { Rng } from './seed.ts'
 import { pickWeighted } from './seed.ts'
@@ -12,8 +12,21 @@ import type { Grade } from './types.ts'
 
 const grade = (off: number, perfect: number, good: number): Grade => (off <= perfect ? 2 : off <= good ? 1 : 0)
 
-/** Stellung des Drall-Zeigers (−1 … 1) – Anzeige und Wurf lesen dieselbe Uhr. */
-export const spinAt = (seconds: number, level: TrickLevel) => Math.sin(seconds * TRICKS.spinSpeed[level])
+/** Drall-Rad: gültige Stufe (0 … 4); Unsinn → gerade. */
+export function clampStep(step: number): number {
+  if (!Number.isFinite(step)) return SPIN_START
+  return Math.max(0, Math.min(SPIN_STEPS.length - 1, Math.round(step)))
+}
+
+/** Wert einer Drall-Stufe (−1 … 1), so geht er in den Wurf. */
+export const spinOf = (step: number): number => SPIN_STEPS[clampStep(step)]
+
+/** Nächste Stufe zu einem freien Drall-Wert (die Eule plant frei und rundet auf eine Stufe). */
+export function nearestStep(value: number): number {
+  let best = SPIN_START
+  SPIN_STEPS.forEach((v, k) => { if (Math.abs(v - value) < Math.abs(SPIN_STEPS[best] - value)) best = k })
+  return best
+}
 
 /** Abstand (ms) zum nächsten Blitz. Der erste Blitz kommt nach einem ganzen Takt – schnelles Schnippen zählt nicht. */
 export function startOffset(heldMs: number, level: TrickLevel): number {

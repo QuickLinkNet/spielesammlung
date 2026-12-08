@@ -1,0 +1,19 @@
+.slots { display: flex; gap: 8px; }
+.slot {
+  position: relative; width: 84px; min-height: 76px; display: grid; justify-items: center; align-content: center; gap: 0;
+  padding: 6px 4px 4px; border: 3px solid #ffffff33; border-radius: 18px; background: #1a174c; color: #fff; font: inherit;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.slot:disabled { cursor: default; }
+.slot img { width: 46px; height: 46px; object-fit: contain; }
+.slot small { font-size: 0.72rem; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leader { border-color: #ffcf5a; box-shadow: 0 0 16px #ffcf5a66; }
+.empty { border-style: dashed; opacity: 0.7; }
+.hole { width: 46px; height: 46px; display: grid; place-items: center; font-size: 1.4rem; font-weight: 900; color: #ffffff55; }
+.mark {
+  position: absolute; left: -8px; top: -10px; min-width: 26px; height: 26px; display: grid; place-items: center;
+  border-radius: 999px; background: #2c2775; border: 2px solid #ffffff55; font-size: 0.85rem; font-weight: 900;
+}
+.leader .mark { background: none; border: none; font-size: 1.3rem; }
+.promote { position: absolute; right: 2px; top: 2px; font-size: 0.65rem; opacity: 0.6; }
+@media (max-width: 420px) { .slot { width: 72px; } }
