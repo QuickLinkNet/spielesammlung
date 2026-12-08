@@ -58,6 +58,10 @@ export const PAGES: AlbumPage[] = [
     ['flagge', '🏴‍☠️', 'Piratenflagge'], ['schiff', '⛵', 'Segelschiff'], ['insel', '🏝️', 'Insel'], ['papagei', '🦜', 'Papagei'],
     ['fernglas', '🔭', 'Fernglas'], ['kanone', '💣', 'Kanonenkugel'], ['schwert', '🗡️', 'Säbel'], ['truhe', '🧰', 'Truhe'], ['flaschenpost', '🍾', 'Flaschenpost'],
   ], [['krake', '🦑', 'Riesenkrake'], ['geist', '👻', 'Geisterschiff'], ['gold', '💰', 'Goldschatz']]),
+  page('wirbel', 'Wirbelwesen', '🌀', 'wirbelwesen', [
+    ['flamme', '🔥', 'Flamme'], ['blatt', '🍃', 'Blatt'], ['tropfen', '💧', 'Tropfen'], ['kugel', '🔮', 'Wirbelkugel'],
+    ['schild', '🛡️', 'Schild'], ['blitz', '⚡', 'Blitz'], ['wirbel', '🌀', 'Wirbel'], ['funke', '✨', 'Funke'], ['arena', '🏟️', 'Arena'],
+  ], [['pokal', '🏆', 'Arena-Pokal'], ['drache', '🐲', 'Wirbeldrache'], ['komet', '☄️', 'Feuerkomet']]),
   // Wunderinsel: jedes Tier, das einzieht, klebt sich ins Album.
   page('insel', 'Wunderinsel', '🏝️', 'insel', [
     ['hase', '🐰', 'Hase'], ['biene', '🐝', 'Biene'], ['ente', '🦆', 'Ente'], ['katze', '🐱', 'Katze'],

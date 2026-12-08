@@ -1,0 +1,23 @@
+/* Nacht-Arena über den ganzen Bildschirm: Kopfzeile · Arena · Wesen-Leiste */
+.screen {
+  position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
+  color: #fff; user-select: none; -webkit-user-select: none;
+  background:
+    radial-gradient(ellipse at 50% 35%, #4a3fb455, transparent 60%),
+    radial-gradient(ellipse at 50% 120%, #ff9f1c22, transparent 55%),
+    linear-gradient(#1a1650, #0d0b2b 75%);
+}
+.stage { position: relative; min-height: 0; }
+.message {
+  position: absolute; top: 3%; left: 50%; margin: 0; padding: 6px 18px; transform: translateX(-50%);
+  background: #130f3bdd; border: 2px solid #ffffff33; border-radius: 999px; pointer-events: none;
+  font-size: clamp(1rem, 3.4vw, 1.35rem); font-weight: 900; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis;
+  animation: say 2.4s ease forwards;
+}
+@keyframes say { 0% { opacity: 0; transform: translate(-50%, -6px); } 8%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+.tray {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  padding: 6px 10px calc(env(safe-area-inset-bottom) + 8px);
+  max-width: 720px; width: 100%; margin: 0 auto;
+}
+@media (prefers-reduced-motion: reduce) { .message { animation: none; } }

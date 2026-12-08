@@ -1,7 +1,7 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { PlayerResult, User } from '../../core/types'
 
-export type GameCategory = 'kreativ' | 'gedaechtnis' | 'rechnen' | 'buchstaben' | 'logik' | 'klassiker'
+export type GameCategory = 'kreativ' | 'gedaechtnis' | 'rechnen' | 'buchstaben' | 'logik' | 'klassiker' | 'geschick'
 
 /** Was jedes Spiel von der Plattform bekommt. */
 export interface GameProps {
@@ -28,6 +28,10 @@ export interface GameDefinition {
   /** Gibt es einen Online-Modus (Server-Engine in api/src/Games)? */
   online: boolean
   status: 'ready' | 'soon'
+  /** Testversion: spielbar, wird noch umgebaut (Kachel zeigt „🚧 Testversion“) */
+  preview?: boolean
+  /** Lädt die große 3D-Bibliothek → im Leerlauf zuletzt vorladen */
+  heavy?: boolean
   /** Bestwert (kleinster "effort" einer Solo-Runde) in Worten, z. B. "Rekord 18 Züge"; ohne = kein Rekord */
   recordLabel?: (effort: number) => string
   component?: LazyExoticComponent<ComponentType<GameProps>>

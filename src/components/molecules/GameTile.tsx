@@ -21,6 +21,7 @@ export function GameTile({ game, onClick, delay = 0 }: Props) {
     >
       <span className={styles.emoji} aria-hidden>{game.emoji}</span>
       <span className={styles.title}>{game.title}</span>
+      {ready && game.preview && <span className={styles.preview}>🚧 Testversion</span>}
       <span className={styles.desc}>{ready ? game.description : 'Kommt bald!'}</span>
       <span className={styles.meta}>{players}{game.online ? ' · 📱📱' : ''} · ab {game.minAge}</span>
     </button>

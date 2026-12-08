@@ -1,0 +1,19 @@
+.backdrop { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 16px; background: #0b0a24cc; animation: fade 0.2s; }
+.card {
+  width: 100%; max-width: 480px; padding: 20px; text-align: center; border: 2px solid #ffcf5a; border-radius: 28px;
+  background: linear-gradient(#2c2775, #1a174c); box-shadow: 0 20px 60px #000a; animation: pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.card h2 { margin: 0 0 10px; font-size: clamp(1.4rem, 5vw, 2rem); line-height: 1.1; font-weight: 900; }
+.vs { display: flex; align-items: center; gap: 8px; }
+.x { font-size: 2rem; font-weight: 900; color: #ff5d7a; }
+.fighter { flex: 1; display: grid; justify-items: center; gap: 2px; min-width: 0; transition: transform 0.3s; }
+.fighter img { width: min(120px, 28vw); aspect-ratio: 1; object-fit: contain; }
+.fighter b { font-size: 1.05rem; font-weight: 900; }
+.fighter small { color: #c3bdf5; font-weight: 800; }
+.power { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+.bonus { min-height: 2.4em; font-size: 0.8rem; color: #c3bdf5; }
+.win { transform: scale(1.08); }
+.win .power { color: #ffcf5a; text-shadow: 0 0 16px #ffcf5a; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { transform: scale(0.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .backdrop, .card { animation: none; } }

@@ -1,0 +1,7 @@
+.gauge {
+  position: absolute; left: 2%; bottom: 1%; width: min(170px, 32vw); text-align: center;
+  pointer-events: none; opacity: 0.3; transition: opacity 0.25s;
+}
+.active { opacity: 1; }
+.gauge svg { width: 100%; display: block; overflow: visible; }
+.gauge small { display: block; margin-top: -4px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; color: #c3bdf5; }

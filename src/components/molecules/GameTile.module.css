@@ -17,6 +17,10 @@
 .desc { font-size: 1rem; color: var(--color-ink-soft); }
 .meta { font-size: 0.9rem; color: var(--color-ink-soft); font-weight: 700; }
 .soon { filter: grayscale(0.7); opacity: 0.6; }
+.preview {
+  padding: 1px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-warning) 30%, #fff);
+  color: var(--color-ink); font-size: 0.8rem; font-weight: 800;
+}
 @media (max-width: 600px) {
   .tile { padding: 14px 8px; border-top-width: 8px; }
   .emoji { font-size: 2.6rem; }

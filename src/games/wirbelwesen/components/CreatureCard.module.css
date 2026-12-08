@@ -1,0 +1,40 @@
+.card {
+  position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 8px 10px; min-height: 64px;
+  border: 3px solid #ffffff22; border-radius: 18px; background: linear-gradient(#2c2775, #1a174c);
+  color: #fff; font: inherit; cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.card:disabled { cursor: default; }
+.card:focus-visible { outline: 4px solid #ffcf5a; outline-offset: 2px; }
+.selected { border-color: #ffcf5a; box-shadow: 0 0 18px #ffcf5a88; transform: translateY(-4px); }
+.away { opacity: 0.55; }
+.ko { filter: grayscale(1); opacity: 0.45; }
+.portrait { width: min(76px, 17vw); aspect-ratio: 1; object-fit: contain; pointer-events: none; }
+.name { font-size: 0.95rem; line-height: 1.1; font-weight: 900; }
+.element {
+  position: absolute; left: 6px; top: 6px; width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 50%; border: 2px solid #fff; background: var(--el); font-size: 0.85rem;
+}
+.hearts { position: absolute; right: 8px; top: 7px; font-size: 0.75rem; letter-spacing: -1px; }
+.tip {
+  position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 0 10px; border-radius: 999px;
+  background: #ffcf5a; color: #3a2300; font-size: 0.8rem; font-weight: 900; white-space: nowrap; animation: hop 1s ease-in-out infinite;
+}
+@keyframes hop { 50% { transform: translate(-50%, -4px); } }
+.bars { display: grid; gap: 3px; width: 100%; margin-top: 2px; }
+.bar { display: grid; grid-template-columns: 16px 1fr; gap: 4px; align-items: center; font-size: 0.7rem; }
+.bar i { height: 7px; border-radius: 4px; background: #ffffff1f; overflow: hidden; }
+.bar s { display: block; height: 100%; border-radius: 4px; text-decoration: none; }
+@media (max-width: 480px) {
+  .bars { display: none; }
+  .card { padding-top: 24px; }
+  .name { font-size: 0.8rem; }
+}
+/* Quer (Tablet/Handy liegend): niedrigere Karten, damit die Arena mehr Höhe bekommt */
+@media (orientation: landscape) and (max-height: 820px) {
+  .card { grid-template-columns: auto 1fr; justify-items: start; align-items: center; column-gap: 8px; padding: 6px 10px; }
+  .portrait { grid-row: span 2; width: 52px; margin-left: 10px; }
+  .element { width: 22px; height: 22px; left: 4px; top: 4px; font-size: 0.7rem; }
+  .bars { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }

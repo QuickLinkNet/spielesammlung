@@ -19,7 +19,23 @@ export const GAMES: GameDefinition[] = [
     maxPlayers: 4,
     online: true,
     status: 'ready',
+    heavy: true,
     ...lazyGame(() => import('./insel/InselGame')),
+  },
+  {
+    id: 'wirbelwesen',
+    title: 'Wirbelwesen',
+    emoji: '🌀',
+    color: '#6a4cff',
+    description: 'Kugel schleudern, Drall geben – plopp! Deine Wesen kämpfen um die Kraftplatten.',
+    category: 'geschick',
+    minAge: 5,
+    maxPlayers: 1,
+    online: false,
+    status: 'ready',
+    preview: true,
+    heavy: true,
+    ...lazyGame(() => import('./wirbelwesen/WirbelwesenGame')),
   },
   {
     id: 'memory',
@@ -161,6 +177,7 @@ export const CATEGORY_LABELS: Record<GameCategory, string> = {
   buchstaben: 'Buchstaben',
   logik: 'Knobeln',
   klassiker: 'Klassiker',
+  geschick: 'Geschick',
 }
 
 export function findGame(id: string | undefined): GameDefinition | undefined {

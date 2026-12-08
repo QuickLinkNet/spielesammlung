@@ -36,6 +36,8 @@ interface Props<O> extends GameProps {
   renderRound: (props: BoardRoundProps<O>) => ReactNode
   /** Für "Wie letztes Mal", z. B. "2 Figuren" */
   describeOptions?: (options: O) => string
+  /** Geschwister am selben Gerät anbieten? Standard: nur ohne Online-Modus. Neue Spiele: false (jeder am eigenen Gerät). */
+  localHumans?: boolean
   /** Online, jeder am eigenen Gerät. Mit Online gibt es am Gerät nur noch die Eule als Gegner. */
   online?: {
     renderRoom: (code: string, nav: { onLeave: () => void; onExit: () => void }) => ReactNode
@@ -47,13 +49,14 @@ interface Props<O> extends GameProps {
 }
 
 /** Gerüst für Brettspiele: Gegner wählen → Partie → Sieger + Sticker → Nochmal (anderer fängt an). */
-export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptions, renderRound, describeOptions, online, me, accounts, onFinish, onExit }: Props<O>) {
+export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptions, renderRound, describeOptions, localHumans, online, me, accounts, onFinish, onExit }: Props<O>) {
   const { toast } = useFeedback()
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const [seats, setSeats] = useState<Seat[] | null>(null)
   const [saved, setLast] = useLastConfig<{ seats: Seat[]; options: O }>(gameId, me, accounts)
-  // Mit Online-Modus nie mehr eine Runde mit Geschwistern am selben Gerät starten (auch nicht aus "Wie letztes Mal").
-  const last = saved && (!online || saved.seats.slice(1).every((s) => s.bot)) ? saved : null
+  // Ohne Geschwister am Gerät nie eine solche Runde starten (auch nicht aus "Wie letztes Mal").
+  const allowLocal = localHumans ?? !online
+  const last = saved && (allowLocal || saved.seats.slice(1).every((s) => s.bot)) ? saved : null
   const [options, setOptions] = useState<O>(last?.options ?? defaultOptions)
   const [inSetup, setInSetup] = useState(false)
   const [round, setRound] = useState(0)
@@ -93,7 +96,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
     const rivals = last?.seats.slice(1).map((s) => s.user.name).join(', ')
     return (
       <GameLobby gameId={gameId} me={me} accounts={accounts} onExit={onExit} onNew={() => setInSetup(true)}
-        newLabel={online ? 'Gegen die Eule' : undefined} newHint={online ? 'Leicht oder schlau – du entscheidest' : undefined}
+        newLabel={allowLocal ? undefined : 'Gegen die Eule'} newHint={allowLocal ? undefined : 'Leicht oder schlau – du entscheidest'}
         quick={last ? {
           label: [last.seats.length > 2 ? `mit ${rivals}` : `gegen ${rivals}`, describeOptions?.(last.options)].filter(Boolean).join(' · '),
           onStart: () => begin(last.seats, last.options),
@@ -107,7 +110,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
   if (!seats) {
     return (
       <PageLayout header={<TopBar title={title} back={last || online ? () => setInSetup(false) : onExit} />}>
-        <BoardSetup {...setup} me={me} accounts={accounts} initial={last?.seats ?? null} localHumans={!online} onStart={(s) => begin(s, options)}>
+        <BoardSetup {...setup} me={me} accounts={accounts} initial={last?.seats ?? null} localHumans={allowLocal} onStart={(s) => begin(s, options)}>
           {renderOptions?.(options, setOptions)}
         </BoardSetup>
       </PageLayout>

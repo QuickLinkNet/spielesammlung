@@ -1,0 +1,28 @@
+import type { User } from '../../../core/types'
+import { IconButton } from '../../../components/atoms/IconButton'
+import { SoundToggle } from '../../../components/atoms/SoundToggle'
+import type { Side } from '../model/types'
+import { PlayerChip } from './PlayerChip'
+import styles from './MatchHud.module.css'
+
+interface Props {
+  players: [User, User]
+  score: [number, number]
+  goal: number
+  /** wer ist dran (null = Partie vorbei) */
+  turn: Side | null
+  onBack: () => void
+}
+
+/** Kopfzeile: Zurück · du · Ziel · Gegner · Ton. */
+export function MatchHud({ players, score, goal, turn, onBack }: Props) {
+  return (
+    <header className={styles.hud}>
+      <IconButton label="Zurück" onClick={onBack} className={styles.back}>⬅</IconButton>
+      <PlayerChip user={players[0]} plates={score[0]} goal={goal} active={turn === 0} />
+      <span className={styles.goal}>Ziel: {goal} Platten</span>
+      <PlayerChip user={players[1]} plates={score[1]} goal={goal} active={turn === 1} mirrored />
+      <SoundToggle />
+    </header>
+  )
+}

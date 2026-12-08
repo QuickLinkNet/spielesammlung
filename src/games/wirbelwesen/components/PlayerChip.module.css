@@ -1,0 +1,14 @@
+.chip {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 14px 3px 3px; border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 75%, #1d1a52), #1d1a52 75%);
+  border: 2px solid #ffffff33; transition: border-color 0.25s, box-shadow 0.25s;
+}
+.mirrored { flex-direction: row-reverse; padding: 3px 3px 3px 14px; background: linear-gradient(270deg, color-mix(in srgb, var(--c) 75%, #1d1a52), #1d1a52 75%); }
+.active { border-color: #ffcf5a; box-shadow: 0 0 20px color-mix(in srgb, var(--c) 70%, transparent); }
+.info { display: grid; min-width: 0; }
+.mirrored .info { justify-items: end; }
+.name { font-weight: 900; font-size: 1rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dots { display: flex; gap: 4px; margin-top: 3px; }
+.dots i { width: 13px; height: 13px; border-radius: 50%; background: #ffffff26; border: 1px solid #ffffff44; }
+.dots i.won { background: var(--c); box-shadow: 0 0 8px var(--c); border-color: #fff; }
+@media (max-width: 480px) { .name { font-size: 0.85rem; } }
