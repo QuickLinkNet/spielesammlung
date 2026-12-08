@@ -6,7 +6,7 @@ import { LESSONS, lessonById } from './lessons/index.ts'
 import { NEAR_PLATE } from './lessons/platte.ts'
 import { allDone, nextLesson, starsFrom, withStar } from './progress.ts'
 import { TutorialRunner } from './runner.ts'
-import { placeDummies, practiceTeams } from './setup.ts'
+import { clearMine, placeDummies, practiceTeams } from './setup.ts'
 import type { StepContext, TutorialEvent } from './types.ts'
 
 const words = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length
@@ -117,4 +117,15 @@ test('Sterne: speichern, nächste Lektion, alle geschafft', () => {
   for (const id of order) stars = withStar(stars, id)
   assert.equal(nextLesson(order, stars), null)
   assert.equal(allDone(order, stars), true)
+})
+
+test('Übung: eigene Kugeln gehen vor dem nächsten Zug zurück in die Hand', () => {
+  const s = newMatch(0, ['leicht', 'leicht'])
+  placeDummies(s, [{ id: 'glutkralle', platte: 2 }])
+  const mine = s.units[0][0]
+  mine.home = false
+  s.bodies.push({ ...s.bodies[0], unit: mine })
+  clearMine(s)
+  assert.equal(mine.home, true)
+  assert.deepEqual(s.bodies.map((b) => b.unit.side), [1])
 })

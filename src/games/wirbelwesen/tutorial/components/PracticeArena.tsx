@@ -5,7 +5,7 @@ import { MatchScreen } from '../../components/MatchScreen'
 import { MatchController } from '../../play/MatchController'
 import type { Projector } from '../../scene/ArenaScene'
 import { COACH_USER } from '../coach'
-import { placeDummies, practiceTeams } from '../setup'
+import { clearMine, placeDummies, practiceTeams } from '../setup'
 import type { Setup, StepContext, TutorialEvent } from '../types'
 import type { Arena } from './useTargetRect'
 
@@ -23,6 +23,7 @@ interface Props {
 /**
  * Übungs-Arena: echte Partie im Modus Leicht, die Eule bleibt passiv (ihr Zug kommt sofort zurück),
  * Übungs-Gegner stehen auf ihren Platten – und stehen wieder da, wenn sie weggeschubst wurden.
+ * Vor jedem eigenen Zug ist das Feld frei (deine Kugeln wieder in der Hand).
  */
 export function PracticeArena({ me, setup, onEvent, onArena, onBack, coach }: Props) {
   const teams = useMemo(() => practiceTeams(setup), [setup])
@@ -36,7 +37,10 @@ export function PracticeArena({ me, setup, onEvent, onArena, onBack, coach }: Pr
   useEffect(() => { latest.current = onEvent })
 
   useEffect(() => match.on((e) => {
-    if (e.type === 'turn' && e.side === 0) placeDummies(match.state, setup.gegner)
+    if (e.type === 'turn' && e.side === 0) {
+      clearMine(match.state)
+      placeDummies(match.state, setup.gegner)
+    }
     latest.current(e, { state: match.state, team: null })
   }), [match, setup])
   useEffect(() => { onArena({ projector, state: match.state }) }, [match, onArena])

@@ -45,5 +45,16 @@ export function placeDummies(s: MatchState, dummies: readonly Dummy[] = []): boo
   return changed
 }
 
+/**
+ * Übung: vor jedem eigenen Zug liegen deine Kugeln wieder in der Hand – das Feld ist frei,
+ * keine eigene Kugel versperrt die Platte für den nächsten Versuch.
+ */
+export function clearMine(s: MatchState): void {
+  for (const b of s.bodies.filter((x) => x.unit.side === 0)) {
+    s.bodies.splice(s.bodies.indexOf(b), 1)
+    b.unit.home = true
+  }
+}
+
 /** Wo deine Kugel startet (für die Geister-Hand). */
 export const MY_LAUNCH = LAUNCH[0]
