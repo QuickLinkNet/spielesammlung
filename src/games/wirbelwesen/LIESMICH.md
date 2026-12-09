@@ -4,19 +4,44 @@ Team wählen, Kugel schleudern, Drall geben, plopp: Wesen kämpfen um Kraftplatt
 Spieldesign (MVP, 6 Etappen): `docs/wirbelwesen-spieldesign.md` · Pitch: `docs/pitch-wirbelwesen.md`
 (lokal außerdem: Todo `docs/wirbelwesen-todo.md`, Ur-Prototyp `prototypes/wirbelwesen-3d.html`)
 
-**Stand: Etappe E2 „Elemente & Team“** (auf E1 „Wurf-Gefühl“) – 6 Elemente, 12 Wesen, Team-Wahl mit Anführer,
+**Stand: Etappe E3 „Fähigkeiten“** (auf E1 „Wurf-Gefühl“ + E2 „Elemente & Team“) – alle 12 Fähigkeiten wirken,
+mit Popups, Bonus-Zeilen im Kampf, Immunität, Eulen-Wertung und Balance-Test; dazu 6 Elemente, 12 Wesen, Team-Wahl mit Anführer,
 Element-Platten, müde, Drall-Rad, Zurücklegen, Element-Duell im Kampf.
 
 ## Vor der Partie: Team-Wahl (E2)
 
 - 12 Karten in 6 Element-Spalten. **Antippen = ins Team, nochmal = raus.** Platz 1 = **Anführer 👑** (Platz antippen = wird Anführer).
 - Der Anführer färbt **deine Element-Platten** (`el1`, vorn links + hinten links, mit Fähnchen in deiner Farbe). Die Eule färbt `el2`.
-- **Element-Rad** rechts: zwei Kreise 🔥→🌱→💧→🔥 und 🌟→🌙→💨→🌟 – grün „schlägt“, rot „wird geschlagen“. Fähigkeit steht dabei
-  (wirkt erst ab E3, Karte zeigt „bald“).
+- **Element-Rad** rechts: zwei Kreise 🔥→🌱→💧→🔥 und 🌟→🌙→💨→🌟 – grün „schlägt“, rot „wird geschlagen“. Fähigkeit steht dabei.
 - 🎲 Zufall · ↩️ Wie letztes Mal (letztes Team je Konto) · **Los!** → die Eule wählt aus den übrigen 9
   (leicht: zufällig, 3 Elemente · schlau: „Hmm… 🦉“, kontert deinen Anführer und dein 2. Wesen) → Teams enthüllt → Arena.
 - Im Kampf: −30 Kraft je fehlendem Herz (😴 müde). Hat eine Seite den Element-Vorteil, fliegt ihr Symbol im Kampf-Fenster hinüber
   und platzt über dem Gegner (**Element-Duell**, mit Merksatz).
+
+## Fähigkeiten (E3)
+
+Wirken von selbst, ohne Knopf. Löst eine aus, ploppt über dem Wesen Symbol + kurzer Satz auf („🎾 Flummi! Hüpft weiter!“),
+mit eigenem Ton; ab dem 2. Mal in der Partie nur Symbol + Name, und dieselbe höchstens alle 3,5 s.
+
+| Wesen | Fähigkeit | Wirkung (Zahlen in `config/abilities.ts` → `ABILITY`) |
+|---|---|---|
+| Flammo | 🔥 Mutflamme | Kampf +20, wenn es als Zweiter zu einem Gegner ploppt |
+| Glutkralle | 💥 Glutrempler | rollt 2,6× so schwer, schubst weit |
+| Blubbo | 🌊 Schwapp | liegt es ≤ 45 cm neben einer freien Platte, schwappt es drauf (Rettung, vor „daneben“) |
+| Wellix | 🎾 Flummi | Bande 1,95 statt 1,65 |
+| Blattzahn | ↪️ Superkurve | Drall-Rest nach 1 s 88 % statt 55 % |
+| Moosel | 🌳 Wurzelfest | auf einer Platte unschubsbar, **immun** gegen Böe und Platztausch |
+| Pustel | ⤴️ Hopser | fliegt über die erste Kugel, die es berührt (0,25 s + bis sie frei ist) |
+| Federsaus | 🌬️ Böe | beim Plopp: Gegner ≤ 90 cm werden weggepustet (bis 320 cm/s), dann rollt es nach |
+| Glimmi | 🔦 Zielstrahl | Bahn-Punkte bis zum Ende, auch nach Zusammenstößen (nur Anzeige) |
+| Strahlhorn | 🔆 Leuchtkrone | steht es auf einer Platte: alle anderen eigenen Wesen +20 im Kampf |
+| Huschel | ❗ Buh! | sein Gegner im Kampf −40 |
+| Mondpfote | 🔄 Platztausch | daneben? tauscht mit dem nächsten Gegner auf einer Platte (≤ 75 cm), der muss zurück in die Hand |
+
+Kampf-Fähigkeiten stehen als Bonus-Zeile im Kräftemessen („+20 Mutflamme 🔥“, „−40 Buh! ❗“).
+Die schlaue Eule bewertet Fähigkeiten: Team-Wahl nach `ABILITY_PICK`, Wurf mit `ABILITY_JUDGE` (Platztausch, Wurzelfest an umkämpfter Platte,
+Leuchtkrone zuerst legen). **Balance-Test** `model/balance.test.ts`: leichte Eule gegen leichte Eule, 400 gesäte Partien, jedes Wesen 35–65 %
+(Ziel 40–60, Stand 39–64 % – Grenzen und Begründung stehen im Test). Zum Tunen: `runBalance(n, 'leicht')` aus `model/balanceSim.ts`.
 
 ## So wird geworfen
 
@@ -41,7 +66,7 @@ Die Eule würfelt ihre Güte (leicht: meist normal, schlau: oft perfekt) – Rin
 | Drall-Stufen (`SPIN_STEPS`), Dreh-Tempo der Anzeige, Zeitfenster der Tricks, Wucht, Plopp-Stern, Bahn-Punkte je Modus | `config/tricks.ts` |
 | Physik, Wurfstärke, Ablage-Zone (`THROW.putBack`), Boni, müde (`tiredPerHeart`), Platten zum Sieg, Herzen, Eule (Würfel, Konter), Pausen, Zeitlupe | `config/balance.ts` |
 | Wesen (Name, Element, Kraft/Tempo/Drall, Fähigkeit), Start-Teams | `config/creatures.ts` |
-| Fähigkeiten: Name, Symbol, Erklärung (Wirkung kommt in E3) | `config/abilities.ts` |
+| Fähigkeiten: Name, Symbol, Erklärung, Popup-Satz, Ton, alle Wirkungs-Zahlen (`ABILITY`), Eulen-Wertung | `config/abilities.ts` |
 | Spielfeld: Größe, Startplätze, Lage und Art der Platten (`el1`/`el2`/`shield`) | `config/arena.ts` |
 | Element-Farben, Namen, wer wen schlägt, Merksätze | `config/elements.ts` |
 | Bilder der Wesen | Datei `art/creatures/<id>.webp` (oder `.png`) ablegen |
@@ -61,6 +86,8 @@ Im Live-Build gibt es das nicht.
   - `tricks.ts` Güte aus Millisekunden (Blitzstart, Super-Plopp), Drall-Stufen, Eulen-Timing
   - `teams.ts` Team-Wahl: rein/raus, Anführer, Zufall, Eulen-Draft (Konter)
   - `resolve.ts` `cloneMatch` + `resolveThrow`: einen Zug komplett nachrechnen – **Spiel und Eule nutzen dieselben Bausteine**
+  - `abilities.ts` Fähigkeiten in der Physik (Masse, Bande, Drall, Hopser), `abilityEffects.ts` nach dem Rollen
+    (Rettung, Böe, Kampf-Boni, Immunität, Eulen-Wertung), `balanceSim.ts` Eule gegen Eule (für `balance.test.ts`)
   - `owl.ts` Eule (würfelt Güte zuerst, plant dann mit `resolveThrow`), `seed.ts` Zufall mit Startwert, `slowmo.ts`, `tips.ts`
 - `play/` – `MatchController` (Takt, Ringe, Pausen, Zeitlupe, Eule – misst die Zeit, gibt nur Güten 0/1/2 in die Partie),
   `driver.ts` (`ArenaDriver`-Schnittstelle + alle Ereignisse), `teamDraft.ts` (Team-Wahl + Eulen-Draft), `lastTeam.ts`, React-Hooks, Texte
@@ -86,6 +113,7 @@ Seite 0 = du, 1 = Gegner.
 | Kampf beginnt (inkl. Element-Vorteil) | `{ type: 'battle', battle }` mit `battle.advantage` (Seite oder null), `battle.power[].bonuses` |
 | Kampf-Ergebnis / Platte erobert | `{ type: 'plateWon', plate, side, exhausted, battle }` |
 | Team: rein / raus / Anführer / Zufall oder letztes | `teamPick` · `teamDrop` · `leader` · `teamSet` (alle mit `team`) |
+| Fähigkeit ausgelöst | `{ type: 'ability', ability, side, unit, x, y, target? }` (eins je Auslösen, Physik-Fähigkeiten höchstens 1× je Wurf; target = Gegner bei Platztausch; Zielstrahl beim Greifen) |
 | Teams fertig (nach dem Eulen-Draft) | `{ type: 'teamsReady', teams, leaders }` |
 
 Außerdem: `flash` (Spann-Ring blitzt), `ring` (Plopp-Ring startet), `slowmo`, `miss`, `pushedOut`, `recall`, `turn`, `over`.
@@ -96,9 +124,9 @@ Notbremse nach 20 s, Neuaufbau bei Grafik-Fehlern, `frameWatch` senkt die Auflö
 
 ## 🎓 Übungswiese (Tutorial)
 
-Lobby → **🎓 Üben** (ohne Stern: „Neu hier? Erst üben!“) → Karte mit 8 Stationen → Lektion mit Trainerin **Funzel** (Glimmling).
+Lobby → **🎓 Üben** (ohne Stern: „Neu hier? Erst üben!“) → Karte mit 9 Stationen (9 = Fähigkeiten: Federsaus pustet Huschel weg) → Lektion mit Trainerin **Funzel** (Glimmling).
 Weiter geht es nur mit dem echten Ereignis; nach 2 Fehlversuchen oder 8 s Pause kommt ein Tipp. Eule passiv (`MatchOptions.passive`),
-Übungs-Gegner stehen auf Platten (`tutorial/setup.ts`). Sterne je Konto in localStorage, alle 8 → Sticker „Übungs-Meister“ 🎓.
+Übungs-Gegner stehen auf Platten (`tutorial/setup.ts`). Sterne je Konto in localStorage, alle → Sticker „Übungs-Meister“ 🎓 (wer ihn mit 8/8 schon hat, behält ihn).
 Ablauf: `tutorial/runner.ts` (Node-Tests) · Daten: `tutorial/lessons/*.ts` · Anzeige: `tutorial/components/`.
 
 **Neue Lektion in 3 Schritten**
@@ -113,4 +141,4 @@ Ablauf: `tutorial/runner.ts` (Node-Tests) · Daten: `tutorial/lessons/*.ts` · A
   (`Throw` = Wesen, Stärke, Winkel, Drall, `start`, `kick`, `plopp`, `mega`; alte Würfe ohne Tricks gelten weiter).
   Jedes Gerät misst die Güte nach *seinem* Modus; der Wurf wird nach dem Plopp komplett gesendet, das andere Gerät rechnet
   mit `resolveThrow` nach. Eine zweite `ArenaDriver`-Umsetzung (Online statt Eule) reicht für die Arena.
-- **Nächste Etappen** (siehe Spieldesign § 12): E3 Fähigkeiten · E4 Arenen & Platten · E5 Kick & Mega · E6 Show.
+- **Nächste Etappen** (siehe Spieldesign § 12): E4 Arenen & Platten · E5 Kick & Mega · E6 Show.

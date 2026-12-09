@@ -14,8 +14,8 @@ import { LessonPlay } from './LessonPlay'
 const ORDER = LESSONS.map((l) => l.id)
 
 /**
- * Übungswiese: Lektions-Karte ↔ Lektion. Sterne je Konto; sind alle 8 geschafft, gibt es einmal
- * den Sticker „Übungs-Meister“ fürs Album.
+ * Übungswiese: Lektions-Karte ↔ Lektion. Sterne je Konto; sind alle geschafft, gibt es einmal
+ * den Sticker „Übungs-Meister“ fürs Album (wer ihn schon mit 8/8 bekam, behält ihn – das Album vergisst nichts).
  */
 export function Practice({ me, onExit }: { me: User; onExit: () => void }) {
   const [stars, setStars] = useState(() => loadStars(me.id, ORDER))

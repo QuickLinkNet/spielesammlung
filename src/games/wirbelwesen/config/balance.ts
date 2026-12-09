@@ -66,12 +66,14 @@ export const SCORING = {
  * start/plopp = Würfel für Blitzstart und Super-Plopp: Chance auf Güte [normal, gut, perfekt].
  * mode = Zeitfenster, nach denen ihr Spann- und Plopp-Ring laufen (zum Zuschauen).
  * counterPick = Team-Wahl: false = zufällig (3 verschiedene Elemente) · true = kontert deinen Anführer und dein 2. Wesen.
+ * abilities = bewertet Fähigkeiten mit (Team-Wahl: ABILITY_PICK, Wurf: ABILITY_JUDGE in config/abilities.ts) –
+ *   leicht nicht: dort wirken sie in der Rechnung nur „aus Versehen“.
  */
 export const OWL = {
   leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false,
-    start: [0.5, 0.35, 0.15], plopp: [0.5, 0.35, 0.15], mode: 'leicht', counterPick: false },
+    start: [0.5, 0.35, 0.15], plopp: [0.5, 0.35, 0.15], mode: 'leicht', counterPick: false, abilities: false },
   schlau: { tries: 40, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true,
-    start: [0.1, 0.4, 0.5], plopp: [0.1, 0.4, 0.5], mode: 'normal', counterPick: true },
+    start: [0.1, 0.4, 0.5], plopp: [0.1, 0.4, 0.5], mode: 'normal', counterPick: true, abilities: true },
 } as const
 export type OwlLevel = keyof typeof OWL
 

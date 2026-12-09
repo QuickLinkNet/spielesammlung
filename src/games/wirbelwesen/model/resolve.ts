@@ -1,7 +1,7 @@
 import { PHYSICS } from '../config/balance.ts'
 import { advanceBattle, fullThrow, plopp, settle, throwBall } from './match.ts'
 import { halt, isMoving, maxRollSteps, step } from './physics.ts'
-import type { Battle, Body, MatchEvent, MatchState, Plate, Power, ThrowInput, Unit } from './types.ts'
+import type { AbilityEvent, Battle, Body, MatchEvent, MatchState, Plate, Power, ThrowInput, Unit } from './types.ts'
 
 /**
  * Einen Zug komplett nachrechnen – ohne Zeit, ohne Grafik. Spiel und Eule nutzen dieselben Bausteine
@@ -30,24 +30,31 @@ export function cloneMatch(s: MatchState): MatchState {
 }
 
 /** Rollen lassen, bis alles still liegt – spätestens bis zur Notbremse. Gibt die Zahl der Schritte zurück. */
-export function rollOut(s: MatchState, dt = 1 / PHYSICS.stepsPerSecond): number {
+export function rollOut(s: MatchState, dt = 1 / PHYSICS.stepsPerSecond, out?: AbilityEvent[]): number {
   const max = maxRollSteps(dt)
   let n = 0
-  for (; n < max && isMoving(s.bodies); n++) step(s.bodies, s.plates, dt)
+  for (; n < max && isMoving(s.bodies); n++) step(s.bodies, s.plates, dt, undefined, out)
   halt(s.bodies)
   return n
 }
 
 /**
- * Wurf ausführen und alles danach (§ 2.3): rollen, raus/Plopp mit der Güte aus dem Wurf, alle Kämpfe, nächster Zug.
+ * Wurf ausführen und alles danach (§ 2.3): rollen, Rettung, raus/Plopp, Plopp-Effekte (Böe → nachrollen) mit der Güte aus dem Wurf, alle Kämpfe, nächster Zug.
  * Ändert s (vorher cloneMatch, wenn das Original bleiben soll). dt = Schrittweite (Eule leicht rechnet gröber).
  */
 export function resolveThrow(s: MatchState, t: ThrowInput, dt = 1 / PHYSICS.stepsPerSecond): MatchEvent[] {
   const events = throwBall(s, t)
   if (events.length === 0) return events
-  rollOut(s, dt)
-  events.push(...settle(s))
+  const fired: AbilityEvent[] = []
+  rollOut(s, dt, fired)
+  events.push(...fired, ...settle(s))
   if (s.phase === 'plopp') events.push(...plopp(s, fullThrow(t).plopp))
+  if (s.phase === 'roll') {
+    // Böe hat gepustet: nachrollen, dann wieder settle (ohne Plopp)
+    const more: AbilityEvent[] = []
+    rollOut(s, dt, more)
+    events.push(...more, ...settle(s))
+  }
   while (s.phase === 'battle') events.push(...advanceBattle(s))
   return events
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { playSound } from '../../../core/sound'
+import { ABILITIES } from '../config/abilities'
 import type { SoundName } from '../../../core/sound'
 import type { OwlLevel } from '../config/balance'
 import type { TrickLevel } from '../config/tricks'
@@ -40,6 +41,7 @@ function soundsFor(e: DriverEvent): SoundName[] {
     case 'putBack': return ['popBack']
     case 'miss': case 'pushedOut': return ['place']
     case 'battle': return ['magic']
+    case 'ability': return [ABILITIES[e.ability].sound]
     case 'battleStep': return e.battle.step === 2 ? [e.battle.winner === 0 ? 'right' : 'place'] : []
     default: return []
   }

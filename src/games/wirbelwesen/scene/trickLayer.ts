@@ -1,4 +1,6 @@
 import type * as THREE from 'three'
+import { ABILITIES } from '../config/abilities'
+import type { AbilityId } from '../config/abilities'
 import { BALL } from '../config/balance'
 import { TRICKS } from '../config/tricks'
 import { starOf } from '../model/tricks'
@@ -7,9 +9,11 @@ import type { ArenaDriver } from '../play/driver'
 import { groundRing, project } from './rings'
 import type { Size } from './rings'
 
-interface Pop { text: string; color: string; x: number; y: number; born: number }
+interface Pop { text: string; color: string; x: number; y: number; born: number; px: number }
 
 const POP_MS = 1100
+/** dieselbe Fähigkeit so lange nicht noch einmal zeigen (ms) */
+const ABILITY_QUIET_MS = 3500
 const STAR_RISE_MS = 700
 const FONT = 'Nunito, ui-rounded, system-ui, sans-serif'
 
@@ -20,6 +24,7 @@ const FONT = 'Nunito, ui-rounded, system-ui, sans-serif'
 export class TrickLayer {
   private readonly pops: Pop[] = []
   private readonly stars = new Map<Body, number>()
+  private readonly abilitySeen = new Map<AbilityId, number>()
   private readonly camera: THREE.Camera
 
   constructor(camera: THREE.Camera) {
@@ -27,8 +32,21 @@ export class TrickLayer {
   }
 
   /** Schriftzug, der über (x, y) aufsteigt und verblasst. */
-  pop(text: string, color: string, x: number, y: number): void {
-    this.pops.push({ text, color, x, y, born: performance.now() })
+  pop(text: string, color: string, x: number, y: number, px = 34): void {
+    this.pops.push({ text, color, x, y, born: performance.now(), px })
+  }
+
+  /**
+   * Fähigkeit löst aus: beim ersten Mal in der Partie Symbol + kurzer Satz („🎾 Flummi! Hüpft weiter!“),
+   * danach nur Symbol + Name, kleiner – und dieselbe Fähigkeit höchstens alle ABILITY_QUIET_MS.
+   */
+  ability(id: AbilityId, x: number, y: number, color: string): void {
+    const now = performance.now(), last = this.abilitySeen.get(id)
+    if (last !== undefined && now - last < ABILITY_QUIET_MS) return
+    const a = ABILITIES[id]
+    if (last === undefined) this.pop(`${a.icon} ${a.pop}`, color, x, y - 20, 26)
+    else this.pop(`${a.icon} ${a.name}`, color, x, y - 20, 24)
+    this.abilitySeen.set(id, now)
   }
 
   /** Plopp-Stern steigt über dem Wesen auf und bleibt, solange es steht. */
@@ -46,7 +64,7 @@ export class TrickLayer {
       if (k >= 1) { this.pops.splice(i, 1); continue }
       const at = project(this.camera, p.x, p.y, 0.6 + k * 0.5, size)
       const scale = k < 0.15 ? 0.6 + (k / 0.15) * 0.5 : 1.1 - (k - 0.15) * 0.1
-      this.text(ctx, p.text, at.x, at.y, Math.round(34 * scale), p.color, k < 0.7 ? 1 : (1 - k) / 0.3)
+      this.text(ctx, p.text, at.x, at.y, Math.round(p.px * scale), p.color, k < 0.7 ? 1 : (1 - k) / 0.3)
     }
   }
 

@@ -87,10 +87,13 @@ export class AimLayer {
     if (!aim || power <= 0.05) return
 
     // Bahn-Punkte mit Drall-Kurve (wie im Spiel, nur gröber gerechnet)
-    const level = s.modes[s.turn], seconds = previewSeconds(level), full = !Number.isFinite(seconds)
+    // Zielstrahl (Glimmi): ganze Bahn, auch nach Zusammenstößen (rechnet mit Kopien der Kugeln auf dem Feld)
+    const beam = unit.creature.ability === 'zielstrahl' && !aim.byOwl
+    const level = s.modes[s.turn], seconds = previewSeconds(level), full = beam || !Number.isFinite(seconds)
     const steps = full ? FULL : Math.round(seconds / DT)
-    const ghost = makeBody(unit, power, angle, aim.spin), list = [ghost]
-    ctx.fillStyle = wild ? '#ff8a8acc' : '#ffffffcc'
+    const ghost = makeBody(unit, power, angle, aim.spin)
+    const list = beam ? [ghost, ...s.bodies.map((b) => ({ ...b }))] : [ghost]
+    ctx.fillStyle = wild ? '#ff8a8acc' : beam ? '#fff6c4ee' : '#ffffffcc'
     for (let n = 0; n < steps && (ghost.vx !== 0 || ghost.vy !== 0); n++) {
       step(list, s.plates, DT)
       if (n % 5 !== 4) continue

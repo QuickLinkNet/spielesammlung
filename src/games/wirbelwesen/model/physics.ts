@@ -1,7 +1,9 @@
 import { ARENA, LAUNCH, PLATE_SIZE } from '../config/arena.ts'
 import { BALL, PHYSICS, THROW } from '../config/balance.ts'
+import { ABILITY } from '../config/abilities.ts'
+import { airborne, clearHop, fireOnce, has, rollMass, spinDecayOf, tryHop, wallBounceOf } from './abilities.ts'
 import { wuchtOf } from './tricks.ts'
-import type { Body, Grade, Hit, Plate, Unit } from './types.ts'
+import type { AbilityEvent, Body, Grade, Hit, Plate, Unit } from './types.ts'
 
 /**
  * Mini-Physik der Kugeln: Rollen mit Reibung, Drall-Kurve, runde Bande, Stöße.
@@ -9,13 +11,18 @@ import type { Body, Grade, Hit, Plate, Unit } from './types.ts'
  */
 
 export const radiusOf = (b: Body) => (b.open ? BALL.open : BALL.closed)
-/** Offen = schwerer (steht fest) · rollend = Blitzstart-Wucht (1 / 1,3 / 1,6) */
-const massOf = (b: Body) => (b.open ? BALL.openMass : wuchtOf(b.start))
+/** Offen = schwerer (steht fest) · rollend = Blitzstart-Wucht (1 / 1,3 / 1,6), Glutrempler ×2 */
+const massOf = (b: Body) => (b.open ? BALL.openMass : wuchtOf(b.start) * rollMass(b))
 
 /** Freie Platte unter dem Punkt (vergebene Platten sind weg). */
 export function plateAt(plates: readonly Plate[], x: number, y: number): Plate | null {
   return plates.find((p) => p.wonBy === null && Math.abs(x - p.x) < PLATE_SIZE.w / 2 && Math.abs(y - p.y) < PLATE_SIZE.h / 2) ?? null
 }
+
+/** Wurzelfest: offen auf einer freien Platte = bombenfest (unendlich schwer, nicht schubsbar). */
+export const isRooted = (b: Body, plates: readonly Plate[]) => b.open && has(b, 'wurzelfest') && plateAt(plates, b.x, b.y) !== null
+
+const inverseMass = (b: Body, plates: readonly Plate[]) => (isRooted(b, plates) ? 0 : 1 / massOf(b))
 
 export function launchSpeed(unit: Unit, power: number): number {
   const top = THROW.maxSpeed + unit.creature.tempo * THROW.speedPerTempo
@@ -37,7 +44,8 @@ export function halt(bodies: readonly Body[]): void {
   for (const b of bodies) { b.vx = 0; b.vy = 0 }
 }
 
-function move(b: Body, plates: readonly Plate[], dt: number, hits?: Hit[]): void {
+function move(b: Body, plates: readonly Plate[], dt: number, hits?: Hit[], out?: AbilityEvent[]): void {
+  if (b.air) b.air = Math.max(0, b.air - dt)
   const speed = Math.hypot(b.vx, b.vy)
   if (speed === 0) return
   if (Math.abs(b.spin) > 0.01 && speed > PHYSICS.spinMinSpeed) {
@@ -46,10 +54,10 @@ function move(b: Body, plates: readonly Plate[], dt: number, hits?: Hit[]): void
     b.vx += px * a * dt
     b.vy += py * a * dt
   }
-  b.spin *= Math.pow(PHYSICS.spinDecay, dt)
-  const mu = b.open ? PHYSICS.friction.open : plateAt(plates, b.x, b.y) ? PHYSICS.friction.plate : PHYSICS.friction.floor
+  b.spin *= Math.pow(spinDecayOf(b), dt)
+  const mu = b.open ? (b.blown ? ABILITY.boee.friction : PHYSICS.friction.open) : plateAt(plates, b.x, b.y) ? PHYSICS.friction.plate : PHYSICS.friction.floor
   const cur = Math.hypot(b.vx, b.vy), next = cur - mu * dt
-  if (next <= PHYSICS.stopSpeed) { b.vx = 0; b.vy = 0 } else { b.vx *= next / cur; b.vy *= next / cur }
+  if (next <= PHYSICS.stopSpeed) { b.vx = 0; b.vy = 0; b.blown = false } else { b.vx *= next / cur; b.vy *= next / cur }
   b.x += b.vx * dt
   b.y += b.vy * dt
   b.rot += (speed / BALL.closed) * dt
@@ -61,29 +69,40 @@ function move(b: Body, plates: readonly Plate[], dt: number, hits?: Hit[]): void
   b.y = ARENA.y + ny * limit
   const vn = b.vx * nx + b.vy * ny
   if (vn <= 0) return
-  b.vx -= PHYSICS.wallBounce * vn * nx
-  b.vy -= PHYSICS.wallBounce * vn * ny
+  const bounce = wallBounceOf(b)
+  b.vx -= bounce * vn * nx
+  b.vy -= bounce * vn * ny
   hits?.push({ x: b.x, y: b.y, force: vn, wall: true })
+  if (bounce !== PHYSICS.wallBounce && vn >= ABILITY.flummi.popForce) fireOnce(b, out)
 }
 
-function collide(a: Body, b: Body, hits?: Hit[]): void {
+function collide(a: Body, b: Body, plates: readonly Plate[], hits?: Hit[], out?: AbilityEvent[]): void {
+  if (airborne(a) || airborne(b)) return
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = radiusOf(a) + radiusOf(b)
-  if (d === 0 || d >= min) return
-  const nx = dx / d, ny = dy / d, ma = massOf(a), mb = massOf(b), push = (min - d) / (ma + mb)
-  a.x -= nx * push * mb; a.y -= ny * push * mb
-  b.x += nx * push * ma; b.y += ny * push * ma
+  if (d === 0 || d >= min) return clearHop(a, b)
+  // Hopser: hüpft über die erste Kugel, die es berührt
+  if (tryHop(a, b, out) || tryHop(b, a, out)) return
+  const ia = inverseMass(a, plates), ib = inverseMass(b, plates)
+  if (ia + ib === 0) return
+  const nx = dx / d, ny = dy / d, push = (min - d) / (ia + ib)
+  a.x -= nx * push * ia; a.y -= ny * push * ia
+  b.x += nx * push * ib; b.y += ny * push * ib
   const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
   if (vn >= 0) return
-  const j = (-(1 + PHYSICS.restitution) * vn) / (1 / ma + 1 / mb)
-  a.vx -= (j / ma) * nx; a.vy -= (j / ma) * ny
-  b.vx += (j / mb) * nx; b.vy += (j / mb) * ny
+  const j = (-(1 + PHYSICS.restitution) * vn) / (ia + ib)
+  a.vx -= j * ia * nx; a.vy -= j * ia * ny
+  b.vx += j * ib * nx; b.vy += j * ib * ny
   hits?.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, force: -vn, wall: false })
+  for (const [me, other] of [[a, b], [b, a]] as const) {
+    if (!me.open && has(me, 'glutrempler') && -vn >= ABILITY.glutrempler.popForce) fireOnce(me, out)
+    if (ia * ib === 0 && isRooted(me, plates) && !other.open && -vn >= ABILITY.wurzelfest.popForce) fireOnce(me, out)
+  }
 }
 
-/** Ein Rechenschritt für alle Kugeln. */
-export function step(bodies: Body[], plates: readonly Plate[], dt: number, hits?: Hit[]): void {
-  for (const b of bodies) move(b, plates, dt, hits)
-  for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) collide(bodies[i], bodies[j], hits)
+/** Ein Rechenschritt für alle Kugeln. out sammelt ausgelöste Fähigkeiten (Flummi, Hopser, Glutrempler, Wurzelfest). */
+export function step(bodies: Body[], plates: readonly Plate[], dt: number, hits?: Hit[], out?: AbilityEvent[]): void {
+  for (const b of bodies) move(b, plates, dt, hits, out)
+  for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) collide(bodies[i], bodies[j], plates, hits, out)
 }
 
 /** Notbremse: höchstens so viele Rechenschritte pro Wurf (Spiel und Eule gleich). */

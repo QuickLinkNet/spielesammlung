@@ -26,6 +26,8 @@ export function eventText(e: DriverEvent, names: Names): string | null {
       return `${you(e.side, names, 'holst', 'holt')} die Platte!${tired}`
     }
     case 'recall': return `${you(e.side, names, 'rufst', 'ruft')} alle Wesen zurück`
+    case 'ability': return e.ability === 'platztausch' && e.target
+      ? `🔄 ${e.unit.creature.name} tauscht mit ${e.target.creature.name}!` : null
     case 'putBack': return 'Zurückgelegt ↩️ – du bist noch dran'
     case 'spinSet': return e.side === 0 ? `Drall: ${SPIN_NAMES[e.step]}` : `${names[1]}: Drall ${SPIN_NAMES[e.step]}`
     default: return null
@@ -47,6 +49,9 @@ export function bonusTexts(power: Power, me: Body, foe: Body): string[] {
     if (b.kind === 'element') return `+${b.amount} ${el} schlägt ${ELEMENTS[foe.unit.creature.element].name}`
     if (b.kind === 'star') return `+${b.amount} Plopp-Stern ⭐`
     if (b.kind === 'tired') return `−${-b.amount} müde 😴`
+    if (b.kind === 'mutflamme') return `+${b.amount} Mutflamme 🔥`
+    if (b.kind === 'krone') return `+${b.amount} Leuchtkrone 🔆`
+    if (b.kind === 'buh') return `−${-b.amount} Buh! ❗`
     return `+${b.amount} war zuerst da`
   })
 }

@@ -1,7 +1,9 @@
+import { LAUNCH } from '../config/arena'
 import { OWL, PHYSICS, SHOW, THROW, TIMING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
 import { DEFAULT_TEAMS } from '../config/creatures'
 import type { TrickLevel } from '../config/tricks'
+import { abilityEvent } from '../model/abilities'
 import { advanceBattle, canThrow, newMatch, nextTurn, plopp, select, setSpin, settle, throwBall } from '../model/match'
 import { planOwlThrow } from '../model/owl'
 import { halt, isMoving, maxRollSteps, step } from '../model/physics'
@@ -10,7 +12,7 @@ import type { Rng } from '../model/seed'
 import { isClose } from '../model/slowmo'
 import type { Team } from '../model/teams'
 import { nearestStep, owlPloppTap, owlStartHold, ploppDeadline, ploppGrade, spinOf, startGrade, startRing } from '../model/tricks'
-import type { Aim, Grade, Hit, MatchEvent, MatchState, Side, ThrowInput } from '../model/types'
+import type { AbilityEvent, Aim, Grade, Hit, MatchEvent, MatchState, Side, ThrowInput } from '../model/types'
 import type { ArenaDriver, DriverEvent, TrickView } from './driver'
 
 export type { ArenaDriver } from './driver'
@@ -49,6 +51,8 @@ export class MatchController implements ArenaDriver {
   private armed = false
   /** Drall-Stufe, die die Eule gerade vor ihrem Wurf zeigt (null = keine) */
   rivalSpin: number | null = null
+  /** Zielstrahl schon in diesem Zug gemeldet (Zahl der Würfe bis dahin) */
+  private beamTurn = -1
   private ploppTimer: number | undefined
   private readonly owl: OwlLevel
   private readonly passive: boolean
@@ -129,6 +133,12 @@ export class MatchController implements ArenaDriver {
     this.armed = false
     this.aim = { power: 0, angle: -Math.PI / 2, spin: spinOf(this.state.spinSteps[ME]), byOwl: false, back: false }
     this.beginStartRing(ME)
+    // Zielstrahl: die ganze Bahn wird gezeigt – einmal pro Zug melden
+    const unit = this.state.units[ME][this.state.selected[ME]]
+    if (unit?.creature.ability === 'zielstrahl' && this.beamTurn !== this.state.throws.length) {
+      this.beamTurn = this.state.throws.length
+      this.emit(abilityEvent(unit, LAUNCH[ME].x, LAUNCH[ME].y - 40))
+    }
     this.bump()
   }
 
@@ -179,11 +189,13 @@ export class MatchController implements ArenaDriver {
     const s = this.state
     if (s.phase !== 'roll') return hits
     this.acc = Math.min(this.acc + dt * this.slowFactor(), 0.25)
+    const fired: AbilityEvent[] = []
     while (this.acc >= H && this.rollSteps < MAX_STEPS && isMoving(s.bodies)) {
-      step(s.bodies, s.plates, H, hits)
+      step(s.bodies, s.plates, H, hits, fired)
       this.acc -= H
       this.rollSteps++
     }
+    fired.forEach((e) => this.emit(e))
     if (this.rollSteps >= MAX_STEPS) halt(s.bodies)
     if (!isMoving(s.bodies)) {
       this.acc = 0

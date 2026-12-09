@@ -1,3 +1,4 @@
+import type { AbilityId } from '../config/abilities.ts'
 import type { Creature } from '../config/creatures.ts'
 import type { PlateKind } from '../config/elements.ts'
 import type { TrickLevel } from '../config/tricks.ts'
@@ -34,6 +35,16 @@ export interface Body {
   start: Grade
   /** Super-Plopp-Güte: Plopp-Stern = Extra-Kraft, solange das Wesen steht */
   plopp: Grade
+  /** Hopser: Sekunden, die die Kugel noch in der Luft ist (fliegt über Kugeln) */
+  air?: number
+  /** Hopser schon verbraucht (nur über die erste Kugel) */
+  hopped?: boolean
+  /** Hopser: über dieses Wesen gehüpft („Seite:Platz“) – solange sie sich noch überlappen, kein Zusammenstoß */
+  hopOver?: string
+  /** von einer Böe weggepustet: rutscht offen mit weniger Bremse, bis es steht */
+  blown?: boolean
+  /** Fähigkeiten, die in diesem Wurf schon ausgelöst haben (Popup nur einmal) – immer neu zuweisen, nie push */
+  fired?: readonly AbilityId[]
 }
 
 export interface Plate {
@@ -72,7 +83,7 @@ export interface Throw {
 export type ThrowInput = Pick<Throw, 'slot' | 'power' | 'angle' | 'spin'> & Partial<Throw>
 
 /** tired = müde (negativ: −30 je fehlendem Herz) */
-export type BonusKind = 'plate' | 'element' | 'first' | 'star' | 'tired'
+export type BonusKind = 'plate' | 'element' | 'first' | 'star' | 'tired' | 'mutflamme' | 'krone' | 'buh'
 export interface Power {
   value: number
   bonuses: { kind: BonusKind; amount: number }[]
@@ -121,6 +132,7 @@ export type MatchEvent =
   | { type: 'battleStep'; battle: Battle }
   | { type: 'plateWon'; plate: Plate; side: Side; exhausted: Unit | null; battle: Battle }
   | { type: 'recall'; side: Side }
+  | AbilityEvent
   | { type: 'turn'; side: Side }
   | { type: 'over'; winner: Side }
 
@@ -142,4 +154,18 @@ export interface Aim {
   spin: number
   byOwl: boolean
   back: boolean
+}
+
+/**
+ * Eine Fähigkeit hat ausgelöst (für Popup, Ton, Tutorial). unit = wessen Fähigkeit, (x, y) = wo das Popup erscheint,
+ * target = betroffenes Gegner-Wesen (Platztausch: muss zurück in die Hand).
+ */
+export interface AbilityEvent {
+  type: 'ability'
+  ability: AbilityId
+  side: Side
+  unit: Unit
+  x: number
+  y: number
+  target?: Unit
 }

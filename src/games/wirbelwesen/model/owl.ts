@@ -1,6 +1,7 @@
 import { LAUNCH } from '../config/arena.ts'
 import { OWL, PHYSICS } from '../config/balance.ts'
 import type { OwlLevel } from '../config/balance.ts'
+import { abilityJudge } from './abilityEffects.ts'
 import { hand } from './match.ts'
 import { plateAt } from './physics.ts'
 import { cloneMatch, resolveThrow } from './resolve.ts'
@@ -34,7 +35,9 @@ export function planOwlThrow(s: MatchState, level: OwlLevel, rng: Rng = Math.ran
       const sim = cloneMatch(s)
       sim.turn = side
       sim.phase = 'aim'
-      tried.push({ score: judge(sim, resolveThrow(sim, t, dt), side) + rng() * 4, t })
+      const events = resolveThrow(sim, t, dt)
+      const smart = cfg.abilities ? abilityJudge(sim, events, side) : 0
+      tried.push({ score: judge(sim, events, side) + smart + rng() * 4, t })
     }
   }
   tried.sort((a, b) => b.score - a.score)

@@ -1,3 +1,4 @@
+import { ABILITY_PICK } from '../config/abilities.ts'
 import { OWL } from '../config/balance.ts'
 import type { OwlLevel } from '../config/balance.ts'
 import { CREATURES, creatureById, TEAM_SIZE } from '../config/creatures.ts'
@@ -37,13 +38,24 @@ function pickOne<T>(list: readonly T[], rng: Rng): T | undefined {
   return list[Math.floor(rng() * list.length)]
 }
 
-/** Füllt das Team zufällig auf – bevorzugt Elemente, die es noch nicht hat. */
-function fill(team: string[], pool: readonly Creature[], rng: Rng): string[] {
+/** Schlaue Wahl: Wesen mit wertvoller Fähigkeit (ABILITY_PICK) bevorzugt, mit etwas Zufall. */
+function pickSmart(list: readonly Creature[], rng: Rng): Creature | undefined {
+  let best: Creature | undefined, top = -Infinity
+  for (const c of list) {
+    const score = ABILITY_PICK[c.ability] + rng() * 4
+    if (score > top) { top = score; best = c }
+  }
+  return best
+}
+
+/** Füllt das Team auf – bevorzugt Elemente, die es noch nicht hat (smart: nach Fähigkeit, sonst zufällig). */
+function fill(team: string[], pool: readonly Creature[], rng: Rng, smart = false): string[] {
   while (team.length < TEAM_SIZE) {
     const free = pool.filter((c) => !team.includes(c.id))
     const els = new Set(team.map((id) => creatureById(id).element))
     const fresh = free.filter((c) => !els.has(c.element))
-    const next = pickOne(fresh.length ? fresh : free, rng)
+    const list = fresh.length ? fresh : free
+    const next = smart ? pickSmart(list, rng) : pickOne(list, rng)
     if (!next) break
     team.push(next.id)
   }
@@ -57,19 +69,22 @@ export function randomTeam(rng: Rng, exclude: readonly string[] = []): Team {
 
 /**
  * Die Eule wählt aus den übrigen Wesen. Leicht: zufällig, drei verschiedene Elemente.
- * Schlau: kontert – ihr Anführer schlägt deinen Anführer, ihr 2. Wesen dein 2. Wesen, das 3. ist frei.
+ * Schlau: kontert – ihr Anführer schlägt deinen Anführer, ihr 2. Wesen dein 2. Wesen, das 3. ist frei;
+ * zwischen gleich passenden Wesen entscheidet die Fähigkeit (ABILITY_PICK).
  */
 export function owlDraft(mine: Team, level: OwlLevel, rng: Rng): Team {
   const pool = CREATURES.filter((c) => !mine.includes(c.id))
   const team: string[] = []
+  const smart = OWL[level].abilities
   if (OWL[level].counterPick) {
     for (const target of mine.slice(0, 2)) {
       const want = beatenBy(creatureById(target).element)
-      const pick = pickOne(pool.filter((c) => c.element === want && !team.includes(c.id)), rng)
+      const options = pool.filter((c) => c.element === want && !team.includes(c.id))
+      const pick = smart ? pickSmart(options, rng) : pickOne(options, rng)
       if (pick) team.push(pick.id)
     }
   }
-  return fill(team, pool, rng)
+  return fill(team, pool, rng, smart)
 }
 
 /** Für die Anzeige: welches Wesen aus `foes` schlägt dieses Element? (Index oder null) */

@@ -5,6 +5,8 @@ import { creatureById, DEFAULT_TEAMS } from '../config/creatures.ts'
 import type { Element } from '../config/elements.ts'
 import { SPIN_START } from '../config/tricks.ts'
 import type { TrickLevel } from '../config/tricks.ts'
+import { abilityEvent, curvesNow } from './abilities.ts'
+import { battleAbilityEvents, ploppEffects, rescue } from './abilityEffects.ts'
 import { makeBody, plateAt } from './physics.ts'
 import { bodiesOn, findBattle } from './rules.ts'
 import type { Team } from './teams.ts'
@@ -69,13 +71,20 @@ export function throwBall(s: MatchState, input: ThrowInput): MatchEvent[] {
   const unit = s.units[s.turn][t.slot]
   if (!canThrow(s) || !unit || !unit.home || unit.hp <= 0) return []
   unit.home = false
-  const power = Math.max(0, Math.min(THROW.maxPower, t.power))
-  const body = makeBody(unit, power, t.angle, Math.max(-1, Math.min(1, t.spin)), t.start)
+  const power = Math.max(0, Math.min(THROW.maxPower, t.power)), spin = Math.max(-1, Math.min(1, t.spin))
+  const body = makeBody(unit, power, t.angle, spin, t.start)
+  // neuer Wurf: jede Fähigkeit darf sich wieder einmal melden
+  for (const b of s.bodies) b.fired = undefined
   s.bodies.push(body)
   s.thrown = body
   s.throws.push({ ...t, plopp: 0 })
   s.phase = 'roll'
-  return [{ type: 'throw', side: s.turn, unit, start: t.start, spin: Math.max(-1, Math.min(1, t.spin)) }]
+  const events: MatchEvent[] = [{ type: 'throw', side: s.turn, unit, start: t.start, spin }]
+  if (curvesNow(unit, spin)) {
+    body.fired = [unit.creature.ability]
+    events.push(abilityEvent(unit, body.x, body.y))
+  }
+  return events
 }
 
 function removeBody(s: MatchState, b: Body): void {
@@ -91,11 +100,11 @@ function open(s: MatchState, b: Body, grade: Grade): MatchEvent {
 }
 
 /**
- * Alles liegt still: neben den Platten → zurück in die Hand. Liegt die geworfene Kugel auf einer Platte,
+ * Alles liegt still: erst Rettungs-Fähigkeiten (Schwapp, Platztausch), dann neben den Platten → zurück in die Hand. Liegt die geworfene Kugel auf einer Platte,
  * kommt der Plopp-Ring (Phase plopp, weiter mit plopp()). Sonst gleich Kampf oder nächster Zug.
  */
 export function settle(s: MatchState): MatchEvent[] {
-  const events: MatchEvent[] = []
+  const events: MatchEvent[] = rescue(s)
   for (const b of [...s.bodies]) {
     if (!plateAt(s.plates, b.x, b.y)) {
       events.push(b === s.thrown ? { type: 'miss', unit: b.unit } : { type: 'pushedOut', unit: b.unit })
@@ -117,7 +126,14 @@ export function plopp(s: MatchState, grade: Grade): MatchEvent[] {
   const last = s.throws[s.throws.length - 1]
   if (last) last.plopp = grade
   s.thrown = null
-  return [open(s, b, grade), ...startBattleOrNext(s)]
+  const opened = open(s, b, grade)
+  // Plopp-Effekte: Böe pustet Gegner weg → kurz nachrollen (Phase roll), danach settle ohne Plopp
+  const fx = ploppEffects(s, b)
+  if (fx.pushed) {
+    s.phase = 'roll'
+    return [opened, ...fx.events]
+  }
+  return [opened, ...fx.events, ...startBattleOrNext(s)]
 }
 
 function startBattleOrNext(s: MatchState): MatchEvent[] {
@@ -125,7 +141,7 @@ function startBattleOrNext(s: MatchState): MatchEvent[] {
   if (!battle) return nextTurn(s)
   s.battle = battle
   s.phase = 'battle'
-  return [{ type: 'battle', battle }]
+  return [{ type: 'battle', battle }, ...battleAbilityEvents(s, battle)]
 }
 
 /** Kampf einen Schritt weiter; nach dem letzten Schritt: Platte vergeben, Verlierer −1 ♥. */

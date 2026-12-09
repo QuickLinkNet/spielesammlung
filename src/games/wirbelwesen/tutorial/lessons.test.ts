@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newMatch } from '../model/match.ts'
+import { newMatch, plopp, settle, throwBall } from '../model/match.ts'
 import type { Battle, Body, MatchState, Plate, Unit } from '../model/types.ts'
 import { LESSONS, lessonById } from './lessons/index.ts'
 import { NEAR_PLATE } from './lessons/platte.ts'
@@ -52,11 +52,18 @@ const SCRIPTS: Record<string, (s: MatchState) => Scripted[]> = {
     { type: 'leader', id: 'moosel', team: ['moosel', 'flammo', 'blubbo'] },
     { type: 'teamsReady', teams: [['moosel', 'flammo', 'blubbo'], ['glimmi', 'huschel', 'pustel']], leaders: ['earth', 'light'] },
   ],
+  faehigkeiten: () => [
+    { type: 'miss', unit },
+    { type: 'ability', ability: 'superkurve', side: 0, unit, x: 0, y: 0 },
+    { type: 'ability', ability: 'boee', side: 0, unit, x: 0, y: 0 },
+    { type: 'pushedOut', unit }, { type: 'turn', side: 1 },
+  ],
 }
 
-test('8 Lektionen, eindeutige ids, kurze Sätze, jede hat ein Skript', () => {
-  assert.equal(LESSONS.length, 8)
-  assert.equal(new Set(LESSONS.map((l) => l.id)).size, 8)
+test('9 Lektionen, eindeutige ids, kurze Sätze, jede hat ein Skript', () => {
+  assert.equal(LESSONS.length, 9)
+  assert.equal(new Set(LESSONS.map((l) => l.id)).size, 9)
+  assert.equal(LESSONS[8].id, 'faehigkeiten')
   for (const l of LESSONS) {
     assert.ok(SCRIPTS[l.id], `Skript fehlt: ${l.id}`)
     for (const st of l.schritte) {
@@ -128,4 +135,19 @@ test('Übung: eigene Kugeln gehen vor dem nächsten Zug zurück in die Hand', ()
   clearMine(s)
   assert.equal(mine.home, true)
   assert.deepEqual(s.bodies.map((b) => b.unit.side), [1])
+})
+
+test('Fähigkeiten-Lektion: Federsaus auf Huschels Platte löst die Böe wirklich aus', () => {
+  const setup = lessonById('faehigkeiten')!.setup
+  assert.ok(setup.scene === 'arena')
+  const s = newMatch(0, ['leicht', 'leicht'], practiceTeams(setup))
+  placeDummies(s, setup.gegner)
+  const target = s.plates[NEAR_PLATE]
+  throwBall(s, { slot: 0, power: 0.1, angle: -Math.PI / 2, spin: 0 })
+  Object.assign(s.thrown as Body, { x: target.x - 40, y: target.y + 20, vx: 0, vy: 0 })
+  settle(s)
+  const events = plopp(s, 0)
+  const r = new TutorialRunner(lessonById('faehigkeiten')!)
+  events.forEach((e) => r.handle(e, { state: s, team: null }))
+  assert.equal(r.index, 1, 'Böe zählt als geschafft')
 })

@@ -24,12 +24,12 @@ export const CREATURES: Creature[] = [
   { id: 'moosel', name: 'Moosel', element: 'earth', kraft: 350, tempo: 3, drall: 5, ability: 'wurzelfest' },
   { id: 'blubbo', name: 'Blubbo', element: 'water', kraft: 310, tempo: 8, drall: 5, ability: 'schwapp' },
   { id: 'wellix', name: 'Wellix', element: 'water', kraft: 290, tempo: 9, drall: 7, ability: 'flummi' },
-  { id: 'glimmi', name: 'Glimmi', element: 'light', kraft: 300, tempo: 9, drall: 6, ability: 'zielstrahl' },
-  { id: 'strahlhorn', name: 'Strahlhorn', element: 'light', kraft: 360, tempo: 4, drall: 4, ability: 'leuchtkrone' },
+  { id: 'glimmi', name: 'Glimmi', element: 'light', kraft: 310, tempo: 9, drall: 5, ability: 'zielstrahl' },
+  { id: 'strahlhorn', name: 'Strahlhorn', element: 'light', kraft: 330, tempo: 5, drall: 5, ability: 'leuchtkrone' },
   { id: 'huschel', name: 'Huschel', element: 'shadow', kraft: 300, tempo: 8, drall: 6, ability: 'buh' },
-  { id: 'mondpfote', name: 'Mondpfote', element: 'shadow', kraft: 360, tempo: 3, drall: 4, ability: 'platztausch' },
+  { id: 'mondpfote', name: 'Mondpfote', element: 'shadow', kraft: 345, tempo: 4, drall: 5, ability: 'platztausch' },
   { id: 'pustel', name: 'Pustel', element: 'wind', kraft: 280, tempo: 8, drall: 8, ability: 'hopser' },
-  { id: 'federsaus', name: 'Federsaus', element: 'wind', kraft: 300, tempo: 7, drall: 7, ability: 'boee' },
+  { id: 'federsaus', name: 'Federsaus', element: 'wind', kraft: 320, tempo: 6, drall: 7, ability: 'boee' },
 ]
 
 /** Teams je Seite [du, Gegner], Platz 1 = Anführer. Gilt beim ersten Mal und in Tests. */

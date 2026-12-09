@@ -1,3 +1,4 @@
+import { ABILITY } from '../config/abilities'
 import { LAUNCH } from '../config/arena'
 import { BALL } from '../config/balance'
 import { ELEMENTS } from '../config/elements'
@@ -110,6 +111,9 @@ export class ArenaScene {
     } else if (e.type === 'throw' && e.start === 2) {
       const b = this.driver.state.thrown
       if (b) this.tricks.pop('BLITZ!', '#ffd23f', b.x, b.y - 30)
+    } else if (e.type === 'ability') {
+      this.tricks.ability(e.ability, e.x, e.y, ELEMENTS[e.unit.creature.element].light)
+      this.particles.burst(e.x, e.y, ELEMENTS[e.unit.creature.element].light, 24, 0.4)
     } else if (e.type === 'plateWon') {
       this.particles.burst(e.plate.x, e.plate.y, this.colors[e.side], 60, 0.2)
     } else if (e.type === 'battle') {
@@ -176,7 +180,9 @@ export class ArenaScene {
         this.stage.scene.add(ball.group)
         this.balls.set(b, ball)
       }
-      place(ball.group.position, b.x, b.y, BALL.closed / 100)
+      // Hopser: kleiner Bogen in der Luft (0 → hoch → 0)
+      const hop = b.air ? Math.sin((b.air / ABILITY.hopser.air) * Math.PI) * 0.45 : 0
+      place(ball.group.position, b.x, b.y, BALL.closed / 100 + hop)
       if (!b.open) {
         ball.rolling(b.rot, Math.sign(b.vy || 1), b.spin)
         // Blitz-Schweif: weiß (gut) oder gold (perfekt)

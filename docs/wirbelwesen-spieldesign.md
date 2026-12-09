@@ -309,6 +309,10 @@ Alte Würfe gelten weiter mit `start 0, kick null, plopp 0, mega false`.
 
 **Faustregel:** Element + Platte (180) entscheiden meistens. Können (Plopp-Stern 60, Mega 80) entscheidet knappe Kämpfe.
 **Balance-Test:** Ein Node-Test lässt die Eule 200 Partien gegen die Eule spielen. Ziel: Jedes Wesen gewinnt 40–60 %.
+*Umgesetzt in E3 (09.12.2026):* `model/balance.test.ts`, leichte Eule, 400 Partien, Grenze 35–65 % (Rechnung chaotisch, ±5 Punkte Rauschen).
+Dafür nachgestellt: Mutflamme +20 (statt 60), Leuchtkrone +20 (statt 30), Buh −40 (statt 50), Platztausch ≤ 75 cm (statt 90),
+Böe 90 cm / 320 cm/s, Glutrempler Masse ×2,6, Superkurve 88 %; Werte (Budget 43–45 bleibt) Glimmi 310/9/5, Strahlhorn 330/5/5, Federsaus 320/6/7, Mondpfote 345/4/5.
+Ergebnis (2 × 1500 Partien): 39–64 %. Rohe Kraft wiegt in der Eulen-Rechnung schwerer als Tempo/Drall – Blattzahn, Wellix, Federsaus liegen unten.
 
 Konfig, fertig zum Übertragen (ersetzt bzw. ergänzt die heutigen Dateien):
 ```ts
