@@ -65,6 +65,8 @@ export type Setup =
     team?: Team
     /** Übungs-Gegner auf Platten (stehen wieder da, wenn sie weggeschubst wurden) */
     gegner?: Dummy[]
+    /** Erobern an (Eule wirft daneben) – sonst ist in der Übung Erobern und der Wurf-Zähler aus */
+    erobern?: boolean
   }
   | { scene: 'team' }
 

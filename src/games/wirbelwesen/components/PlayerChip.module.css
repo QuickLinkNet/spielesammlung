@@ -11,4 +11,10 @@
 .dots { display: flex; gap: 4px; margin-top: 3px; }
 .dots i { width: 13px; height: 13px; border-radius: 50%; background: #ffffff26; border: 1px solid #ffffff44; }
 .dots i.won { background: var(--c); box-shadow: 0 0 8px var(--c); border-color: #fff; }
+.throws { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; min-height: 7px; max-width: 80px; }
+.mirrored .throws { justify-content: flex-end; }
+.throws i { width: 7px; height: 7px; border-radius: 50%; background: #e8f6ff; box-shadow: inset -1px -1px 0 #0003; }
+.throws.last i { background: #ffcf5a; animation: blink 0.9s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .throws.last i { animation: none; } }
 @media (max-width: 480px) { .name { font-size: 0.85rem; } }

@@ -89,14 +89,6 @@ test('Drei Platten gewinnen die Partie', () => {
   assert.ok(s.winner !== null && s.score[s.winner] === SCORING.platesToWin)
 })
 
-test('Alle Wesen auf dem Feld → sie werden zurückgerufen', () => {
-  const s = newMatch(1)
-  park(s, 0, 0, 0); park(s, 0, 1, 1); park(s, 0, 2, 3)
-  const events = settle(s)
-  assert.ok(events.some((e) => e.type === 'recall' && e.side === 0))
-  assert.equal(hand(s, 0).length, 3)
-})
-
 test('Eule: plant einen gültigen Wurf, Tipp zeigt passendes Wesen', () => {
   const s = newMatch(1)
   for (const level of ['leicht', 'schlau'] as const) {

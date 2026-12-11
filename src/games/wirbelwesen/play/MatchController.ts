@@ -5,14 +5,14 @@ import { DEFAULT_TEAMS } from '../config/creatures'
 import type { TrickLevel } from '../config/tricks'
 import { abilityEvent } from '../model/abilities'
 import { advanceBattle, canThrow, newMatch, nextTurn, plopp, select, setSpin, settle, throwBall } from '../model/match'
-import { planOwlThrow } from '../model/owl'
+import { planMiss, planOwlThrow } from '../model/owl'
 import { halt, isMoving, maxRollSteps, step } from '../model/physics'
 import { freshSeed, seeded } from '../model/seed'
 import type { Rng } from '../model/seed'
 import { isClose } from '../model/slowmo'
 import type { Team } from '../model/teams'
 import { nearestStep, owlPloppTap, owlStartHold, ploppDeadline, ploppGrade, spinOf, startGrade, startRing } from '../model/tricks'
-import type { AbilityEvent, Aim, Grade, Hit, MatchEvent, MatchState, Side, ThrowInput } from '../model/types'
+import type { AbilityEvent, Aim, Grade, Hit, MatchEvent, MatchState, Rules, Side, ThrowInput } from '../model/types'
 import type { ArenaDriver, DriverEvent, TrickView } from './driver'
 
 export type { ArenaDriver } from './driver'
@@ -26,6 +26,10 @@ const PASSIVE_PASS_MS = 450
 export interface MatchOptions {
   /** Eule bleibt passiv (Tutorial): kein eigener Wurf, der Zug kommt sofort zurück */
   passive?: boolean
+  /** passive Eule wirft sichtbar daneben statt nur weiterzugeben (Lektion „Erobern“) */
+  misses?: boolean
+  /** Regeln (Standard: Erobern + Wurf-Zähler an) */
+  rules?: Rules
 }
 
 /**
@@ -56,6 +60,7 @@ export class MatchController implements ArenaDriver {
   private ploppTimer: number | undefined
   private readonly owl: OwlLevel
   private readonly passive: boolean
+  private readonly misses: boolean
   private readonly rng: Rng
   private readonly reduced: boolean
   private readonly views = new Set<() => void>()
@@ -66,8 +71,9 @@ export class MatchController implements ArenaDriver {
     options: MatchOptions = {}) {
     this.owl = owl
     this.passive = options.passive ?? false
+    this.misses = options.misses ?? false
     this.rng = seeded(seed)
-    this.state = newMatch(starter, [mode, OWL[owl].mode], teams)
+    this.state = newMatch(starter, [mode, OWL[owl].mode], teams, options.rules)
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   }
 
@@ -260,6 +266,8 @@ export class MatchController implements ArenaDriver {
       this.beginPloppRing()
     } else if (s.phase === 'battle' && s.battle) {
       this.later(TIMING.battleSteps[s.battle.step], () => this.run(advanceBattle(s)))
+    } else if (s.phase === 'aim' && s.turn !== ME && this.passive && this.misses) {
+      this.later(TIMING.owlThink, () => this.owlMiss())
     } else if (s.phase === 'aim' && s.turn !== ME && this.passive) {
       this.later(PASSIVE_PASS_MS, () => { if (s.phase === 'aim' && s.turn !== ME) this.run(nextTurn(s)) })
     } else if (s.phase === 'aim' && s.turn !== ME) {
@@ -314,6 +322,19 @@ export class MatchController implements ArenaDriver {
       this.bump()
       this.later(owlStartHold(plan.start, s.modes[side], this.rng, TIMING.owlAim), () => this.throw({ ...plan, spin: spinOf(step) }))
     })
+  }
+
+  /** Übungs-Eule wirft sichtbar daneben (rempelt nichts an) – findet sie keinen solchen Wurf, gibt sie einfach weiter. */
+  private owlMiss(): void {
+    const s = this.state
+    if (s.phase !== 'aim' || s.turn === ME) return
+    const side = s.turn, plan = planMiss(s, side)
+    if (!plan) return this.run(nextTurn(s))
+    s.selected[side] = plan.slot
+    this.aim = { power: plan.power, angle: plan.angle, spin: 0, byOwl: true, back: false }
+    this.beginStartRing(side)
+    this.bump()
+    this.later(TIMING.owlAim, () => this.throw(plan))
   }
 
   private later(ms: number, fn: () => void): number {

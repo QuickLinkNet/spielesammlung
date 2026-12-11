@@ -42,7 +42,8 @@ Wer im richtigen Moment loslässt, hält und tippt, schafft Blitzstart, Wirbel-K
 3. **Team-Wahl:** 3 aus 12 (§ 4.3). Danach wählt die Eule. Dann werden die Teams enthüllt.
 4. **Arena-Rad:** Die erste Partie ist immer *Mondwiese A* (zum Lernen), danach geht es reihum (§ 6).
 5. **Neues stellt sich vor:** Alles Neue bekommt beim ersten Auftauchen eine Bildkarte mit Vorlesen 🔊, höchstens 2 pro Partie.
-6. **Züge im Wechsel**, bis jemand **3 Platten** hat oder dem Gegner die munteren Wesen ausgehen.
+6. **Züge im Wechsel**, bis jemand **3 Platten** hat (Kampf oder **Erobern**, § 2.4), dem Gegner die munteren Wesen ausgehen
+   oder beide ihre **9 Würfe** verbraucht haben (**Schlussgong**, § 2.4).
 7. **Finale**, sobald jemand 2 Platten hat (§ 10).
 8. **Sieg** → Sticker → *Nochmal* (nächste Arena im Rad).
 
@@ -82,6 +83,37 @@ der Zug bleibt, der Spann-Ring beginnt beim nächsten Greifen neu, weiches „Pl
 5. **Plopp-Effekte:** Heil, Frost, Böe, Mega-Welle. Schubst eine Welle, rollen die Kugeln kurz nach (Phase `roll`), dann weiter mit Schritt 3, ohne Plopp.
 6. **Kräftemessen** wie heute. Neu: Pro Seite kämpft das Wesen mit dem höchsten *Gesamtwert* (inklusive Boni).
 7. Wirbel-Sterne und Kombo zählen. Im Wirbelwerk dreht danach die Drehscheibe. Dann der nächste Zug.
+
+### 2.4 Gegen das Im-Kreis-Schubsen: Erobern, Wurf-Zähler, ein Wesen zurück (Dez. 2026)
+
+**Problem (gemessen, 150 Partien Eule gegen Eule):** leicht Median 18 Würfe (p90 35, max 58), schlau 11 (p90 18, max 29).
+Platten gab es nur per Kampf; allein auf einer Platte passierte nichts, rausgeschubst war straflos, leere Hand rief **alle** Wesen zurück –
+„ich schubs dich, du schubst mich“.
+
+- **Halten / Erobern** (`model/conquest.ts`): Steht am Ende deines Zugs (nach Plopp und Kämpfen) **nur** deine Seite auf einer freien Platte,
+  hältst du sie: Fahne in deiner Farbe über dem Wesen, tickender Ring, beim ersten Mal „🚩 Halt durch!“. Der Gegner hat **einen** Zug.
+  Steht danach immer noch nur deine Seite darauf, heißt es zu Beginn deines nächsten Zugs **„EROBERT!“**: Platte gehört dir, zählt für die 3,
+  deine Wesen darauf kommen zurück in die Hand, **kein Herz weg**, Fanfare, die Fahne rammt sich in die Platte.
+  Wird der Halter rausgeschubst, beginnt das Halten neu. Kommt ein Gegner dazu: Kampf wie bisher (bleibt stärker: Platte **und** −1 ♥ beim Verlierer).
+- **Wurf-Zähler:** je Seite `SCORING.throwsPerSide` = 9 Würfe (Zurücklegen zählt nicht), als kleine Kugeln im Kopf, „Noch 3!“ und „Letzter Wurf!“.
+  Hat eine Seite keine Würfe mehr, wird ihr Zug übersprungen (ihr Halten gilt dann als überstanden).
+- **Schlussgong:** beide leer → erst überstandenes Halten auflösen, dann gewinnt, wer mehr Platten hat. Gleichstand → mehr eigene Wesen auf Platten
+  → mehr Herzen → wer die letzte Platte geholt hat → wer nicht angefangen hat. Der Siegerbildschirm nennt den Grund („🔔 Schlussgong! 2:1 Platten“).
+- **Ein Wesen zurück:** Hand leer → nur **eins** kommt zurück: bevorzugt eins, das sich eine Platte mit einem Team-Kollegen teilt, sonst das zuerst gelandete.
+- **Übungswiese:** Erobern und Wurf-Zähler sind aus (`Rules`), nur Lektion 10 „Erobern“ schaltet Erobern an – die Übungs-Eule wirft dort sichtbar daneben.
+
+**Nachher (150 gesäte Partien je Stufe):**
+
+| | Würfe Median / p90 / max | raus | zurück | Kämpfe | erobert | Ende: 3 Platten / Gong |
+|---|---|---|---|---|---|---|
+| leicht vorher | 18 / 35 / 58 | 5,3 | 0,8 | 3,8 | – | 150 / – |
+| leicht nachher | **9 / 14 / 18** | 2,3 | 0 | 1,7 | 2,5 | **145 / 5** |
+| schlau vorher | 11 / 18 / 29 | 3,2 | 0 | 3,6 | – | 150 / – |
+| schlau nachher | **12 / 18 / 18** | 4,0 | 0 | 3,0 | 0,5 | **123 / 27** |
+
+Zwei schlaue Eulen verteidigen sich fast perfekt (Halter rausschubsen), darum erobern sie selten und spielen öfter bis zum Gong –
+deshalb hält die schlaue Eule wenig vom eigenen Halten (`OWL.schlau.hold` 20), verteidigt aber voll (`defend` 110).
+Mit `hold` 70 endeten 60 % der schlauen Partien am Gong (Median 18).
 
 ## 3. Sechs Elemente
 
@@ -287,6 +319,8 @@ Alte Würfe gelten weiter mit `start 0, kick null, plopp 0, mega false`.
 - **Technik:** Eine reine Funktion `resolveThrow(klon, wurf)` rechnet Physik und Nach-dem-Rollen (§ 2.3) ohne Zeit und Ereignisse. Spiel und Eule nutzen dieselbe.
   Würfel (Güte) zuerst, dann planen. Seed-RNG, damit Tests stabil sind.
 - **Bewertung** (`judge`, Erweiterung): Kampf gewonnen (alle Boni) +120 · verloren −40 · freie Platte +45 · eigenes Element +20 · Gegner raus oder getauscht +35 · eigenes Wesen raus −35 · Heil mit müdem Wesen +25 · Mitte +15.
+  **Erobern (§ 2.4):** eigenes Halten +`hold` (leicht 35, schlau 20) · Gegner erobert gleich −`defend` (leicht 55, schlau 110) → Halter rausschubsen oder danebenstellen ·
+  selbst erobert +100 · Partie gewonnen/verloren (Schlussgong in der Rechnung) ±400. Die Rechnung läuft bis zum Beginn des Gegnerzugs, Würfe-übrig stecken damit drin.
 - **Rechenzeit:** Stufe 1 grob, nur die besten 3 genau. Ziel ≤ 150 ms auf dem Tablet. Notfalls über mehrere Bilder verteilen, die Eule „denkt“ ohnehin 900 ms.
 
 ## 9. Balance & Konfig

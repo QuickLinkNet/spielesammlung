@@ -23,7 +23,8 @@ export interface BoardRoundProps<O> {
   /** Zählt hoch – z. B. wer anfängt wechselt jede Runde */
   round: number
   /** Spielende: IDs der Gewinner (leer = unentschieden) */
-  onDone: (winnerIds: number[]) => void
+  /** detail = optionaler Satz für den Siegerbildschirm, z. B. warum die Runde endete */
+  onDone: (winnerIds: number[], detail?: string) => void
   onBack: () => void
 }
 
@@ -64,6 +65,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
   const [inSetup, setInSetup] = useState(false)
   const [round, setRound] = useState(0)
   const [winnerIds, setWinnerIds] = useState<number[] | null>(null)
+  const [doneDetail, setDoneDetail] = useState<string | null>(null)
   const [showResult, setShowResult] = useState(false)
 
   // Kurz das Brett mit der Gewinnreihe zeigen, dann der Siegerbildschirm.
@@ -73,8 +75,9 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
     return () => window.clearTimeout(t)
   }, [winnerIds])
 
-  const onDone = useCallback((ids: number[]) => {
+  const onDone = useCallback((ids: number[], detail?: string) => {
     setWinnerIds((prev) => prev ?? ids)
+    setDoneDetail((prev) => prev ?? detail ?? null)
   }, [])
 
   // Ergebnis genau einmal speichern – nur echte Konten.
@@ -84,10 +87,10 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
     onFinish(humans.map((s) => ({ userId: s.user.id, score: winnerIds.includes(s.user.id) ? 1 : 0, won: winnerIds.includes(s.user.id) })))
   }, [showResult]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const next = () => { setWinnerIds(null); setShowResult(false); setRound((r) => r + 1) }
+  const next = () => { setWinnerIds(null); setDoneDetail(null); setShowResult(false); setRound((r) => r + 1) }
 
   const begin = (s: Seat[], o: O) => { setLast({ seats: s, options: o }); setOptions(o); setSeats(withDistinctColors(s)); next() }
-  const toSetup = () => { setWinnerIds(null); setShowResult(false); setSeats(null); setInSetup(true) }
+  const toSetup = () => { setWinnerIds(null); setDoneDetail(null); setShowResult(false); setSeats(null); setInSetup(true) }
 
   const openRoom = async () => {
     try { setRoomCode((await roomsApi.create(gameId, online?.roomOptions?.(options) ?? {})).code) } catch (e) { toast(errorMessage(e), 'error') }
@@ -133,7 +136,7 @@ export function BoardGame<O>({ gameId, title, setup, defaultOptions, renderOptio
       </div>
       {showResult && (
         <GameResult winners={winners.length ? winners : humans} title={resultTitle}
-          detail={botWon ? 'Nochmal? Diesmal schaffst du es! 💪' : 'Super gemacht!'}
+          detail={[doneDetail, botWon ? 'Nochmal? Diesmal schaffst du es! 💪' : 'Super gemacht!'].filter(Boolean).join(' · ')}
           extra={<RoundStickers gameId={gameId} users={humans}
             awards={humans.map((u) => ({ userId: u.id, perfect: winners.length === 1 && winners[0].id === u.id, levelUp: false }))} />}>
           <Button size="lg" color="var(--color-success)" onClick={next}>Nochmal 🔁</Button>

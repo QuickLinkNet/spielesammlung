@@ -6,9 +6,10 @@ import { SCORING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
 import type { TrickLevel } from '../config/tricks'
 import type { Team } from '../model/teams'
+import { throwsLeft } from '../model/match'
 import { tipFor } from '../model/tips'
-import type { Side } from '../model/types'
-import { startText } from '../play/messages'
+import type { OverReason, Side } from '../model/types'
+import { overReasonText, startText } from '../play/messages'
 import type { Names } from '../play/messages'
 import type { MatchController } from '../play/MatchController'
 import { useMatch, useMatchFeedback } from '../play/useMatch'
@@ -30,7 +31,8 @@ interface Props {
   /** Teams [du, Eule], Platz 1 = Anführer */
   teams: readonly [Team, Team]
   starter: Side
-  onOver: (winner: Side) => void
+  /** detail = Grund (z. B. „Schlussgong! 2:1 Platten“), null bei 3 Platten */
+  onOver: (winner: Side, detail: string | null) => void
   onBack: () => void
   /** Übungswiese: eigener Steuerer, Trainer statt Hinweis-Zeile, Welt → Bildschirm für Hervorhebungen */
   create?: () => MatchController
@@ -43,7 +45,8 @@ export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBa
   const match = useMatch(starter, level, mode, teams, create)
   const s = match.state
   const names: Names = useMemo(() => ['Du', owl.name], [owl.name])
-  const message = useMatchFeedback(match, names, startText(starter, names), onOver)
+  const over = useCallback((winner: Side, reason: OverReason) => onOver(winner, overReasonText(reason)), [onOver])
+  const message = useMatchFeedback(match, names, startText(starter, names), over)
   const colors = useMemo((): [string, string] => [me.color, owl.color], [me.color, owl.color])
   const lastHit = useRef(0)
 
@@ -58,7 +61,8 @@ export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBa
   const myTurn = s.turn === 0 && s.phase === 'aim'
   return (
     <main className={styles.screen}>
-      <MatchHud players={[me, owl]} score={s.score} goal={SCORING.platesToWin} turn={s.phase === 'over' ? null : s.turn} onBack={onBack} />
+      <MatchHud players={[me, owl]} score={s.score} goal={SCORING.platesToWin} turn={s.phase === 'over' ? null : s.turn}
+        throwsLeft={[throwsLeft(s, 0), throwsLeft(s, 1)]} onBack={onBack} />
       <div className={styles.stage} data-tut="feld">
         <ArenaView driver={match} colors={colors} onHit={hit} projectorRef={projectorRef} />
         {!coach && <p key={message.n} className={styles.message} role="status">{message.text}</p>}

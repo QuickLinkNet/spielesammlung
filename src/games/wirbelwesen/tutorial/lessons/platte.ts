@@ -4,10 +4,10 @@ import { missed, plateWonByMe, plopped } from './helpers.ts'
 /** Platte vorn links (deine Element-Platte) – hier steht der Übungs-Gegner. */
 export const NEAR_PLATE = 3
 
-/** 4 · Platte erobern: zu einem Gegner auf die Platte rollen → Kräftemessen. */
+/** 4 · Kampf um die Platte: zu einem Gegner auf die Platte rollen → Kräftemessen. */
 export const platte: Lesson = {
   id: 'platte',
-  titel: 'Platte erobern',
+  titel: 'Kampf um die Platte',
   icon: '🏆',
   intro: 'Pustel steht auf einer Kraftplatte. Hol sie dir!',
   lob: 'Die Platte gehört dir!',

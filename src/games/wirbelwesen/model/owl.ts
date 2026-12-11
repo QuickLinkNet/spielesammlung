@@ -2,9 +2,9 @@ import { LAUNCH } from '../config/arena.ts'
 import { OWL, PHYSICS } from '../config/balance.ts'
 import type { OwlLevel } from '../config/balance.ts'
 import { abilityJudge } from './abilityEffects.ts'
-import { hand } from './match.ts'
+import { hand, throwBall } from './match.ts'
 import { plateAt } from './physics.ts'
-import { cloneMatch, resolveThrow } from './resolve.ts'
+import { cloneMatch, resolveThrow, rollOut } from './resolve.ts'
 import type { Rng } from './seed.ts'
 import { nearestStep, rollGrade, spinOf } from './tricks.ts'
 import type { MatchEvent, MatchState, Side, Throw } from './types.ts'
@@ -37,7 +37,7 @@ export function planOwlThrow(s: MatchState, level: OwlLevel, rng: Rng = Math.ran
       sim.phase = 'aim'
       const events = resolveThrow(sim, t, dt)
       const smart = cfg.abilities ? abilityJudge(sim, events, side) : 0
-      tried.push({ score: judge(sim, events, side) + smart + rng() * 4, t })
+      tried.push({ score: judge(sim, events, side, cfg) + smart + rng() * 4, t })
     }
   }
   tried.sort((a, b) => b.score - a.score)
@@ -50,11 +50,48 @@ export function planOwlThrow(s: MatchState, level: OwlLevel, rng: Rng = Math.ran
   }
 }
 
-/** Wie gut ist das Ergebnis eines gedachten Zugs? after = Partie nach dem Zug, events = was dabei passierte. */
-function judge(after: MatchState, events: MatchEvent[], side: Side): number {
+/**
+ * Übungswiese (Lektion „Erobern“): ein Wurf, der sicher daneben geht und nichts anrempelt –
+ * die gehaltene Platte des Kindes bleibt stehen; von allen solchen der, der am schnellsten still liegt. null = keiner gefunden.
+ */
+export function planMiss(s: MatchState, side: Side): Throw | null {
+  const unit = hand(s, side)[0]
+  if (!unit) return null
+  const from = LAUNCH[side]
+  let best: { t: Throw; steps: number } | null = null
+  for (const power of [0.25, 0.35, 0.5, 0.7, 0.9]) {
+    for (const turn of [0.55, -0.55, 0.8, -0.8, 1.1, -1.1, 0.3, -0.3]) {
+      const angle = Math.atan2(300 - from.y, 300 - from.x) + turn
+      const t: Throw = { slot: unit.slot, angle, power, spin: 0, start: 0, kick: null, plopp: 0, mega: false }
+      const sim = cloneMatch(s)
+      sim.turn = side
+      sim.phase = 'aim'
+      const events = resolveThrow(sim, t)
+      if (!events.some((e) => e.type === 'miss') || events.some((e) => e.type === 'pushedOut' || e.type === 'plopp')) continue
+      // kurz rollen lassen: ein Kind wartet nicht gern auf eine trödelnde Kugel
+      const roll = cloneMatch(s)
+      roll.turn = side
+      roll.phase = 'aim'
+      throwBall(roll, t)
+      const steps = rollOut(roll)
+      if (!best || steps < best.steps) best = { t, steps }
+    }
+  }
+  return best?.t ?? null
+}
+
+/**
+ * Wie gut ist das Ergebnis eines gedachten Zugs? after = Partie nach dem Zug, events = was dabei passierte –
+ * bis zum Beginn des Gegnerzugs: dort erobert der Gegner, was er noch hält (= nicht verteidigt), oder der Schlussgong fällt.
+ * sense = OWL[level].hold/defend: wie ernst Halten/Erobern genommen wird.
+ */
+function judge(after: MatchState, events: MatchEvent[], side: Side, sense: { hold: number; defend: number }): number {
   let score = 0
   for (const e of events) {
     if (e.type === 'miss') score -= 30
+    else if (e.type === 'hold' && e.side === side) score += sense.hold
+    else if (e.type === 'conquer') score += e.side === side ? 100 : -sense.defend
+    else if (e.type === 'over') score += e.winner === side ? 400 : -400
     else if (e.type === 'pushedOut') score += e.unit.side === side ? -35 : 35
     else if (e.type === 'plateWon') score += e.side === side ? 120 : -40
     else if (e.type === 'plopp' && e.body.unit.side === side && after.bodies.includes(e.body)) {

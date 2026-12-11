@@ -55,7 +55,25 @@ export interface Plate {
   /** Element-Platte, die der Anführer dieser Seite gefärbt hat (el1 = 0, el2 = 1) – sonst null */
   leader: Side | null
   wonBy: Side | null
+  /** Halten (Erobern): nur diese Seite steht hier seit dem Ende ihres Zugs – überlebt es einen Gegnerzug, gehört ihr die Platte */
+  held: Side | null
+  /** Platz des Wesens, das hält (wird es rausgeschubst, beginnt das Halten neu) */
+  holder: number | null
 }
+
+/** Regeln einer Partie: Übungswiese schaltet Erobern und Wurf-Zähler ab (außer in der Erobern-Lektion). */
+export interface Rules {
+  /** allein auf einer Platte einen Gegnerzug überstehen = Platte erobert */
+  conquer: boolean
+  /** jede Seite hat SCORING.throwsPerSide Würfe, danach Schlussgong */
+  throwLimit: boolean
+}
+
+/** Warum die Partie vorbei ist: 3 Platten · Schlussgong (mit Stand und ggf. Gleichstand-Regel) · keine Wesen mehr */
+export type OverReason =
+  | { kind: 'plates' }
+  | { kind: 'gong'; score: [number, number]; tie: 'field' | 'hearts' | 'last' | 'start' | null }
+  | { kind: 'out' }
 
 /** Wirbel-Kick (kommt in Etappe 5): Rechenschritte seit dem Wurf, Seite. */
 export interface Kick {
@@ -121,6 +139,13 @@ export interface MatchState {
   spinSteps: [number, number]
   /** alle Würfe der Partie (der letzte bekommt seine Plopp-Güte erst nach dem Plopp) */
   throws: Throw[]
+  rules: Rules
+  /** Würfe übrig je Seite (nur mit rules.throwLimit) */
+  throwsLeft: [number, number]
+  /** wer angefangen hat (letzter Gleichstand-Entscheid beim Schlussgong) */
+  starter: Side
+  /** wer zuletzt eine Platte geholt hat (Kampf oder Erobern) */
+  lastPlate: Side | null
 }
 
 export type MatchEvent =
@@ -131,10 +156,18 @@ export type MatchEvent =
   | { type: 'battle'; battle: Battle }
   | { type: 'battleStep'; battle: Battle }
   | { type: 'plateWon'; plate: Plate; side: Side; exhausted: Unit | null; battle: Battle }
-  | { type: 'recall'; side: Side }
+  /** Hand war leer: dieses eine Wesen kommt zurück */
+  | { type: 'recall'; side: Side; unit: Unit }
+  /** Zugende: unit steht allein auf der Platte – hält sie einen Gegnerzug durch, ist sie erobert */
+  | { type: 'hold'; plate: Plate; side: Side; unit: Unit }
+  /** Halten geschafft: Platte gehört side, die Wesen darauf gehen zurück in die Hand (kein Herzverlust) */
+  | { type: 'conquer'; plate: Plate; side: Side; units: Unit[] }
+  /** side hat keine Würfe mehr, der Zug geht gleich weiter */
+  | { type: 'pass'; side: Side }
   | AbilityEvent
-  | { type: 'turn'; side: Side }
-  | { type: 'over'; winner: Side }
+  /** left = Würfe übrig (null = ohne Wurf-Zähler) */
+  | { type: 'turn'; side: Side; left: number | null }
+  | { type: 'over'; winner: Side; reason: OverReason }
 
 /** Zusammenstoß (für Funken + Ton) */
 export interface Hit {

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newMatch, plopp, settle, throwBall } from '../model/match.ts'
+import { newMatch, nextTurn, plopp, settle, throwBall } from '../model/match.ts'
+import { planMiss } from '../model/owl.ts'
+import { resolveThrow } from '../model/resolve.ts'
 import type { Battle, Body, MatchState, Plate, Unit } from '../model/types.ts'
 import { LESSONS, lessonById } from './lessons/index.ts'
 import { NEAR_PLATE } from './lessons/platte.ts'
@@ -56,14 +58,20 @@ const SCRIPTS: Record<string, (s: MatchState) => Scripted[]> = {
     { type: 'miss', unit },
     { type: 'ability', ability: 'superkurve', side: 0, unit, x: 0, y: 0 },
     { type: 'ability', ability: 'boee', side: 0, unit, x: 0, y: 0 },
-    { type: 'pushedOut', unit }, { type: 'turn', side: 1 },
+    { type: 'pushedOut', unit }, { type: 'turn', side: 1, left: null },
+  ],
+  erobern: () => [
+    { type: 'miss', unit }, { type: 'hold', plate: plate(NEAR_PLATE), side: 0, unit },
+    { type: 'turn', side: 0, left: null }, { type: 'hold', plate: plate(NEAR_PLATE), side: 0, unit },
+    { type: 'conquer', plate: plate(NEAR_PLATE), side: 0, units: [unit] },
   ],
 }
 
-test('9 Lektionen, eindeutige ids, kurze Sätze, jede hat ein Skript', () => {
-  assert.equal(LESSONS.length, 9)
-  assert.equal(new Set(LESSONS.map((l) => l.id)).size, 9)
+test('10 Lektionen, eindeutige ids, kurze Sätze, jede hat ein Skript', () => {
+  assert.equal(LESSONS.length, 10)
+  assert.equal(new Set(LESSONS.map((l) => l.id)).size, 10)
   assert.equal(LESSONS[8].id, 'faehigkeiten')
+  assert.equal(LESSONS[9].id, 'erobern')
   for (const l of LESSONS) {
     assert.ok(SCRIPTS[l.id], `Skript fehlt: ${l.id}`)
     for (const st of l.schritte) {
@@ -150,4 +158,35 @@ test('Fähigkeiten-Lektion: Federsaus auf Huschels Platte löst die Böe wirklic
   const r = new TutorialRunner(lessonById('faehigkeiten')!)
   events.forEach((e) => r.handle(e, { state: s, team: null }))
   assert.equal(r.index, 1, 'Böe zählt als geschafft')
+})
+
+test('Erobern-Lektion: allein auf der Platte, Übungs-Eule wirft daneben → EROBERT!', () => {
+  const lesson = lessonById('erobern')!
+  const setup = lesson.setup
+  assert.ok(setup.scene === 'arena' && setup.erobern)
+  const s = newMatch(0, ['leicht', 'leicht'], practiceTeams(setup), { conquer: true, throwLimit: false })
+  const r = new TutorialRunner(lesson)
+  const ctx = { state: s, team: null }
+  throwBall(s, { slot: 0, power: 0.1, angle: -Math.PI / 2, spin: 0 })
+  Object.assign(s.thrown as Body, { x: s.plates[NEAR_PLATE].x, y: s.plates[NEAR_PLATE].y, vx: 0, vy: 0 })
+  const mine = [...settle(s), ...plopp(s, 0)]
+  mine.forEach((e) => r.handle(e, ctx))
+  assert.equal(r.index, 1, 'hält die Platte')
+  const miss = planMiss(s, 1)
+  assert.ok(miss, 'Übungs-Eule findet einen Wurf daneben')
+  const owl = resolveThrow(s, miss)
+  assert.ok(owl.some((e) => e.type === 'miss'))
+  owl.forEach((e) => r.handle(e, ctx))
+  assert.equal(r.done, true)
+  assert.equal(s.plates[NEAR_PLATE].wonBy, 0)
+})
+
+test('Übungswiese ohne Erobern: allein auf der Platte bleibt einfach stehen', () => {
+  const s = newMatch(0, ['leicht', 'leicht'], undefined, { conquer: false, throwLimit: false })
+  throwBall(s, { slot: 0, power: 0.1, angle: -Math.PI / 2, spin: 0 })
+  Object.assign(s.thrown as Body, { x: s.plates[NEAR_PLATE].x, y: s.plates[NEAR_PLATE].y, vx: 0, vy: 0 })
+  settle(s); plopp(s, 0)
+  nextTurn(s)
+  assert.equal(s.plates[NEAR_PLATE].wonBy, null)
+  assert.equal(s.score[0], 0)
 })

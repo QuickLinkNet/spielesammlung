@@ -55,6 +55,11 @@ export const SCORING = {
   /** Element schlägt Gegner-Element */
   elementBonus: 80,
   platesToWin: 3,
+  /**
+   * Würfe je Seite, dann Schlussgong (Zurücklegen zählt nicht). Mehr = längere Partien, weniger = öfter Gong statt 3 Platten.
+   * Im HUD als Kugeln je Seite; „Noch 3!“ und „Letzter Wurf!“ werden angesagt.
+   */
+  throwsPerSide: 9,
   hearts: 3,
   /** müde: so viel Kraft weniger je fehlendem Herz */
   tiredPerHeart: 30,
@@ -65,14 +70,17 @@ export const SCORING = {
  * exact = rechnet im Kopf mit derselben Schrittweite wie das Spiel (trifft genauer, braucht doppelt so viel Rechenzeit).
  * start/plopp = Würfel für Blitzstart und Super-Plopp: Chance auf Güte [normal, gut, perfekt].
  * mode = Zeitfenster, nach denen ihr Spann- und Plopp-Ring laufen (zum Zuschauen).
+ * hold = Wert „ich halte allein eine Platte“ · defend = Strafe „der Gegner erobert gleich“ (→ Halter rausschubsen oder danebenstellen).
+ *   schlau verteidigt voll, hält aber wenig vom eigenen Halten (sonst schubsen zwei schlaue Eulen nur noch und es endet am Schlussgong);
+ *   leicht hält gern (Kinder sehen Erobern) und verteidigt nur halb.
  * counterPick = Team-Wahl: false = zufällig (3 verschiedene Elemente) · true = kontert deinen Anführer und dein 2. Wesen.
  * abilities = bewertet Fähigkeiten mit (Team-Wahl: ABILITY_PICK, Wurf: ABILITY_JUDGE in config/abilities.ts) –
  *   leicht nicht: dort wirken sie in der Rechnung nur „aus Versehen“.
  */
 export const OWL = {
-  leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false,
+  leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false, hold: 35, defend: 55,
     start: [0.5, 0.35, 0.15], plopp: [0.5, 0.35, 0.15], mode: 'leicht', counterPick: false, abilities: false },
-  schlau: { tries: 40, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true,
+  schlau: { tries: 40, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true, hold: 20, defend: 110,
     start: [0.1, 0.4, 0.5], plopp: [0.1, 0.4, 0.5], mode: 'normal', counterPick: true, abilities: true },
 } as const
 export type OwlLevel = keyof typeof OWL

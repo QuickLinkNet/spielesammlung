@@ -7,6 +7,20 @@ Spieldesign (MVP, 6 Etappen): `docs/wirbelwesen-spieldesign.md` · Pitch: `docs/
 **Stand: Etappe E3 „Fähigkeiten“** (auf E1 „Wurf-Gefühl“ + E2 „Elemente & Team“) – alle 12 Fähigkeiten wirken,
 mit Popups, Bonus-Zeilen im Kampf, Immunität, Eulen-Wertung und Balance-Test; dazu 6 Elemente, 12 Wesen, Team-Wahl mit Anführer,
 Element-Platten, müde, Drall-Rad, Zurücklegen, Element-Duell im Kampf.
+Dazu (Dez. 2026) Regeln gegen das Im-Kreis-Schubsen: **Erobern**, **Wurf-Zähler + Schlussgong**, **nur ein Wesen zurück** (unten).
+
+## Regeln: Platten holen und Partie-Ende
+
+- **Kampf:** Stehen beide Seiten auf einer Platte → Kräftemessen. Sieger holt die Platte, Verlierer −1 ♥.
+- **Erobern:** Steht am Ende deines Zugs **nur** deine Seite auf einer freien Platte → du **hältst** sie (Fahne in deiner Farbe, tickender Ring,
+  „🚩 Halt durch!“). Übersteht das einen Gegnerzug (nicht rausgeschubst, kein Gegner dazu), heißt es zu Beginn deines Zugs **„EROBERT!“**:
+  Platte gehört dir, Wesen zurück in die Hand, kein Herz weg. Rausgeschubst → Halten beginnt neu. Gegner kommt dazu → Kampf.
+- **3 Platten** (Kampf oder Erobern) gewinnen.
+- **Wurf-Zähler:** 9 Würfe je Seite (Kugeln unter dem Namen im Kopf), Zurücklegen zählt nicht. „Noch 3!“, „Letzter Wurf!“.
+  Keine Würfe mehr → Zug wird übersprungen. **Beide leer → Schlussgong:** überstandenes Halten zählt noch, dann mehr Platten gewinnt;
+  Gleichstand → mehr Wesen auf Platten → mehr Herzen → letzte Platte geholt → wer nicht angefangen hat. Der Siegerbildschirm nennt den Grund.
+- **Hand leer:** nur **ein** Wesen kommt zurück (bevorzugt eins, das sich eine Platte mit einem Kollegen teilt, sonst das zuerst gelandete).
+- Übungswiese: Erobern und Wurf-Zähler aus – außer Lektion 10 „Erobern“ (Erobern an, Übungs-Eule wirft daneben).
 
 ## Vor der Partie: Team-Wahl (E2)
 
@@ -65,6 +79,8 @@ Die Eule würfelt ihre Güte (leicht: meist normal, schlau: oft perfekt) – Rin
 |---|---|
 | Drall-Stufen (`SPIN_STEPS`), Dreh-Tempo der Anzeige, Zeitfenster der Tricks, Wucht, Plopp-Stern, Bahn-Punkte je Modus | `config/tricks.ts` |
 | Physik, Wurfstärke, Ablage-Zone (`THROW.putBack`), Boni, müde (`tiredPerHeart`), Platten zum Sieg, Herzen, Eule (Würfel, Konter), Pausen, Zeitlupe | `config/balance.ts` |
+| Würfe je Seite bis zum Schlussgong (`SCORING.throwsPerSide`, 9) · wie gern die Eule hält/verteidigt (`OWL.*.hold` / `defend`) | `config/balance.ts` |
+| Erobern/Wurf-Zähler an/aus (`Rules`, Standard `FULL_RULES` in `model/match.ts`; Übungswiese: `setup.erobern`) | `model/match.ts`, Lektion |
 | Wesen (Name, Element, Kraft/Tempo/Drall, Fähigkeit), Start-Teams | `config/creatures.ts` |
 | Fähigkeiten: Name, Symbol, Erklärung, Popup-Satz, Ton, alle Wirkungs-Zahlen (`ABILITY`), Eulen-Wertung | `config/abilities.ts` |
 | Spielfeld: Größe, Startplätze, Lage und Art der Platten (`el1`/`el2`/`shield`) | `config/arena.ts` |
@@ -83,6 +99,7 @@ Im Live-Build gibt es das nicht.
 
 - `model/` – reine Spiel-Logik ohne Grafik/Uhr, mit Node-Tests (`*.test.ts`):
   - `match.ts` Ablauf (werfen → rollen → settle → Plopp-Ring → plopp → Kampf → nächster Zug), `physics.ts`, `rules.ts`
+  - `conquest.ts` Halten/Erobern (Zugende/Zugbeginn), ein Wesen zurückrufen, Schlussgong-Sieger
   - `tricks.ts` Güte aus Millisekunden (Blitzstart, Super-Plopp), Drall-Stufen, Eulen-Timing
   - `teams.ts` Team-Wahl: rein/raus, Anführer, Zufall, Eulen-Draft (Konter)
   - `resolve.ts` `cloneMatch` + `resolveThrow`: einen Zug komplett nachrechnen – **Spiel und Eule nutzen dieselben Bausteine**
@@ -92,7 +109,7 @@ Im Live-Build gibt es das nicht.
 - `play/` – `MatchController` (Takt, Ringe, Pausen, Zeitlupe, Eule – misst die Zeit, gibt nur Güten 0/1/2 in die Partie),
   `driver.ts` (`ArenaDriver`-Schnittstelle + alle Ereignisse), `teamDraft.ts` (Team-Wahl + Eulen-Draft), `lastTeam.ts`, React-Hooks, Texte
 - `scene/` – three.js-Arena in kleinen Bausteinen: Bühne, Platten, Klapp-Kugel, Wesen, Funken, Zielhilfe mit Spann-Ring, Drall-Drehung und Ablage-Zone,
-  `trickLayer` (Plopp-Ring, Sterne, Schriftzüge, Vignette), `sling` (Finger → Partie)
+  `trickLayer` (Plopp-Ring, Sterne, Schriftzüge, Vignette), `holdLayer` (Fahne + tickender Ring beim Halten, Fahne rammt bei „EROBERT!“), `sling` (Finger → Partie)
 - `art/` – Bilder/Modelle + Platzhalter-Zeichner
 - `components/` – React: Arena-Leinwand, Drall-Rad (+ Eulen-Plakette), Wesen-Karte/-Leiste, Kopfzeile, Kampf mit Element-Duell,
   Spielbildschirm; `components/team/` Team-Wahl (Karten, Plätze, Element-Rad, Enthüllung)
@@ -111,12 +128,17 @@ Seite 0 = du, 1 = Gegner.
 | Wurf + Blitzstart-Güte | `{ type: 'throw', side, unit, start, spin }` (start 0/1/2) |
 | Plopp-Güte, auf welcher Platte | `{ type: 'plopp', body, grade, plate }` (grade 0/1/2) |
 | Kampf beginnt (inkl. Element-Vorteil) | `{ type: 'battle', battle }` mit `battle.advantage` (Seite oder null), `battle.power[].bonuses` |
-| Kampf-Ergebnis / Platte erobert | `{ type: 'plateWon', plate, side, exhausted, battle }` |
+| Kampf-Ergebnis / Platte im Kampf geholt | `{ type: 'plateWon', plate, side, exhausted, battle }` |
+| Halten beginnt (Zugende allein auf Platte) | `{ type: 'hold', plate, side, unit }` |
+| Erobert (Halten überstanden) | `{ type: 'conquer', plate, side, units }` |
+| Ein Wesen zurück (Hand war leer) | `{ type: 'recall', side, unit }` |
+| Zug beginnt / übersprungen (keine Würfe) | `{ type: 'turn', side, left }` (left = Würfe übrig oder null) · `{ type: 'pass', side }` |
+| Partie vorbei | `{ type: 'over', winner, reason }` (reason: `plates` · `gong` mit Stand und Gleichstand-Regel · `out`) |
 | Team: rein / raus / Anführer / Zufall oder letztes | `teamPick` · `teamDrop` · `leader` · `teamSet` (alle mit `team`) |
 | Fähigkeit ausgelöst | `{ type: 'ability', ability, side, unit, x, y, target? }` (eins je Auslösen, Physik-Fähigkeiten höchstens 1× je Wurf; target = Gegner bei Platztausch; Zielstrahl beim Greifen) |
 | Teams fertig (nach dem Eulen-Draft) | `{ type: 'teamsReady', teams, leaders }` |
 
-Außerdem: `flash` (Spann-Ring blitzt), `ring` (Plopp-Ring startet), `slowmo`, `miss`, `pushedOut`, `recall`, `turn`, `over`.
+Außerdem: `flash` (Spann-Ring blitzt), `ring` (Plopp-Ring startet), `slowmo`, `miss`, `pushedOut`.
 
 Härtungen bleiben: nur ein Finger zählt, Pause im Hintergrund (auch mitten im Plopp-Ring – er startet danach neu),
 Notbremse nach 20 s, Neuaufbau bei Grafik-Fehlern, `frameWatch` senkt die Auflösung auf schwachen Tablets.
@@ -124,8 +146,9 @@ Notbremse nach 20 s, Neuaufbau bei Grafik-Fehlern, `frameWatch` senkt die Auflö
 
 ## 🎓 Übungswiese (Tutorial)
 
-Lobby → **🎓 Üben** (ohne Stern: „Neu hier? Erst üben!“) → Karte mit 9 Stationen (9 = Fähigkeiten: Federsaus pustet Huschel weg) → Lektion mit Trainerin **Funzel** (Glimmling).
-Weiter geht es nur mit dem echten Ereignis; nach 2 Fehlversuchen oder 8 s Pause kommt ein Tipp. Eule passiv (`MatchOptions.passive`),
+Lobby → **🎓 Üben** (ohne Stern: „Neu hier? Erst üben!“) → Karte mit 10 Stationen (9 = Fähigkeiten: Federsaus pustet Huschel weg · 10 = Erobern: allein auf der Platte, Eule wirft daneben, „EROBERT!“) → Lektion mit Trainerin **Funzel** (Glimmling).
+Weiter geht es nur mit dem echten Ereignis; nach 2 Fehlversuchen oder 8 s Pause kommt ein Tipp. Eule passiv (`MatchOptions.passive`; mit `misses` wirft sie sichtbar daneben),
+ohne Wurf-Zähler, Erobern nur mit `setup.erobern`,
 Übungs-Gegner stehen auf Platten (`tutorial/setup.ts`). Sterne je Konto in localStorage, alle → Sticker „Übungs-Meister“ 🎓 (wer ihn mit 8/8 schon hat, behält ihn).
 Ablauf: `tutorial/runner.ts` (Node-Tests) · Daten: `tutorial/lessons/*.ts` · Anzeige: `tutorial/components/`.
 

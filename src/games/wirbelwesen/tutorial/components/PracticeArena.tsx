@@ -21,14 +21,17 @@ interface Props {
 }
 
 /**
- * Übungs-Arena: echte Partie im Modus Leicht, die Eule bleibt passiv (ihr Zug kommt sofort zurück),
+ * Übungs-Arena: echte Partie im Modus Leicht, die Eule bleibt passiv (ihr Zug kommt sofort zurück; Lektion „Erobern“: sie wirft daneben),
+ * ohne Wurf-Zähler, Erobern nur, wenn die Lektion es will (setup.erobern),
  * Übungs-Gegner stehen auf ihren Platten – und stehen wieder da, wenn sie weggeschubst wurden.
  * Vor jedem eigenen Zug ist das Feld frei (deine Kugeln wieder in der Hand).
  */
 export function PracticeArena({ me, setup, onEvent, onArena, onBack, coach }: Props) {
   const teams = useMemo(() => practiceTeams(setup), [setup])
   const [match] = useState(() => {
-    const m = new MatchController(0, 'leicht', 'leicht', teams, undefined, { passive: true })
+    const conquer = setup.erobern ?? false
+    const m = new MatchController(0, 'leicht', 'leicht', teams, undefined,
+      { passive: true, misses: conquer, rules: { conquer, throwLimit: false } })
     placeDummies(m.state, setup.gegner)
     return m
   })

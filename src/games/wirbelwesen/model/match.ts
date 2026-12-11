@@ -8,20 +8,25 @@ import type { TrickLevel } from '../config/tricks.ts'
 import { abilityEvent, curvesNow } from './abilities.ts'
 import { battleAbilityEvents, ploppEffects, rescue } from './abilityEffects.ts'
 import { makeBody, plateAt } from './physics.ts'
+import { conquer, gongWinner, recallOne, updateHolds } from './conquest.ts'
 import { bodiesOn, findBattle } from './rules.ts'
 import type { Team } from './teams.ts'
 import { clampStep } from './tricks.ts'
-import type { Body, Grade, MatchEvent, MatchState, Plate, Side, Throw, ThrowInput, Unit } from './types.ts'
+import type { Body, Grade, MatchEvent, MatchState, OverReason, Plate, Rules, Side, Throw, ThrowInput, Unit } from './types.ts'
 
 /**
  * Ablauf einer Partie als reine Zustandsübergänge (ohne Zeit, ohne Grafik):
  * zielen → werfen → rollen (physics) → settle (raus/Plopp-Ring) → plopp → evtl. Kampf → nächster Zug.
  * Jede Funktion ändert den Zustand und meldet, was passiert ist (für Ton, Text, Funken).
+ * Halten/Erobern, Zurückrufen und Schlussgong stehen in conquest.ts.
  */
+
+/** Normale Partie: Erobern und Wurf-Zähler an. */
+export const FULL_RULES: Rules = { conquer: true, throwLimit: true }
 
 /** teams = Wesen-ids je Seite [du, Gegner], Platz 0 = Anführer: färbt die Element-Platten (el1 unten, el2 oben). */
 export function newMatch(starter: Side, modes: [TrickLevel, TrickLevel] = ['normal', 'normal'],
-  teams: readonly [Team, Team] = DEFAULT_TEAMS): MatchState {
+  teams: readonly [Team, Team] = DEFAULT_TEAMS, rules: Rules = FULL_RULES): MatchState {
   const units = teams.map((team, side) => team.map((id, slot): Unit => ({
     creature: creatureById(id), side: side as Side, slot, home: true, hp: SCORING.hearts,
   }))) as [Unit[], Unit[]]
@@ -31,6 +36,7 @@ export function newMatch(starter: Side, modes: [TrickLevel, TrickLevel] = ['norm
     plates: PLATES.map((p, id) => plateFrom(p, id, leaders)),
     bodies: [], selected: [0, 0], score: [0, 0], landings: 0, thrown: null, battle: null, winner: null,
     modes: [...modes], spinSteps: [SPIN_START, SPIN_START], throws: [],
+    rules: { ...rules }, throwsLeft: [SCORING.throwsPerSide, SCORING.throwsPerSide], starter, lastPlate: null,
   }
 }
 
@@ -38,7 +44,7 @@ export function newMatch(starter: Side, modes: [TrickLevel, TrickLevel] = ['norm
 function plateFrom(p: PlateSlot, id: number, leaders: [Element, Element]): Plate {
   const leader: Side | null = p.kind === 'el1' ? 0 : p.kind === 'el2' ? 1 : null
   const kind = p.kind === 'el1' || p.kind === 'el2' ? leaders[leader as Side] : p.kind
-  return { id, x: p.x, y: p.y, kind, leader, wonBy: null }
+  return { id, x: p.x, y: p.y, kind, leader, wonBy: null, held: null, holder: null }
 }
 
 /** Drall-Rad: Stufe für eine Seite merken (gilt bis sie sie wieder ändert). */
@@ -58,7 +64,10 @@ export function fullThrow(t: ThrowInput): Throw {
 /** Wesen, die gerade geworfen werden können. */
 export const hand = (s: MatchState, side: Side) => s.units[side].filter((u) => u.home && u.hp > 0)
 
-export const canThrow = (s: MatchState) => s.phase === 'aim' && hand(s, s.turn).length > 0
+/** Würfe übrig (null = ohne Wurf-Zähler) */
+export const throwsLeft = (s: MatchState, side: Side): number | null => (s.rules.throwLimit ? s.throwsLeft[side] : null)
+
+export const canThrow = (s: MatchState) => s.phase === 'aim' && hand(s, s.turn).length > 0 && throwsLeft(s, s.turn) !== 0
 
 export function select(s: MatchState, side: Side, slot: number): boolean {
   if (!hand(s, side).some((u) => u.slot === slot)) return false
@@ -71,6 +80,7 @@ export function throwBall(s: MatchState, input: ThrowInput): MatchEvent[] {
   const unit = s.units[s.turn][t.slot]
   if (!canThrow(s) || !unit || !unit.home || unit.hp <= 0) return []
   unit.home = false
+  if (s.rules.throwLimit) s.throwsLeft[s.turn]--
   const power = Math.max(0, Math.min(THROW.maxPower, t.power)), spin = Math.max(-1, Math.min(1, t.spin))
   const body = makeBody(unit, power, t.angle, spin, t.start)
   // neuer Wurf: jede Fähigkeit darf sich wieder einmal melden
@@ -157,30 +167,47 @@ export function advanceBattle(s: MatchState): MatchEvent[] {
   for (const b of bodiesOn(s, plate)) removeBody(s, b)
   plate.wonBy = winner
   s.score[winner]++
+  s.lastPlate = winner
   loser.hp--
   s.battle = null
   const won: MatchEvent = { type: 'plateWon', plate, side: winner, exhausted: loser.hp <= 0 ? loser : null, battle }
-  if (s.score[winner] >= SCORING.platesToWin) return [won, ...finish(s, winner)]
+  if (s.score[winner] >= SCORING.platesToWin) return [won, ...finish(s, winner, { kind: 'plates' })]
   return [won, ...startBattleOrNext(s)]
 }
 
-function finish(s: MatchState, winner: Side): MatchEvent[] {
+function finish(s: MatchState, winner: Side, reason: OverReason): MatchEvent[] {
   s.phase = 'over'
   s.winner = winner
-  return [{ type: 'over', winner }]
+  return [{ type: 'over', winner, reason }]
 }
 
+/** Zug zu Ende: erst Halten prüfen (wer steht allein?), dann ist die andere Seite dran. */
 export function nextTurn(s: MatchState): MatchEvent[] {
-  const side = (1 - s.turn) as Side
+  return [...updateHolds(s, s.turn), ...beginTurn(s, (1 - s.turn) as Side)]
+}
+
+/**
+ * Zugbeginn: gehaltene Platten erobern → evtl. Sieg; keine Würfe mehr → Schlussgong (beide leer) oder weiter
+ * zur anderen Seite (ihr Halten hat diesen Zug „überstanden“); Hand leer → EIN Wesen zurück.
+ */
+function beginTurn(s: MatchState, side: Side): MatchEvent[] {
+  const foe = (1 - side) as Side
   s.turn = side
-  if (!s.units[side].some((u) => u.hp > 0)) return finish(s, (1 - side) as Side)
-  const events: MatchEvent[] = []
+  if (!s.units[side].some((u) => u.hp > 0)) return finish(s, foe, { kind: 'out' })
+  const events = conquer(s, side)
+  if (s.score[side] >= SCORING.platesToWin) return [...events, ...finish(s, side, { kind: 'plates' })]
+  if (throwsLeft(s, side) === 0) {
+    if (throwsLeft(s, foe) === 0) {
+      const { winner, reason } = gongWinner(s)
+      return [...events, ...finish(s, winner, reason)]
+    }
+    return [...events, { type: 'pass', side }, ...beginTurn(s, foe)]
+  }
   if (hand(s, side).length === 0) {
-    // Alle eigenen Wesen stehen auf dem Feld: zurückrufen, damit wieder geworfen werden kann.
-    for (const b of s.bodies.filter((x) => x.unit.side === side)) removeBody(s, b)
-    events.push({ type: 'recall', side })
+    const unit = recallOne(s, side)
+    if (unit) events.push({ type: 'recall', side, unit })
   }
   if (!hand(s, side).some((u) => u.slot === s.selected[side])) s.selected[side] = hand(s, side)[0].slot
   s.phase = 'aim'
-  return [...events, { type: 'turn', side }]
+  return [...events, { type: 'turn', side, left: throwsLeft(s, side) }]
 }

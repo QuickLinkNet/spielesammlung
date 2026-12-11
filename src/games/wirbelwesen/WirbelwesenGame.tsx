@@ -37,7 +37,7 @@ function WirbelRound({ seats, options, round, onDone, onBack }: BoardRoundProps<
       onDone={(t) => { saveTeam(me.id, t[0]); setTeams(t) }} />
   }
   return <MatchScreen me={me} owl={owl} level={level} mode={modeOf(options)} teams={teams} starter={starter}
-    onOver={(winner) => onDone([seats[winner].user.id])} onBack={onBack} />
+    onOver={(winner, detail) => onDone([seats[winner].user.id], detail ?? undefined)} onBack={onBack} />
 }
 
 /**

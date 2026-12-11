@@ -5,7 +5,7 @@ import type { SoundName } from '../../../core/sound'
 import type { OwlLevel } from '../config/balance'
 import type { TrickLevel } from '../config/tricks'
 import type { Team } from '../model/teams'
-import type { Side } from '../model/types'
+import type { OverReason, Side } from '../model/types'
 import type { DriverEvent } from './driver'
 import { MatchController } from './MatchController'
 import { eventText, hintText } from './messages'
@@ -42,6 +42,10 @@ function soundsFor(e: DriverEvent): SoundName[] {
     case 'miss': case 'pushedOut': return ['place']
     case 'battle': return ['magic']
     case 'ability': return [ABILITIES[e.ability].sound]
+    case 'hold': return ['place']
+    case 'conquer': return ['win']
+    case 'turn': return e.left === 3 || e.left === 1 ? ['cuckoo'] : []
+    case 'over': return e.reason.kind === 'gong' ? ['cuckoo'] : []
     case 'battleStep': return e.battle.step === 2 ? [e.battle.winner === 0 ? 'right' : 'place'] : []
     default: return []
   }
@@ -57,7 +61,8 @@ export interface Message {
 }
 
 /** Töne + Hinweis-Zeile zu jedem Ereignis; meldet das Spielende genau einmal. */
-export function useMatchFeedback(match: MatchController, names: Names, first: string, onOver: (winner: Side) => void): Message {
+export function useMatchFeedback(match: MatchController, names: Names, first: string,
+  onOver: (winner: Side, reason: OverReason) => void): Message {
   const [message, setMessage] = useState<Message>({ text: first, n: 0 })
   const latest = useRef({ names, onOver })
   const hints = useRef({ grab: 0, ring: 0, turn: 0 })
@@ -71,7 +76,7 @@ export function useMatchFeedback(match: MatchController, names: Names, first: st
       text = hintText(e.type, hints.current[e.type]++)
     }
     if (text) setMessage((m) => ({ text, n: m.n + 1 }))
-    if (e.type === 'over') latest.current.onOver(e.winner)
+    if (e.type === 'over') latest.current.onOver(e.winner, e.reason)
   }), [match])
 
   return message
