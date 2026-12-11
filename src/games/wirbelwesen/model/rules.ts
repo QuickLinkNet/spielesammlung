@@ -35,7 +35,7 @@ export function winnerOf(fighters: [Body, Body], power: [Power, Power]): Side {
 export const bodiesOn = (s: MatchState, plate: Plate) => s.bodies.filter((b) => b.open && plateAt(s.plates, b.x, b.y) === plate)
 
 /** Wer kämpft für eine Seite? Das Wesen mit dem höchsten Gesamtwert (inkl. Boni) gegen die Gegner auf der Platte. */
-function champion(s: MatchState, mine: Body[], foes: Body[], plate: Plate): Body | undefined {
+export function champion(s: Pick<MatchState, 'bodies' | 'plates'>, mine: Body[], foes: Body[], plate: Plate): Body | undefined {
   const best = (b: Body) => Math.max(...foes.map((f) => powerOf(b, plate, f, s).value))
   return [...mine].sort((a, b) => best(b) - best(a) || a.landed - b.landed)[0]
 }

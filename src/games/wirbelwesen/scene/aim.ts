@@ -40,8 +40,8 @@ export class AimLayer {
     this.colors = colors
   }
 
+  /** Die Szene löscht die Leinwand vorher (darunter liegt schon das Kampf-Orakel). */
   draw(ctx: CanvasRenderingContext2D, size: Size, driver: ArenaDriver, t: number, anchor: Point | null = null): void {
-    ctx.clearRect(0, 0, size.w, size.h)
     const dt = this.last ? Math.min(0.1, t - this.last) : 0
     this.last = t
     const s = driver.state

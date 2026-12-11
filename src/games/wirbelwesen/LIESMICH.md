@@ -18,6 +18,10 @@ und das **Online-Duell** (Draft im Wechsel, Gegnerwurf als Wiederholung).
   „🚩 Halt durch!“). Übersteht das einen Gegnerzug (nicht rausgeschubst, kein Gegner dazu), heißt es zu Beginn deines Zugs **„EROBERT!“**:
   Platte gehört dir, Wesen zurück in die Hand, kein Herz weg. Rausgeschubst → Halten beginnt neu. Gegner kommt dazu → Kampf.
 - **3 Platten** (Kampf oder Erobern) gewinnen.
+- **Kraft sichtbar:** Hand-Karte zeigt „💪 350“ = Kraft inkl. müde (Chip „😴 −30“ je fehlendem Herz), Team-Wahl-Karten die Grundkraft.
+  **Kampf-Orakel:** Im eigenen Zug beim Zielen steht am vorderen Rand jeder freien Platte ein Schild fürs gewählte Wesen –
+  Gegner drauf: „🌱 350 ⚔️ 310 🌟“ in 🟢 ✓ gewinnst · 🟡 ⭐ „Mit Super-Plopp!“ · 🔴 ✗ zu stark; leer: „+100 🌱“, „🛡️ +80 wer zuerst“ oder „🚩 erobern“.
+  Gleiche Rechnung wie der echte Kampf (`model/oracle.ts` nutzt `champion`/`powerOf`/`winnerOf`: gedachtes Wesen kommt als Letztes an, ohne Super-Plopp).
 - **Wurf-Zähler:** 9 Würfe je Seite (Kugeln unter dem Namen im Kopf), Zurücklegen zählt nicht. „Noch 3!“, „Letzter Wurf!“.
   Keine Würfe mehr → Zug wird übersprungen. **Beide leer → Schlussgong:** überstandenes Halten zählt noch, dann mehr Platten gewinnt;
   Gleichstand → mehr Wesen auf Platten → mehr Herzen → letzte Platte geholt → wer nicht angefangen hat. Der Siegerbildschirm nennt den Grund.
@@ -136,11 +140,12 @@ Im Live-Build gibt es das nicht.
   - `resolve.ts` `cloneMatch` + `resolveThrow`: einen Zug komplett nachrechnen – **Spiel und Eule nutzen dieselben Bausteine**
   - `abilities.ts` Fähigkeiten in der Physik (Masse, Bande, Drall, Hopser), `abilityEffects.ts` nach dem Rollen
     (Rettung, Böe, Kampf-Boni, Immunität, Eulen-Wertung), `balanceSim.ts` Eule gegen Eule (für `balance.test.ts`)
+  - `oracle.ts` Kampf-Orakel (Schild je Platte) + Hand-Kraft inkl. müde
   - `owl.ts` Eule (würfelt Güte zuerst, plant dann mit `resolveThrow`), `seed.ts` Zufall mit Startwert, `slowmo.ts`, `tips.ts`
 - `play/` – `MatchController` (Takt, Ringe, Pausen, Zeitlupe, Eule – misst die Zeit, gibt nur Güten 0/1/2 in die Partie),
   `driver.ts` (`ArenaDriver`-Schnittstelle + alle Ereignisse), `teamDraft.ts` (Team-Wahl + Eulen-Draft), `lastTeam.ts`, React-Hooks, Texte
 - `scene/` – three.js-Arena in kleinen Bausteinen: Bühne, Platten, Klapp-Kugel, Wesen, Funken, Zielhilfe mit Spann-Ring, Drall-Drehung und Ablage-Zone,
-  `trickLayer` (Plopp-Ring, Sterne, Schriftzüge, Vignette), `holdLayer` (Fahne + tickender Ring beim Halten, Fahne rammt bei „EROBERT!“), `sling` (Finger → Partie)
+  `trickLayer` (Plopp-Ring, Sterne, Schriftzüge, Vignette), `holdLayer` (Fahne + tickender Ring beim Halten, Fahne rammt bei „EROBERT!“), `oracleLayer` (Kampf-Orakel-Schilder), `sling` (Finger → Partie)
 - `art/` – Bilder/Modelle + Platzhalter-Zeichner
 - `components/` – React: Arena-Leinwand, Drall-Rad (+ Eulen-Plakette), Wesen-Karte/-Leiste, Kopfzeile, Kampf mit Element-Duell,
   Spielbildschirm; `components/team/` Team-Wahl (Karten, Plätze, Element-Rad, Enthüllung)

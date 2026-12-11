@@ -21,6 +21,7 @@
 .portrait { width: min(84px, 100%); aspect-ratio: 1; object-fit: contain; pointer-events: none; }
 .name { font-size: 0.95rem; line-height: 1.1; font-weight: 900; }
 .ability { font-size: 0.72rem; font-weight: 800; color: var(--light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.power { font-size: 1rem; line-height: 1; font-weight: 900; color: #ffd6e0; font-variant-numeric: tabular-nums; }
 .bars { display: grid; gap: 3px; width: 100%; margin-top: 3px; }
 .bar { display: grid; grid-template-columns: 16px 1fr; gap: 4px; align-items: center; font-size: 0.65rem; }
 .bar i { height: 6px; border-radius: 4px; background: #ffffff1f; overflow: hidden; }

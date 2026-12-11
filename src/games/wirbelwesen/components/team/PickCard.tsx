@@ -19,7 +19,6 @@ interface Props {
 }
 
 const bars = (c: Creature) => [
-  { icon: '💪', value: (c.kraft - 250) / 150, color: '#ff6b8b' },
   { icon: '⚡', value: c.tempo / 10, color: '#ffd34d' },
   { icon: '🌀', value: c.drall / 10, color: '#7fe3ff' },
 ]
@@ -31,11 +30,12 @@ export function PickCard({ creature, slot, focused, full, taken = false, onTap }
   return (
     <button type="button" className={`${styles.card} ${picked ? styles.picked : ''} ${focused ? styles.focused : ''} ${(full || taken) && !picked ? styles.full : ''}`}
       style={{ '--el': e.color, '--light': e.light } as CSSProperties} onClick={() => onTap(creature.id)} aria-pressed={picked}
-      aria-label={`${creature.name}, ${e.name}, Fähigkeit ${ability.name}${picked ? `, Platz ${slot + 1}` : ''}${taken ? ', schon vergeben' : ''}`}>
+      aria-label={`${creature.name}, ${e.name}, Kraft ${creature.kraft}, Fähigkeit ${ability.name}${picked ? `, Platz ${slot + 1}` : ''}${taken ? ', schon vergeben' : ''}`}>
       <span className={styles.element}>{e.icon}</span>
       {picked && <span className={styles.slot}>{slot === 0 ? '👑' : slot + 1}</span>}
       <img className={styles.portrait} src={portraitUrl(creature)} alt="" draggable={false} />
       <b className={styles.name}>{creature.name}</b>
+      <b className={styles.power} title="Kraft">💪 {creature.kraft}</b>
       <span className={styles.ability}>{ability.icon} {ability.name}</span>
       <span className={styles.bars}>
         {bars(creature).map((b) => (

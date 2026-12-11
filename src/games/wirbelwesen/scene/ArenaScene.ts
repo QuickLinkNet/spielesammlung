@@ -12,6 +12,7 @@ import { place } from './coords'
 import { CreatureFigure } from './figure'
 import { FrameWatch } from './frameWatch'
 import { HoldLayer } from './holdLayer'
+import { OracleLayer } from './oracleLayer'
 import { Particles } from './particles'
 import { PlateLayer } from './plates'
 import { SlingInput } from './sling'
@@ -46,6 +47,7 @@ export class ArenaScene {
   private readonly aim: AimLayer
   private readonly tricks: TrickLayer
   private readonly holds: HoldLayer
+  private readonly oracle: OracleLayer
   /** „Halt durch!“ nur beim ersten Halten der Partie groß einblenden */
   private holdShown = false
   private readonly input: SlingInput
@@ -80,6 +82,7 @@ export class ArenaScene {
     this.aim = new AimLayer(this.stage, colors)
     this.tricks = new TrickLayer(this.stage.camera)
     this.holds = new HoldLayer(this.stage.camera, colors)
+    this.oracle = new OracleLayer(this.stage.camera)
     this.stage.scene.add(this.plates.group, this.particles.points)
     const ctx = fx.getContext('2d')
     if (!ctx) throw new Error('Canvas 2D fehlt')
@@ -175,6 +178,8 @@ export class ArenaScene {
     const ball = d.state.thrown
     const focus = !this.calmMotion && ball && this.slow > 0.01 ? { x: ball.x, y: ball.y, k: this.slow } : null
     this.stage.render(t, this.calmMotion ? 0 : this.shake, focus)
+    this.overlay.clearRect(0, 0, this.size.w, this.size.h)
+    this.oracle.draw(this.overlay, this.size, d)
     this.aim.draw(this.overlay, this.size, d, t, this.input.anchor)
     this.holds.draw(this.overlay, this.size, d.state, this.calmMotion)
     this.tricks.draw(this.overlay, this.size, d, this.slow)

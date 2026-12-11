@@ -22,6 +22,9 @@
   background: #ffcf5a; color: #3a2300; font-size: 0.8rem; font-weight: 900; white-space: nowrap; animation: hop 1s ease-in-out infinite;
 }
 @keyframes hop { 50% { transform: translate(-50%, -4px); } }
+.power { font-size: 1.15rem; line-height: 1; font-weight: 900; color: #ffd6e0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.powerRow { display: flex; flex-wrap: wrap; gap: 2px 5px; align-items: center; justify-content: center; }
+.chip { padding: 0 6px; border-radius: 999px; background: #ff6b8b33; color: #ffd6e0; font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
 .bars { display: grid; gap: 3px; width: 100%; margin-top: 2px; }
 .bar { display: grid; grid-template-columns: 16px 1fr; gap: 4px; align-items: center; font-size: 0.7rem; }
 .bar i { height: 7px; border-radius: 4px; background: #ffffff1f; overflow: hidden; }
@@ -30,12 +33,14 @@
   .bars { display: none; }
   .card { padding-top: 24px; }
   .name { font-size: 0.8rem; }
+  .power { font-size: 1rem; }
 }
 /* Quer (Tablet/Handy liegend): niedrigere Karten, damit die Arena mehr Höhe bekommt */
 @media (orientation: landscape) and (max-height: 820px) {
   .card { grid-template-columns: auto 1fr; justify-items: start; align-items: center; column-gap: 8px; padding: 6px 10px; }
-  .portrait { grid-row: span 2; width: 52px; margin-left: 10px; }
+  .portrait { grid-row: span 3; width: 52px; margin-left: 10px; }
   .element { width: 22px; height: 22px; left: 4px; top: 4px; font-size: 0.7rem; }
   .bars { margin-top: 0; }
+  .powerRow { justify-content: start; }
 }
 @media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
