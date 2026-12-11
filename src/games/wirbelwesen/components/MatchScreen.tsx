@@ -38,15 +38,19 @@ interface Props {
   create?: () => MatchController
   coach?: ReactNode
   projectorRef?: { current: Projector | null }
+  /** Online: Zeile unten in der Arena, z. B. „🌀 Lena ist dran …“ */
+  banner?: ReactNode
+  /** erste Zeile statt „… fängt an!“ (online nach Neuladen) */
+  intro?: string
 }
 
-/** Eine Partie Wirbelwesen gegen die Eule: Kopfzeile, 3D-Arena, unten Drall-Rad + deine Wesen. */
-export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBack, create, coach, projectorRef }: Props) {
+/** Eine Partie Wirbelwesen gegen die Eule (oder online, siehe online/OnlineMatchScreen): Kopfzeile, 3D-Arena, unten Drall-Rad + deine Wesen. */
+export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBack, create, coach, projectorRef, banner, intro }: Props) {
   const match = useMatch(starter, level, mode, teams, create)
   const s = match.state
   const names: Names = useMemo(() => ['Du', owl.name], [owl.name])
   const over = useCallback((winner: Side, reason: OverReason) => onOver(winner, overReasonText(reason)), [onOver])
-  const message = useMatchFeedback(match, names, startText(starter, names), over)
+  const message = useMatchFeedback(match, names, intro ?? startText(starter, names), over)
   const colors = useMemo((): [string, string] => [me.color, owl.color], [me.color, owl.color])
   const lastHit = useRef(0)
 
@@ -66,6 +70,7 @@ export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBa
       <div className={styles.stage} data-tut="feld">
         <ArenaView driver={match} colors={colors} onHit={hit} projectorRef={projectorRef} />
         {!coach && <p key={message.n} className={styles.message} role="status">{message.text}</p>}
+        {banner}
         {s.turn === 1 && s.phase === 'aim' && match.rivalSpin !== null && <SpinBadge name={owl.name} step={match.rivalSpin} />}
       </div>
       <footer className={styles.deck}>

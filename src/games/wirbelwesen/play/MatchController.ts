@@ -45,12 +45,14 @@ export class MatchController implements ArenaDriver {
   private acc = 0
   /** Rechenschritte des laufenden Wurfs (für die Notbremse) */
   private rollSteps = 0
-  private running = false
+  protected running = false
   private flashes = 0
   private slow: number | null = null
   private slowUsed = false
   /** gewürfelte Plopp-Güte der Eule für ihren laufenden Wurf */
-  private owlPlopp: Grade = 0
+  protected owlPlopp: Grade = 0
+  /** Seite, deren Wurf gerade läuft (bis wieder alles ruht) */
+  protected thrower: Side | null = null
   /** Finger war beim Ziehen schon außerhalb der Ablage-Zone (erst dann zeigt sie sich) */
   private armed = false
   /** Drall-Stufe, die die Eule gerade vor ihrem Wurf zeigt (null = keine) */
@@ -213,7 +215,7 @@ export class MatchController implements ArenaDriver {
     return hits
   }
 
-  private beginStartRing(side: Side): void {
+  protected beginStartRing(side: Side): void {
     this.trick = { kind: 'start', side, since: performance.now(), level: this.state.modes[side] }
     this.flashes = 0
     this.emit({ type: 'grab', side })
@@ -240,7 +242,8 @@ export class MatchController implements ArenaDriver {
     return this.slow === null ? 1 : this.reduced ? SHOW.slowmoReduced : SHOW.slowmo
   }
 
-  private throw(t: ThrowInput): void {
+  protected throw(t: ThrowInput): void {
+    this.thrower = this.state.turn
     this.aim = null
     this.trick = null
     this.rivalSpin = null
@@ -249,18 +252,31 @@ export class MatchController implements ArenaDriver {
     this.run(throwBall(this.state, t))
   }
 
-  private run(events: MatchEvent[]): void {
+  protected run(events: MatchEvent[]): void {
     events.forEach((e) => this.emit(e))
+    const side = this.thrower, s = this.state
+    if (side !== null && (s.phase === 'aim' || s.phase === 'over')) {
+      this.thrower = null
+      this.throwDone(side)
+    }
     this.bump()
     this.followUp()
   }
 
-  private emit(e: DriverEvent): void {
+  /** Ein Wurf ist ganz vorbei (alles ruht, Kämpfe entschieden, nächster Zug steht fest) – fürs Online-Duell. */
+  protected throwDone(_side: Side): void {}
+
+  /** Der Gegner ist dran (Phase aim): hier wirft die Eule, online wartet das Gerät auf den Wurf vom Server. */
+  protected rivalTurn(): void {
+    this.later(TIMING.owlThink, () => this.owlTurn())
+  }
+
+  protected emit(e: DriverEvent): void {
     this.listeners.forEach((fn) => fn(e))
   }
 
   /** Was als Nächstes von selbst passiert: Plopp-Ring, Kampf weiterzeigen oder die Eule ist dran. */
-  private followUp(): void {
+  protected followUp(): void {
     const s = this.state
     if (s.phase === 'plopp') {
       this.beginPloppRing()
@@ -271,7 +287,7 @@ export class MatchController implements ArenaDriver {
     } else if (s.phase === 'aim' && s.turn !== ME && this.passive) {
       this.later(PASSIVE_PASS_MS, () => { if (s.phase === 'aim' && s.turn !== ME) this.run(nextTurn(s)) })
     } else if (s.phase === 'aim' && s.turn !== ME) {
-      this.later(TIMING.owlThink, () => this.owlTurn())
+      this.rivalTurn()
     }
   }
 
@@ -307,20 +323,29 @@ export class MatchController implements ArenaDriver {
   private owlTurn(): void {
     const s = this.state
     if (s.phase !== 'aim' || s.turn === ME) return
+    const plan = planOwlThrow(s, this.owl, this.rng, s.turn)
+    this.showRivalThrow(plan, nearestStep(plan.spin))
+  }
+
+  /**
+   * Gegnerwurf sichtbar ausführen (Eule oder Wiederholung eines Online-Wurfs): Drall-Stufe zeigen, zielen,
+   * Spann-Ring, beim passenden Moment loslassen; der Plopp kommt mit t.plopp.
+   */
+  protected showRivalThrow(t: ThrowInput, spinStep: number): void {
+    const s = this.state
     const side = s.turn
-    const plan = planOwlThrow(s, this.owl, this.rng, side)
-    s.selected[side] = plan.slot
-    this.owlPlopp = plan.plopp
-    const step = setSpin(s, side, nearestStep(plan.spin))
+    s.selected[side] = t.slot
+    this.owlPlopp = t.plopp ?? 0
+    const step = setSpin(s, side, spinStep)
     this.rivalSpin = step
     this.emit({ type: 'spinSet', side, step, spin: spinOf(step) })
     this.bump()
     this.later(TIMING.owlSpin, () => {
       if (s.phase !== 'aim' || s.turn !== side) return
-      this.aim = { power: plan.power, angle: plan.angle, spin: spinOf(step), byOwl: true, back: false }
+      this.aim = { power: t.power, angle: t.angle, spin: spinOf(step), byOwl: true, back: false }
       this.beginStartRing(side)
       this.bump()
-      this.later(owlStartHold(plan.start, s.modes[side], this.rng, TIMING.owlAim), () => this.throw({ ...plan, spin: spinOf(step) }))
+      this.later(owlStartHold(t.start ?? 0, s.modes[side], this.rng, TIMING.owlAim), () => this.throw({ ...t, spin: spinOf(step) }))
     })
   }
 
@@ -337,7 +362,7 @@ export class MatchController implements ArenaDriver {
     this.later(TIMING.owlAim, () => this.throw(plan))
   }
 
-  private later(ms: number, fn: () => void): number {
+  protected later(ms: number, fn: () => void): number {
     const id = window.setTimeout(() => {
       this.timers.delete(id)
       if (this.running) fn()
@@ -346,7 +371,7 @@ export class MatchController implements ArenaDriver {
     return id
   }
 
-  private bump(): void {
+  protected bump(): void {
     this.version++
     this.views.forEach((fn) => fn())
   }

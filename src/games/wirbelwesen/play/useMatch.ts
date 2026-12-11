@@ -6,7 +6,7 @@ import type { OwlLevel } from '../config/balance'
 import type { TrickLevel } from '../config/tricks'
 import type { Team } from '../model/teams'
 import type { OverReason, Side } from '../model/types'
-import type { DriverEvent } from './driver'
+import type { ArenaDriver, DriverEvent } from './driver'
 import { MatchController } from './MatchController'
 import { eventText, hintText } from './messages'
 import type { Names } from './messages'
@@ -53,6 +53,8 @@ function soundsFor(e: DriverEvent): SoundName[] {
 
 /** So oft pro Partie erklärt die Hinweis-Zeile die Ringe und den Drall (danach wissen es die Kinder). */
 const HINTS = { grab: 2, ring: 2, turn: 1 }
+/** so lange bleibt eine wichtige Zeile stehen, bevor der Bedienhinweis sie ablöst (ms, passt zur 2,4-s-Einblendung) */
+const HINT_DELAY_MS = 2300
 
 export interface Message {
   text: string
@@ -61,11 +63,13 @@ export interface Message {
 }
 
 /** Töne + Hinweis-Zeile zu jedem Ereignis; meldet das Spielende genau einmal. */
-export function useMatchFeedback(match: MatchController, names: Names, first: string,
+export function useMatchFeedback(match: ArenaDriver, names: Names, first: string,
   onOver: (winner: Side, reason: OverReason) => void): Message {
   const [message, setMessage] = useState<Message>({ text: first, n: 0 })
   const latest = useRef({ names, onOver })
   const hints = useRef({ grab: 0, ring: 0, turn: 0 })
+  /** wann zuletzt eine Zeile kam (performance.now) */
+  const said = useRef(-Infinity)
   useEffect(() => { latest.current = { names, onOver } })
 
   useEffect(() => match.on((e) => {
@@ -73,9 +77,17 @@ export function useMatchFeedback(match: MatchController, names: Names, first: st
     if (e.type === 'spinSet') playSound('surr', e.spin)
     let text = eventText(e, latest.current.names)
     if ((e.type === 'grab' || e.type === 'ring' || e.type === 'turn') && e.side === 0 && hints.current[e.type] < HINTS[e.type]) {
-      text = hintText(e.type, hints.current[e.type]++)
+      const hint = hintText(e.type, hints.current[e.type]++)
+      // Kam im selben Schritt schon eine wichtige Zeile (z. B. „EROBERT!“), wartet der Bedienhinweis, bis sie gelesen ist.
+      if (e.type === 'turn' && performance.now() - said.current < 50) {
+        window.setTimeout(() => setMessage((m) => ({ text: hint, n: m.n + 1 })), HINT_DELAY_MS)
+        text = null
+      } else text = hint
     }
-    if (text) setMessage((m) => ({ text, n: m.n + 1 }))
+    if (text) {
+      said.current = performance.now()
+      setMessage((m) => ({ text, n: m.n + 1 }))
+    }
     if (e.type === 'over') latest.current.onOver(e.winner, e.reason)
   }), [match])
 

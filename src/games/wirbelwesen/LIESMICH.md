@@ -1,13 +1,15 @@
 # 🌀 Wirbelwesen – Testversion
 
-Team wählen, Kugel schleudern, Drall geben, plopp: Wesen kämpfen um Kraftplatten. Gegen die Eule (leicht/schlau).
+Team wählen, Kugel schleudern, Drall geben, plopp: Wesen kämpfen um Kraftplatten. Gegen die Eule (leicht/schlau)
+oder **online zu zweit**, jeder am eigenen Gerät (unten).
 Spieldesign (MVP, 6 Etappen): `docs/wirbelwesen-spieldesign.md` · Pitch: `docs/pitch-wirbelwesen.md`
 (lokal außerdem: Todo `docs/wirbelwesen-todo.md`, Ur-Prototyp `prototypes/wirbelwesen-3d.html`)
 
 **Stand: Etappe E3 „Fähigkeiten“** (auf E1 „Wurf-Gefühl“ + E2 „Elemente & Team“) – alle 12 Fähigkeiten wirken,
 mit Popups, Bonus-Zeilen im Kampf, Immunität, Eulen-Wertung und Balance-Test; dazu 6 Elemente, 12 Wesen, Team-Wahl mit Anführer,
 Element-Platten, müde, Drall-Rad, Zurücklegen, Element-Duell im Kampf.
-Dazu (Dez. 2026) Regeln gegen das Im-Kreis-Schubsen: **Erobern**, **Wurf-Zähler + Schlussgong**, **nur ein Wesen zurück** (unten).
+Dazu (Dez. 2026) Regeln gegen das Im-Kreis-Schubsen: **Erobern**, **Wurf-Zähler + Schlussgong**, **nur ein Wesen zurück** (unten)
+und das **Online-Duell** (Draft im Wechsel, Gegnerwurf als Wiederholung).
 
 ## Regeln: Platten holen und Partie-Ende
 
@@ -73,6 +75,30 @@ Die Eule zeigt ihre Drall-Stufe ~0,7 s bevor sie greift (Plakette oben rechts + 
 zarter Kreis zeigt die Ablage-Zone · **Normal** = knapper, nur die erste Sekunde der Bahn, kein Zielkreis.
 Die Eule würfelt ihre Güte (leicht: meist normal, schlau: oft perfekt) – Ringe und Blitz sieht man auch bei ihr.
 
+## 🌐 Online-Duell (jeder am eigenen Gerät)
+
+**Ablauf:** Lobby → *Online-Spiel eröffnen* (oder in *Offene Spiele* mitspielen / weiterspielen) → Warteraum → Gastgeber startet →
+**Draft im Wechsel** A1, B1, B2, A2, A3, B3 (der Zufall bestimmt A; wer zuletzt wählt = B, **wirft zuerst**).
+Antippen zeigt ein Wesen an, *„… nehmen“* wählt es fest; vergebene Wesen sind ausgegraut, der erste Pick ist Anführer 👑.
+Dann werden die Teams enthüllt, und es geht in die Arena. Jeder steht **unten**: Sitz 1 sieht die Arena um 180° gedreht
+(die Arena ist punktsymmetrisch). Modus Leicht/Normal kommt aus *Wie letztes Mal* gegen die Eule (Standard Leicht).
+
+**Ein Zug:** Eigener Wurf wie gegen die Eule (Drall-Rad, Ziehen, Zurücklegen, Blitzstart, Plopp-Tipp). Erst wenn alles ruht
+(Plopp, Böe, Kämpfe, Erobern, nächster Zug feststeht), schickt das Gerät **Wurf + Endstand + Prüfsumme** an den Server.
+Das andere Gerät holt den Wurf per Polling (0,7 s) und spielt ihn mit denselben Bausteinen wie die Eule als **Wiederholung** ab
+(Drall-Plakette, Spann-Ring, Plopp-Ring, Popups, Kämpfe). Weicht danach seine Prüfsumme ab (Gleitkomma), übernimmt es den
+gesendeten Endstand. Solange der andere dran ist: „🌀 *Name* ist dran …“, das eigene Feld ist gesperrt.
+Alle Regeln (Erobern, Wurf-Zähler, Schlussgong, Fähigkeiten, Elemente) gelten gleich – die Logik in `model/` ist geteilt.
+
+**Server** (`api/src/Games/WirbelwesenEngine.php`) rechnet keine Physik: er prüft Sitz, Reihenfolge und Phase,
+speichert Picks, Wurf und Endstand und prüft Plausibilität (Punkte nur steigend, ≤ 3; Wurf-Zähler des Werfers genau −1;
+höchstens 9 Würfe je Seite; Ende nur mit passendem Grund). Sieger + Grund kommen vom werfenden Gerät.
+
+**Weggehen/Wiederkommen:** Zurück-Pfeil = zurück in die Lobby, der Platz bleibt (*Weiterspielen*). Nach Neuladen startet die
+Arena aus dem letzten Endstand des Servers. Ohne Netz wird ein Wurf bis zu 40× neu geschickt; lehnt der Server ab, gilt sein Stand.
+*Spiel verlassen* schließt den Raum für beide (wie bei allen Online-Spielen). Ende: Siegerbildschirm mit Grund an beiden Geräten,
+Sticker, Statistik (Server zählt die Runde), *Nochmal* beim Gastgeber = neuer Draft.
+
 ## Wo drehe ich was? (ohne Programmieren)
 
 | Was | Datei |
@@ -87,6 +113,11 @@ Die Eule würfelt ihre Güte (leicht: meist normal, schlau: oft perfekt) – Rin
 | Element-Farben, Namen, wer wen schlägt, Merksätze | `config/elements.ts` |
 | Bilder der Wesen | Datei `art/creatures/<id>.webp` (oder `.png`) ablegen |
 | 3D-Modelle der Wesen | Datei `art/models/<id>.glb` ablegen – ersetzt das Bild in der Arena |
+| Online: Pause vor der Wiederholung (`REPLAY_PAUSE`) | `play/OnlineMatch.ts` |
+| Online: Neu-Senden ohne Netz (`RETRIES`, alle 1,5 s) | `online/OnlineMatchScreen.tsx` |
+| Online: Wartezeit bis zum Siegerbildschirm (`RESULT_DELAY`) | `online/WirbelOnlineRoom.tsx` |
+| Online: Draft-Reihenfolge, Prüfungen des Servers (Würfe je Seite, Platten zum Sieg, max. Stärke – **gleich halten mit `config/`**) | `api/src/Games/WirbelwesenEngine.php` |
+| Online: Rundung der Prüfsumme (1/10 cm) | `model/snapshot.ts` → `checksum` |
 
 Fehlt ein Bild, zeichnet das Spiel einen Platzhalter. Neue Dateien werden automatisch gefunden.
 
@@ -113,6 +144,9 @@ Im Live-Build gibt es das nicht.
 - `art/` – Bilder/Modelle + Platzhalter-Zeichner
 - `components/` – React: Arena-Leinwand, Drall-Rad (+ Eulen-Plakette), Wesen-Karte/-Leiste, Kopfzeile, Kampf mit Element-Duell,
   Spielbildschirm; `components/team/` Team-Wahl (Karten, Plätze, Element-Rad, Enthüllung)
+- `online/` – Online-Duell: `WirbelOnlineRoom` (Warteraum → Draft → Enthüllung → Arena → Sieger), `OnlineDraft`,
+  `OnlineMatchScreen` (Arena + „X ist dran …“, sendet Würfe); `play/OnlineMatch.ts` ist der zweite `ArenaDriver`,
+  `model/snapshot.ts` Endstand + Prüfsumme + 180°-Drehung zwischen den Sichten
 - `WirbelwesenGame.tsx` – hängt sich ins Brettspiel-Gerüst (Lobby, Eule + Modus wählen, Team-Wahl, Partie, Sieger, Sticker, Nochmal)
 
 ## Ereignisse fürs Tutorial („Übungswiese“)
@@ -160,8 +194,5 @@ Ablauf: `tutorial/runner.ts` (Node-Tests) · Daten: `tutorial/lessons/*.ts` · A
 
 ## Später andocken
 
-- **Online-Duell** (jeder am eigenen Gerät): Ein Wurf ist ein festes Datenpaket
-  (`Throw` = Wesen, Stärke, Winkel, Drall, `start`, `kick`, `plopp`, `mega`; alte Würfe ohne Tricks gelten weiter).
-  Jedes Gerät misst die Güte nach *seinem* Modus; der Wurf wird nach dem Plopp komplett gesendet, das andere Gerät rechnet
-  mit `resolveThrow` nach. Eine zweite `ArenaDriver`-Umsetzung (Online statt Eule) reicht für die Arena.
+- **Online:** Wirbel-Kick/Mega (E5) fließen über `Throw.kick`/`mega` automatisch mit; Server-Prüfung dann ergänzen.
 - **Nächste Etappen** (siehe Spieldesign § 12): E4 Arenen & Platten · E5 Kick & Mega · E6 Show.

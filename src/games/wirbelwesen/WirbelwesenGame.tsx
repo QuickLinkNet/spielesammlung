@@ -8,6 +8,7 @@ import type { TrickLevel } from './config/tricks'
 import type { Team } from './model/teams'
 import type { Side } from './model/types'
 import { MatchScreen } from './components/MatchScreen'
+import { WirbelOnlineRoom } from './online/WirbelOnlineRoom'
 import { TeamPicker } from './components/team/TeamPicker'
 import { saveTeam } from './play/lastTeam'
 import { Practice } from './tutorial/components/Practice'
@@ -42,7 +43,7 @@ function WirbelRound({ seats, options, round, onDone, onBack }: BoardRoundProps<
 
 /**
  * Wirbelwesen (Testversion): Team wählen, Kugel schleudern, Drall geben, plopp – Wesen kämpfen um Kraftplatten.
- * Vorerst gegen die Eule; ein Online-Duell kann später andocken (Würfe sind deterministisch nachrechenbar).
+ * Gegen die Eule oder online zu zweit, jeder am eigenen Gerät (online/: Draft im Wechsel, Gegnerwurf als Wiederholung).
  */
 export default function WirbelwesenGame(props: GameProps) {
   const [practice, setPractice] = useState(false)
@@ -54,6 +55,9 @@ export default function WirbelwesenGame(props: GameProps) {
       glow: fresh ? 'Neu hier? Erst üben!' : undefined,
     }]}
     setup={{ startLabel: 'In die Arena! 🌀' }}
+    online={{
+      renderRoom: (code, nav) => <WirbelOnlineRoom code={code} me={props.me} accounts={props.accounts} {...nav} />,
+    }}
     renderOptions={(o, set) => (
       <ChoiceGroup title="Dein Modus" selected={modeOf(o)} onSelect={(mode) => set({ mode })}
         choices={[

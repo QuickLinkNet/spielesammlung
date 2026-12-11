@@ -13,6 +13,8 @@ interface Props {
   focused: boolean
   /** Team voll und nicht drin */
   full: boolean
+  /** Online-Draft: hat schon der andere – ausgegraut */
+  taken?: boolean
   onTap: (id: string) => void
 }
 
@@ -23,13 +25,13 @@ const bars = (c: Creature) => [
 ]
 
 /** Eine der 12 Karten in der Team-Wahl: Bild, Element, Werte, Fähigkeit; im Team mit Platz-Nummer bzw. Krone. */
-export function PickCard({ creature, slot, focused, full, onTap }: Props) {
+export function PickCard({ creature, slot, focused, full, taken = false, onTap }: Props) {
   const e = ELEMENTS[creature.element], ability = ABILITIES[creature.ability]
   const picked = slot >= 0
   return (
-    <button type="button" className={`${styles.card} ${picked ? styles.picked : ''} ${focused ? styles.focused : ''} ${full && !picked ? styles.full : ''}`}
+    <button type="button" className={`${styles.card} ${picked ? styles.picked : ''} ${focused ? styles.focused : ''} ${(full || taken) && !picked ? styles.full : ''}`}
       style={{ '--el': e.color, '--light': e.light } as CSSProperties} onClick={() => onTap(creature.id)} aria-pressed={picked}
-      aria-label={`${creature.name}, ${e.name}, Fähigkeit ${ability.name}${picked ? `, Platz ${slot + 1}` : ''}`}>
+      aria-label={`${creature.name}, ${e.name}, Fähigkeit ${ability.name}${picked ? `, Platz ${slot + 1}` : ''}${taken ? ', schon vergeben' : ''}`}>
       <span className={styles.element}>{e.icon}</span>
       {picked && <span className={styles.slot}>{slot === 0 ? '👑' : slot + 1}</span>}
       <img className={styles.portrait} src={portraitUrl(creature)} alt="" draggable={false} />

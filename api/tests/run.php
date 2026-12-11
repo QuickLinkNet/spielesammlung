@@ -305,6 +305,58 @@ $t->call('POST', "rooms/{$dr['code']}/leave", null, $kidToken);
 $t->expect('Duell gibt es für alle 4 Lernspiele', count(array_filter(['rechnen', 'buchstaben', 'muster', 'uhr'],
     fn (string $id) => $t->call('POST', 'rooms', ['gameId' => $id], $kidBToken)['room']['label'] === '10 Aufgaben')) === 4);
 
+$t->section('Wirbelwesen online');
+$ww = new Spiele\Games\WirbelwesenEngine();
+$s = $ww->start([], [11, 22]);
+$s['first'] = 0;
+$s['starter'] = 1;
+$s['turn'] = 0;
+$pick = function (int $who, string $id, string $mode = 'leicht') use (&$s, $ww): void { $ww->act($s, $who, ['type' => 'pick', 'id' => $id, 'mode' => $mode], 0.0); };
+$t->expectError('Wurf erst nach dem Draft', 409, fn () => $ww->act($s, 11, ['type' => 'throw'], 0.0));
+$t->expectError('B wählt nicht zuerst', 409, fn () => $pick(22, 'flammo'));
+$t->expectError('unbekanntes Wesen', 422, fn () => $pick(11, 'drache'));
+$pick(11, 'flammo', 'normal');
+$t->expectError('vergebenes Wesen', 409, fn () => $pick(22, 'flammo'));
+$pick(22, 'blubbo');
+$pick(22, 'moosel');
+$t->expectError('nach B2 ist A dran', 409, fn () => $pick(22, 'glimmi'));
+$pick(11, 'glimmi');
+$pick(11, 'pustel');
+$pick(22, 'huschel');
+$t->expect('Draft A1 B1 B2 A2 A3 B3, Anführer = erster Pick', $s['picks'] === [['flammo', 'glimmi', 'pustel'], ['blubbo', 'moosel', 'huschel']]
+    && $s['phase'] === 'play' && $s['turn'] === 1 && $s['modes'] === ['normal', 'leicht']);
+$throw = ['slot' => 0, 'power' => 1, 'angle' => -1.5, 'spin' => 0.5, 'start' => 2, 'plopp' => 1];
+$snap = fn (array $score, array $left, int $turn, array $extra = []) => $extra + ['phase' => 'aim', 'turn' => $turn, 'score' => $score, 'throwsLeft' => $left];
+$send = function (int $who, array $sn, array $th = []) use (&$s, $ww, $throw): void { $ww->act($s, $who, ['type' => 'throw', 'throw' => $th + $throw, 'snap' => $sn, 'sum' => 'abc123'], 0.0); };
+$t->expectError('A wirft nicht zuerst', 409, fn () => $send(11, $snap([0, 0], [8, 9], 1)));
+$t->expectError('Wurf ohne Endstand', 422, fn () => $ww->act($s, 22, ['type' => 'throw', 'throw' => $throw], 0.0));
+$t->expectError('Stärke zu groß', 422, fn () => $send(22, $snap([0, 0], [9, 8], 0), ['power' => 3]));
+$t->expectError('Güte gibt es nicht', 422, fn () => $send(22, $snap([0, 0], [9, 8], 0), ['plopp' => 3]));
+$t->expectError('Wurf-Zähler muss genau um 1 sinken', 422, fn () => $send(22, $snap([0, 0], [9, 7], 0)));
+$send(22, $snap([0, 1], [9, 8], 0, ['units' => [[1, 2], [3]]]));
+$t->expect('Wurf + Endstand gespeichert, dann ist A dran', $s['turn'] === 0 && $s['score'] === [0, 1] && $s['last']['seat'] === 1
+    && $s['last']['throw']['spin'] === 0.5 && $s['snap']['units'] === [[1, 2], [3]] && $ww->view($s)['turnId'] === 11);
+$t->expectError('Punkte nur steigend', 422, fn () => $send(11, $snap([0, 0], [8, 8], 1)));
+$t->expectError('3 Platten ohne Spielende', 422, fn () => $send(11, $snap([3, 1], [8, 8], 1)));
+$t->expectError('Ende mit falschem Grund', 422, fn () => $send(11, $snap([1, 1], [8, 8], 1, ['phase' => 'over', 'winner' => 0, 'reason' => ['kind' => 'plates']])));
+$send(11, $snap([3, 1], [8, 8], 1, ['phase' => 'over', 'winner' => 0, 'reason' => ['kind' => 'plates']]));
+$t->expect('3 Platten: Sieg vom werfenden Gerät', $s['finished'] && $ww->view($s)['winnerId'] === 11 && $ww->results($s)[0]['won'] && $ww->results($s)[0]['score'] === 3);
+$t->expectError('danach kein Wurf mehr', 409, fn () => $send(22, $snap([3, 1], [8, 7], 0)));
+
+$s = $ww->start([], [11, 22]);
+$s['turn'] = $s['starter'] = 0;
+$s['phase'] = 'play';
+$s['thrown'] = [9, 8];
+$t->expectError('höchstens 9 Würfe je Seite', 409, fn () => $send(11, $snap([0, 0], [8, 9], 1)));
+
+$wr = $t->call('POST', 'rooms', ['gameId' => 'wirbelwesen'], $kidToken)['room'];
+$t->call('POST', "rooms/{$wr['code']}/join", null, $kidBToken);
+$g = $t->call('POST', "rooms/{$wr['code']}/start", null, $kidToken)['room']['game'];
+$t->expect('Wirbelwesen-Raum startet im Draft', $g['phase'] === 'draft' && $g['picks'] === [[], []] && in_array($g['turnId'], [$kidA, $kidB], true));
+$g = $t->call('POST', "rooms/{$wr['code']}/act", ['type' => 'pick', 'id' => 'wellix'], $tok[$g['turnId']])['room']['game'];
+$t->expect('Pick über den Raum', $g['moves'] === 1 && in_array('wellix', array_merge(...$g['picks']), true));
+$t->call('POST', "rooms/{$wr['code']}/leave", null, $kidToken);
+
 $t->section('IP-Drossel');
 for ($i = 0; $i < 30; $i++) {
     $t->raw('POST', 'auth/login', ['userId' => $kidA, 'pin' => '9999'], null, '10.0.0.9');

@@ -36,7 +36,7 @@ Wer im richtigen Moment loslässt, hält und tippt, schafft Blitzstart, Wirbel-K
 ## 2. Ablauf
 
 ### 2.1 Eine Partie (2–3 min)
-1. **Lobby** (wie immer): *Wie letztes Mal* · *Neues Spiel* · später *Online*.
+1. **Lobby** (wie immer): *Wie letztes Mal* · *Gegen die Eule* · *Online-Spiel eröffnen* + offene/laufende Online-Partien (seit Dez. 2026).
 2. **Einrichtung:** Gegner (Eule leicht/schlau) · **dein Modus** Leicht/Normal (Zeitfenster der Tricks) · Arena *Überraschung* oder fest.
    Team, Modus und Arena liegen in den BoardGame-`options`, so merkt sich *Wie letztes Mal* alles.
 3. **Team-Wahl:** 3 aus 12 (§ 4.3). Danach wählt die Eule. Dann werden die Teams enthüllt.
@@ -177,7 +177,7 @@ Die Namen der 6 neuen Wesen sind Vorschläge. Die ersten 6 behalten Namen, Bild 
   Karte: Bild, Element-Symbol, 3 Werte als Balken, Fähigkeits-Symbol und 🔊.
 - **Platz 1 = Anführer (Krönchen):** Seine Element-Farbe bekommen *deine* Element-Platten in der Arena (§ 6). Ein einfacher, sichtbarer Taktik-Hebel.
 - Knöpfe: **Zufall 🎲** und **Wie letztes Mal**.
-- **Jedes Wesen gibt es nur einmal pro Partie.** Du wählst zuerst, die Eule aus den übrigen 9. Online später: Draft im Wechsel (A1, B1, B2, A2, A3, B3).
+- **Jedes Wesen gibt es nur einmal pro Partie.** Du wählst zuerst, die Eule aus den übrigen 9. Online (gebaut Dez. 2026): Draft im Wechsel (A1, B1, B2, A2, A3, B3), A per Zufall, B wirft zuerst; Antippen zeigt, „nehmen“ wählt fest.
 - Die Eule wählt leicht zufällig. Die schlaue Eule kontert sichtbar (§ 8).
 - Das Team behält seine Reihenfolge, Platz 1–3 sind die Karten-Slots in der Partie.
 
@@ -302,7 +302,7 @@ interface Throw { slot: number; power: number; angle: number; spin: number   // 
   start: 0 | 1 | 2; kick: { from: number; to: number; dir: -1 | 1 } | null; plopp: 0 | 1 | 2; mega: boolean }
 ```
 Alte Würfe gelten weiter mit `start 0, kick null, plopp 0, mega false`.
-**Online später:** Der Wurf wird erst nach dem Plopp komplett gesendet, das andere Gerät spielt ihn nach (Wiederholung statt live).
+**Online (gebaut Dez. 2026):** Der Wurf wird erst gesendet, wenn alles ruht (nach Plopp, Kämpfen, Erobern) – mit Endstand-Schnappschuss + Prüfsumme (`model/snapshot.ts`). Das andere Gerät spielt ihn als Wiederholung nach und übernimmt bei abweichender Prüfsumme den Endstand. Sitz 1 sieht die Arena um 180° gedreht (punktsymmetrisch), gesendet wird in der Sicht von Sitz 0.
 
 ## 8. Die Eule
 
@@ -497,7 +497,7 @@ Für den Prompt mitgeben: die 6 neuen Wesen (Aussehen aus § 4.1), Element-Farbe
 
 ## 12. MVP, Bau-Reihenfolge, Risiken
 
-**MVP = alles oben.** Bewusst später: Online-Duell (Draft, Live-Ansicht), Sammeln/Wachsen, Abenteuer-Pfad.
+**MVP = alles oben.** Online-Duell (Draft, Wiederholung) ist seit Dez. 2026 gebaut; bewusst später: Live-Ansicht, Sammeln/Wachsen, Abenteuer-Pfad.
 Jede Etappe ist **einzeln spielbar**, hat Node-Tests in `model/` und einen Wow-Moment. Die Eule lernt das Neue in derselben Etappe. Deploy nur nach Go.
 
 | Etappe | Inhalt | Wow | Neue Dateien (je < 200 Zeilen) |
@@ -510,13 +510,13 @@ Jede Etappe ist **einzeln spielbar**, hat Node-Tests in `model/` und einen Wow-M
 | **E6 Show** | Glimmlinge (InstancedMesh), Licht-Tauziehen im Kräftemessen, Finale, Feuerwerk, neue Töne | Finale | `scene/crowd.ts`, `scene/fireworks.ts`, `components/BattleShow.tsx` |
 
 `physics.ts` wird dabei aufgeteilt: Bewegung und Stöße bleiben, Böden/Wind/Magnet → `surfaces.ts`, Trickfelder/Bumper → `pads.ts`.
-`ArenaDriver` hat `setSpin(step)` (Drall-Rad), `grab()`, `release()` (Wurf oder Zurücklegen), `ploppTap()`; dazu kommen `kickDown(dir)`, `kickUp()`, `useMega()`. Die Online-Umsetzung später implementiert dasselbe.
+`ArenaDriver` hat `setSpin(step)` (Drall-Rad), `grab()`, `release()` (Wurf oder Zurücklegen), `ploppTap()`; dazu kommen `kickDown(dir)`, `kickUp()`, `useMega()`. Die Online-Umsetzung (`play/OnlineMatch.ts`, erbt vom `MatchController`, Gegnerzug = Wiederholung statt Eule) implementiert dasselbe.
 
 | Risiko | Gegenmittel |
 |---|---|
 | Zu viel für Emil (5) | Erste Partie Mondwiese A. Neues stellt sich einzeln vor (max 2 pro Partie). Alle Tricks freiwillig, nie Strafe, breite Leicht-Fenster, Tipp-Pfeil. |
 | Eule rechnet zu lange | 2-Stufen-Suche, nur Top 3 genau, Budget messen (≤ 150 ms), notfalls über Bilder verteilen |
-| Gleitkomma weicht zwischen Browsern ab (Online) | Endstand + Prüfsumme mitsenden, das andere Gerät übernimmt den Endstand |
+| Gleitkomma weicht zwischen Browsern ab (Online) | Endstand + Prüfsumme mitsenden, das andere Gerät übernimmt den Endstand (umgesetzt, Node-Test `snapshot.test.ts`) |
 | Kick ist eine Live-Eingabe (Online) | Wurf erst nach dem Plopp komplett senden, Gegner sieht eine Wiederholung |
 | Balance (Platztausch, Wurzelfest, Frost-Mitte) | alles in `config/`, Balance-Test 200 Partien, Testrunden mit Thea/Emil |
 | Bilder fehlen (6 Wesen, 4 Arenen, Icons) | ChatGPT-Paket Schritt 2–5, Platzhalter-Zeichner deckt Lücken |
