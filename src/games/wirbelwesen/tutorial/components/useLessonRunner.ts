@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { playSound } from '../../../../core/sound'
-import { speak, stopSpeaking } from '../../../../core/speech'
+import { speak as speakAny, stopSpeaking } from '../../../../core/speech'
 import { TutorialRunner } from '../runner'
 import type { Lesson, Step, StepContext, TutorialEvent } from '../types'
+
+/** Funzel spricht etwas heller als die übrigen Spiele. */
+const speak = (text: string) => speakAny(text, { pitch: 1.2 })
 
 export type LessonPhase = 'intro' | 'play' | 'done'
 
