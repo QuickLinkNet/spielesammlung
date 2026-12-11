@@ -7,13 +7,13 @@ interface Props extends ConfirmOptions {
   onClose: (ok: boolean) => void
 }
 
-export function ConfirmDialog({ title, message, confirmLabel = 'Ja', danger = false, onClose }: Props) {
+export function ConfirmDialog({ title, message, confirmLabel = 'Ja', cancelLabel = 'Abbrechen', danger = false, big = false, onClose }: Props) {
   return (
     <Modal title={title} onClose={() => onClose(false)} width={420}>
       {message && <p className={styles.message}>{message}</p>}
       <div className={styles.actions}>
-        <Button variant="soft" onClick={() => onClose(false)}>Abbrechen</Button>
-        <Button color={danger ? 'var(--color-danger)' : undefined} onClick={() => onClose(true)} autoFocus>
+        <Button variant="soft" size={big ? 'lg' : 'md'} onClick={() => onClose(false)}>{cancelLabel}</Button>
+        <Button color={danger ? 'var(--color-danger)' : undefined} size={big ? 'lg' : 'md'} onClick={() => onClose(true)} autoFocus>
           {confirmLabel}
         </Button>
       </div>

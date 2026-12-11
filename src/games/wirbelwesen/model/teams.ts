@@ -20,10 +20,14 @@ export function isTeam(ids: unknown): ids is Team {
   return Array.isArray(ids) && ids.length === TEAM_SIZE && new Set(ids).size === TEAM_SIZE && ids.every((id) => known.has(id))
 }
 
-/** Antippen: rein (hinten anstellen) oder wieder raus. Volles Team nimmt niemanden mehr auf. */
+/**
+ * Antippen: rein (hinten anstellen) oder wieder raus. Ist das Team voll, tauscht das neue Wesen den letzten Platz
+ * (der Anführer bleibt) – so passiert beim Antippen immer etwas.
+ */
 export function toggle(team: Team, id: string): Team {
   if (team.includes(id)) return team.filter((x) => x !== id)
-  if (team.length >= TEAM_SIZE || !known.has(id)) return team
+  if (!known.has(id)) return team
+  if (team.length >= TEAM_SIZE) return [...team.slice(0, TEAM_SIZE - 1), id]
   return [...team, id]
 }
 

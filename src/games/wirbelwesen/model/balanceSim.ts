@@ -15,12 +15,12 @@ import type { Side } from './types.ts'
 export interface BalanceResult {
   /** je Wesen: Partien, Siege, Siegquote (0–1) */
   creatures: Record<string, { games: number; wins: number; rate: number }>
-  /** Partien ohne Sieger (Zug-Grenze erreicht) */
+  /** Partien ohne Sieger (Sicherheitsnetz MAX_THROWS erreicht – mit Wurf-Zähler + Schlussgong praktisch nie) */
   undecided: number
   matches: number
 }
 
-/** Höchstens so viele Würfe pro Partie (Sicherheitsnetz, normal sind es 12–20). */
+/** Höchstens so viele Würfe pro Partie (Sicherheitsnetz; normal ~9–12, spätestens nach 2 × 9 Würfen kommt der Schlussgong). */
 const MAX_THROWS = 80
 
 export function playOwlMatch(seed: number, level: OwlLevel): { teams: [string[], string[]]; winner: Side | null } {

@@ -1,5 +1,5 @@
 import { LAUNCH } from '../config/arena'
-import { BALL, THROW } from '../config/balance'
+import { BALL, dragPx, THROW } from '../config/balance'
 import { SPIN_SHOW_TURNS, TRICKS } from '../config/tricks'
 import { hand } from '../model/match'
 import { makeBody, step } from '../model/physics'
@@ -128,7 +128,7 @@ export class AimLayer {
   /** Ablage-Zone um den Startpunkt des Fingers: Leicht immer zart sichtbar, sonst nur, wenn der Finger drin ist. */
   private drawZone(ctx: CanvasRenderingContext2D, size: Size, easy: boolean, anchor: Point | null, back: boolean): void {
     if (!anchor || (!easy && !back)) return
-    const r = THROW.putBack * THROW.dragShare * Math.min(size.w, size.h)
+    const r = THROW.putBack * dragPx(size.w, size.h)
     ctx.save()
     ctx.globalAlpha = back ? 0.8 : 0.35
     ctx.strokeStyle = '#ffffff'

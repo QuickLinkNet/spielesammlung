@@ -15,7 +15,7 @@ export const erobern: Lesson = {
   icon: '🚩',
   intro: 'Steh allein auf einer Platte. Halt durch, dann gehört sie dir!',
   lob: 'EROBERT! Die Platte gehört dir!',
-  setup: { scene: 'arena', erobern: true },
+  setup: { scene: 'arena', erobern: true, hilfen: true },
   schritte: [
     {
       sagen: 'Roll auf eine leere Platte!', zeigen: 'ziehen', hervorheben: { platte: NEAR_PLATE },

@@ -5,15 +5,21 @@ import { SCORING } from '../config/balance.ts'
 import { newMatch } from './match.ts'
 import { makeBody } from './physics.ts'
 import { handPower, oracle, oracleSign } from './oracle.ts'
+import { tipFor, tipRank } from './tips.ts'
 import { findBattle } from './rules.ts'
 import { starOf } from './tricks.ts'
 import type { MatchState, Side } from './types.ts'
 
-// Du: Moosel (Erde 350, Anführer → Erd-Platten 0+3), Flammo, Blubbo · Gegner: Glimmi (Licht 310 → Licht-Platten 1+4), Huschel (Buh!), Glutkralle
+// Du: Moosel (Erde 350, Anführer → Erd-Platten 0+3), Flammo 340, Blubbo 310
+// Gegner: Glimmi (Licht 310 → Licht-Platten 1+4), Huschel 300 (Buh!), Glutkralle 330
+// Die Kraft ist hier fest (KRAFT) – die Tests prüfen die Rechnung, nicht das Balance-Tuning in config/creatures.ts.
+const KRAFT: Record<string, number> = { moosel: 350, flammo: 340, blubbo: 310, glimmi: 310, huschel: 300, glutkralle: 330 }
 const TEAMS = [['moosel', 'flammo', 'blubbo'], ['glimmi', 'huschel', 'glutkralle']] as const
 
 function setup() {
-  return newMatch(0, ['normal', 'normal'], TEAMS)
+  const s = newMatch(0, ['normal', 'normal'], TEAMS)
+  for (const u of s.units.flat()) u.creature = { ...u.creature, kraft: KRAFT[u.creature.id] }
+  return s
 }
 
 /** Wesen offen mitten auf eine Platte stellen (landet nach allen anderen). */
@@ -108,4 +114,29 @@ test('Hand-Karte: Kraft inkl. müde', () => {
   assert.deepEqual(handPower(u), { value: 350, tired: 0 })
   u.hp = 2
   assert.deepEqual(handPower(u), { value: 350 - SCORING.tiredPerHeart, tired: SCORING.tiredPerHeart })
+})
+
+test('Tipp folgt dem Orakel: 🟢 vor 🟡 vor Bonus, kein Tipp auf ein Wesen mit nur 🔴', () => {
+  const s = setup()
+  const glimmi = park(s, 1, 0, 1) // Glimmi auf Licht-Platte: 410
+  const glut = park(s, 1, 2, 4) // Glutkralle 330
+  // 🟢 haben Flammo (340 + Mutflamme 20) und Blubbo (310 + Wasser schlägt Feuer 80) → das vordere: Flammo
+  assert.equal(tipFor(s, 0), 1)
+  glut.unit.creature = { ...glut.unit.creature, kraft: 450 }
+  // jetzt nirgends 🟢, Flammo hat gegen Glimmi noch 🟡 (360 + 60 > 410)
+  assert.equal(tipFor(s, 0), 1)
+  glimmi.unit.creature = { ...glimmi.unit.creature, kraft: 500 }
+  // überall 🔴 – früher war Blubbo (schlägt das Element) trotzdem der Tipp; jetzt zählen nur Bonus-Platten → Moosel
+  assert.equal(tipFor(s, 0), 0)
+})
+
+test('Tipp: Gleichstand bleibt beim vorderen Wesen, nichts Gutes → kein Tipp', () => {
+  const s = setup()
+  assert.equal(tipFor(s, 0), 0) // alle haben Bonus-Platten (Schild 🛡️) → vorderstes
+  for (const p of s.plates) p.wonBy = 1
+  assert.equal(tipFor(s, 0), null)
+  assert.equal(tipRank({ kind: 'fight', mine: 1, theirs: 2, foe: 'fire', verdict: 'lose', star: null }), 0)
+  assert.ok(tipRank({ kind: 'fight', mine: 3, theirs: 2, foe: 'fire', verdict: 'win', star: null })
+    > tipRank({ kind: 'fight', mine: 1, theirs: 2, foe: 'fire', verdict: 'star', star: 1 }))
+  assert.ok(tipRank({ kind: 'fight', mine: 1, theirs: 2, foe: 'fire', verdict: 'star', star: 1 }) > tipRank({ kind: 'empty', bonus: 'plate', amount: 100 }))
 })

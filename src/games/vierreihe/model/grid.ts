@@ -83,12 +83,12 @@ const winningCol = (g: Grid, p: 0 | 1) => validCols(g).find((c) => winnerOf(drop
  * Eule: leicht = gewinnt, wenn sie es sieht, blockt manchmal, sonst eher Mitte.
  * schlau = denkt 4 Züge voraus (für Kinder schon richtig knifflig).
  */
-export function botMove(g: Grid, me: 0 | 1, level: 'leicht' | 'schlau', rng: () => number = Math.random): number {
+export function botMove(g: Grid, me: 0 | 1, level: 'kueken' | 'leicht' | 'schlau', rng: () => number = Math.random): number {
   const cols = validCols(g)
   const win = winningCol(g, me)
   if (win !== undefined) return win
   const block = winningCol(g, (1 - me) as 0 | 1)
-  if (level === 'leicht') {
+  if (level !== 'schlau') {
     if (block !== undefined && rng() < 0.5) return block
     const weighted = cols.flatMap((c) => Array(4 - Math.abs(3 - c)).fill(c))
     return weighted[Math.floor(rng() * weighted.length)]

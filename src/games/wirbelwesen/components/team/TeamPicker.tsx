@@ -73,7 +73,7 @@ export function TeamPicker({ me, owl, level, onDone, onBack, initial, onEvent }:
           <section className={styles.grid} data-tut="karten" aria-label="Alle Wesen">
             {CREATURES.map((c) => (
               <PickCard key={c.id} creature={c} slot={team.indexOf(c.id)} focused={draft.focus === c.id}
-                full={team.length >= TEAM_SIZE} onTap={(id) => draft.tap(id)} />
+                full={false} onTap={(id) => draft.tap(id)} />
             ))}
           </section>
           <aside className={styles.side}>

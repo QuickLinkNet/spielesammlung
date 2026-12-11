@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { creatureById } from '../config/creatures.ts'
 import { SCORING } from '../config/balance.ts'
 import { advantageOf, beatenBy, BEATS, CIRCLES, ELEMENT_ORDER } from '../config/elements.ts'
 import { advanceBattle, newMatch, setSpin, settle } from './match.ts'
@@ -44,7 +45,7 @@ test('Müde: −30 je fehlendem Herz, Element-Vorteil steht im Kampf', () => {
   assert.equal(s.battle?.advantage, 0)
   assert.deepEqual(s.battle?.power[0].bonuses.map((b) => [b.kind, b.amount]),
     [['plate', SCORING.plateBonus], ['element', SCORING.elementBonus], ['tired', -2 * SCORING.tiredPerHeart]])
-  assert.equal(s.battle?.power[0].value, 340 + 100 + 80 - 60)
+  assert.equal(s.battle?.power[0].value, creatureById('flammo').kraft + 100 + 80 - 60)
   advanceBattle(s); advanceBattle(s)
   const won = advanceBattle(s).find((e) => e.type === 'plateWon')
   assert.ok(won && won.type === 'plateWon' && won.battle.advantage === 0)

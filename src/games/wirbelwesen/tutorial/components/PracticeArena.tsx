@@ -31,7 +31,7 @@ export function PracticeArena({ me, setup, onEvent, onArena, onBack, coach }: Pr
   const [match] = useState(() => {
     const conquer = setup.erobern ?? false
     const m = new MatchController(0, 'leicht', 'leicht', teams, undefined,
-      { passive: true, misses: conquer, rules: { conquer, throwLimit: false } })
+      { passive: true, misses: conquer, rules: { conquer, throwLimit: false }, hints: setup.hilfen ?? false })
     placeDummies(m.state, setup.gegner)
     return m
   })

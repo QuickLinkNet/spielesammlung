@@ -1,6 +1,6 @@
 # 🌀 Wirbelwesen – Testversion
 
-Team wählen, Kugel schleudern, Drall geben, plopp: Wesen kämpfen um Kraftplatten. Gegen die Eule (leicht/schlau)
+Team wählen, Kugel schleudern, Drall geben, plopp: Wesen kämpfen um Kraftplatten. Gegen die Eule (🐣 Küken / 🦉 Eule / 🦉🎓 schlau)
 oder **online zu zweit**, jeder am eigenen Gerät (unten).
 Spieldesign (MVP, 6 Etappen): `docs/wirbelwesen-spieldesign.md` · Pitch: `docs/pitch-wirbelwesen.md`
 (lokal außerdem: Todo `docs/wirbelwesen-todo.md`, Ur-Prototyp `prototypes/wirbelwesen-3d.html`)
@@ -10,6 +10,21 @@ mit Popups, Bonus-Zeilen im Kampf, Immunität, Eulen-Wertung und Balance-Test; d
 Element-Platten, müde, Drall-Rad, Zurücklegen, Element-Duell im Kampf.
 Dazu (Dez. 2026) Regeln gegen das Im-Kreis-Schubsen: **Erobern**, **Wurf-Zähler + Schlussgong**, **nur ein Wesen zurück** (unten)
 und das **Online-Duell** (Draft im Wechsel, Gegnerwurf als Wiederholung).
+Fix-Runde nach dem Spieltest (Dez. 2026): **Küken-Eule**, **Tipp = Orakel**, Balance nachgemessen, Zurück-Nachfrage, Team-Tausch,
+größerer Wurf-Zähler, Handy-Ziehen großzügiger, Übungswiese mit Pfad-Linie und Hilfen erst ab Lektion 7 (unten).
+
+## Eulen-Stufen (`config/balance.ts` → `OWL`)
+
+| Stufe | Bild | Für wen | Kurz |
+|---|---|---|---|
+| `kueken` Küken-Eule | 🐣 | die Jüngsten (≈ 5 J.) | probiert 7 Würfe, wählt grob aus den besten 4, wirft wackelig (±0,11 rad, ±14 % Stärke), kaum Tricks, zufälliges Team |
+| `leicht` Eule | 🦉 | Grundschule | wie bisher |
+| `schlau` Schlaue Eule | 🦉 + 🎓 | Große | wie bisher (kontert, bewertet Fähigkeiten) |
+
+Gemessen mit dem **Kind-Modell** (`model/kidSim.ts`: denkt wie die leichte Eule, trifft ±0,25 rad / ±30 % Stärke, kaum Tricks):
+Kind gegen Küken ****49 %****, gegen leicht ****15 %**** (je 1000 Partien). Test: `model/kidSim.test.ts`.
+Auswahl im gemeinsamen Brettspiel-Gerüst: `BoardGame setup.owls` (nur Wirbelwesen bietet `kueken` an; andere Spiele behandeln es wie leicht).
+Die Übungs-Eule (Übungswiese) ist unverändert passiv und nutzt keine Stufe.
 
 ## Regeln: Platten holen und Partie-Ende
 
@@ -33,8 +48,9 @@ und das **Online-Duell** (Draft im Wechsel, Gegnerwurf als Wiederholung).
 - 12 Karten in 6 Element-Spalten. **Antippen = ins Team, nochmal = raus.** Platz 1 = **Anführer 👑** (Platz antippen = wird Anführer).
 - Der Anführer färbt **deine Element-Platten** (`el1`, vorn links + hinten links, mit Fähnchen in deiner Farbe). Die Eule färbt `el2`.
 - **Element-Rad** rechts: zwei Kreise 🔥→🌱→💧→🔥 und 🌟→🌙→💨→🌟 – grün „schlägt“, rot „wird geschlagen“. Fähigkeit steht dabei.
+- Team voll und ein 4. Wesen angetippt → es **tauscht den letzten Platz** (Anführer bleibt), mit kleinem Plopp.
 - 🎲 Zufall · ↩️ Wie letztes Mal (letztes Team je Konto) · **Los!** → die Eule wählt aus den übrigen 9
-  (leicht: zufällig, 3 Elemente · schlau: „Hmm… 🦉“, kontert deinen Anführer und dein 2. Wesen) → Teams enthüllt → Arena.
+  (Küken/leicht: zufällig, 3 Elemente · schlau: „Hmm… 🦉“, kontert deinen Anführer und dein 2. Wesen) → Teams enthüllt → Arena.
 - Im Kampf: −30 Kraft je fehlendem Herz (😴 müde). Hat eine Seite den Element-Vorteil, fliegt ihr Symbol im Kampf-Fenster hinüber
   und platzt über dem Gegner (**Element-Duell**, mit Merksatz).
 
@@ -61,7 +77,25 @@ mit eigenem Ton; ab dem 2. Mal in der Partie nur Symbol + Name, und dieselbe hö
 Kampf-Fähigkeiten stehen als Bonus-Zeile im Kräftemessen („+20 Mutflamme 🔥“, „−40 Buh! ❗“).
 Die schlaue Eule bewertet Fähigkeiten: Team-Wahl nach `ABILITY_PICK`, Wurf mit `ABILITY_JUDGE` (Platztausch, Wurzelfest an umkämpfter Platte,
 Leuchtkrone zuerst legen). **Balance-Test** `model/balance.test.ts`: leichte Eule gegen leichte Eule, 400 gesäte Partien, jedes Wesen 35–65 %
-(Ziel 40–60, Stand 39–64 % – Grenzen und Begründung stehen im Test). Zum Tunen: `runBalance(n, 'leicht')` aus `model/balanceSim.ts`.
+(Ziel 40–60 – Grenzen und Begründung stehen im Test). Zum Tunen: `runBalance(n, 'leicht')` aus `model/balanceSim.ts`.
+
+**Balance-Stand (Dez. 2026, nach dem Spieltest):** Siegquote je Wesen (Eule gegen Eule, Zufalls-Teams) leicht **46–56 %** (1500 Partien), schlau **45–56 %** (1000 Partien);
+Wind-Anführer 47 % (leicht) / 48 % (schlau). Vorher: leicht 36–63 %, schlau 37–66 % (Moosel oben, Pustel/Blattzahn/Wellix unten),
+Wind-Anführer 40 %. Geändert: Moosel 350→320 (Tempo 5, Drall 7), Mondpfote 345→335, Flammo 340→320, Huschel 300→295 · Blattzahn 300→325,
+Wellix 290→320, Blubbo 310→320, Strahlhorn 330→340, Pustel 280→315, Federsaus 320→325 (Tempo/Drall je so, dass das Budget passt).
+Werte in `config/creatures.ts` (Budget kraft/10 + tempo + drall = 43–45 bleibt): rohe Kraft wiegt am meisten, deshalb bekamen die
+Schwachen Kraft und gaben dafür Tempo/Drall ab, die Starken umgekehrt.
+
+## Tipp! und Hilfen
+
+- **„Tipp!“** auf der Hand-Karte kommt aus derselben Rechnung wie das Kampf-Orakel (`model/tips.ts` → `oracleSign`):
+  je Wesen das beste Schild über alle freien Platten – 🟢 gewinnst > 🟡 mit Super-Plopp > Bonus auf leerer Platte > nichts.
+  Gleichstand → das vordere Wesen. Kein Tipp, wenn kein Wesen etwas Gutes hat (nie auf ein Wesen mit nur 🔴).
+- **Hilfen** (Orakel-Schilder, Tipp, „Ziel: 3 Platten“) hängen an `MatchOptions.hints` (Standard an). Übungswiese: `setup.hilfen`
+  (an ab Lektion 7 „Elemente“, davor aus – Lektion 1 zeigt nur Feld, Kugel und Funzel).
+- **Zurück mitten in der Partie gegen die Eule** fragt „Wirklich aufhören? 🤔“ mit großen Knöpfen (`MatchScreen confirmBack`,
+  Spielewelt-`ConfirmDialog` mit `cancelLabel`/`big`). Online und Übungswiese: ohne Nachfrage (online bleibt der Platz ohnehin).
+- **Wurf-Zähler** im Kopf: alle 9 Würfe als Kugeln, geworfene leer; ab „Noch 3!“ orange und pulsierend, der letzte rot.
 
 ## So wird geworfen
 
@@ -108,7 +142,7 @@ Sticker, Statistik (Server zählt die Runde), *Nochmal* beim Gastgeber = neuer D
 | Was | Datei |
 |---|---|
 | Drall-Stufen (`SPIN_STEPS`), Dreh-Tempo der Anzeige, Zeitfenster der Tricks, Wucht, Plopp-Stern, Bahn-Punkte je Modus | `config/tricks.ts` |
-| Physik, Wurfstärke, Ablage-Zone (`THROW.putBack`), Boni, müde (`tiredPerHeart`), Platten zum Sieg, Herzen, Eule (Würfel, Konter), Pausen, Zeitlupe | `config/balance.ts` |
+| Physik, Wurfstärke, Ablage-Zone (`THROW.putBack`), Zieh-Weg (`dragShare`, mind. `dragMinPx` = 150 px fürs Handy), Boni, müde (`tiredPerHeart`), Platten zum Sieg, Herzen, Eulen-Stufen (`OWL`: kueken/leicht/schlau), Pausen, Zeitlupe | `config/balance.ts` |
 | Würfe je Seite bis zum Schlussgong (`SCORING.throwsPerSide`, 9) · wie gern die Eule hält/verteidigt (`OWL.*.hold` / `defend`) | `config/balance.ts` |
 | Erobern/Wurf-Zähler an/aus (`Rules`, Standard `FULL_RULES` in `model/match.ts`; Übungswiese: `setup.erobern`) | `model/match.ts`, Lektion |
 | Wesen (Name, Element, Kraft/Tempo/Drall, Fähigkeit), Start-Teams | `config/creatures.ts` |
@@ -179,13 +213,14 @@ Seite 0 = du, 1 = Gegner.
 
 Außerdem: `flash` (Spann-Ring blitzt), `ring` (Plopp-Ring startet), `slowmo`, `miss`, `pushedOut`.
 
-Härtungen bleiben: nur ein Finger zählt, Pause im Hintergrund (auch mitten im Plopp-Ring – er startet danach neu),
+Härtungen bleiben: nur ein Finger zählt, Pause im Hintergrund (auch mitten im Plopp-Ring – er startet danach neu;
+ein angefangener Eulen-/Gegnerwurf wird beim Pausieren verworfen und danach neu geplant bzw. online als Wiederholung neu gezeigt),
 Notbremse nach 20 s, Neuaufbau bei Grafik-Fehlern, `frameWatch` senkt die Auflösung auf schwachen Tablets.
 „Bewegung reduzieren“: Zeitlupe nur 0,6×, keine Kamerafahrt, kein Wackeln.
 
 ## 🎓 Übungswiese (Tutorial)
 
-Lobby → **🎓 Üben** (ohne Stern: „Neu hier? Erst üben!“) → Karte mit 10 Stationen (9 = Fähigkeiten: Federsaus pustet Huschel weg · 10 = Erobern: allein auf der Platte, Eule wirft daneben, „EROBERT!“) → Lektion mit Trainerin **Funzel** (Glimmling).
+Lobby → **🎓 Üben** (ohne Stern: „Neu hier? Erst üben!“) → Karte mit 10 Stationen, verbunden durch eine gestrichelte Pfad-Linie (`PathLine`, geschaffter Anfang grün) (9 = Fähigkeiten: Federsaus pustet Huschel weg · 10 = Erobern: allein auf der Platte, Eule wirft daneben, „EROBERT!“) → Lektion mit Trainerin **Funzel** (Glimmling).
 Weiter geht es nur mit dem echten Ereignis; nach 2 Fehlversuchen oder 8 s Pause kommt ein Tipp. Eule passiv (`MatchOptions.passive`; mit `misses` wirft sie sichtbar daneben),
 ohne Wurf-Zähler, Erobern nur mit `setup.erobern`,
 Übungs-Gegner stehen auf Platten (`tutorial/setup.ts`). Sterne je Konto in localStorage, alle → Sticker „Übungs-Meister“ 🎓 (wer ihn mit 8/8 schon hat, behält ihn).

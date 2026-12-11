@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { creatureById } from '../config/creatures.ts'
 import { ARENA } from '../config/arena.ts'
 import { SCORING } from '../config/balance.ts'
 import { advanceBattle, hand, newMatch, settle, throwBall } from './match.ts'
@@ -48,13 +49,13 @@ test('Wurf: Wesen verlässt die Hand, Daneben → zurück in die Hand', () => {
 
 test('Plopp + Kampf: stärkeres Wesen holt die Platte, Verlierer −1 ♥', () => {
   const s = newMatch(0)
-  // Flammo (Feuer, 340) gegen Moosel (Erde, 350) auf der Feuer-Platte (el1, Anführer Flammo) → +100 Platte +80 Element
+  // Flammo (Feuer) gegen Moosel (Erde) auf der Feuer-Platte (el1, Anführer Flammo) → +100 Platte +80 Element
   park(s, 0, 0, 0)
   park(s, 1, 1, 0)
   const events = settle(s)
   assert.deepEqual(events.map((e) => e.type), ['plopp', 'plopp', 'battle'])
   assert.equal(s.battle?.winner, 0)
-  assert.equal(s.battle?.power[0].value, 340 + SCORING.plateBonus + SCORING.elementBonus)
+  assert.equal(s.battle?.power[0].value, creatureById('flammo').kraft + SCORING.plateBonus + SCORING.elementBonus)
   advanceBattle(s); advanceBattle(s)
   const done = advanceBattle(s)
   assert.equal(done[0].type, 'plateWon')
@@ -89,9 +90,9 @@ test('Drei Platten gewinnen die Partie', () => {
   assert.ok(s.winner !== null && s.score[s.winner] === SCORING.platesToWin)
 })
 
-test('Eule: plant einen gültigen Wurf, Tipp zeigt passendes Wesen', () => {
+test('Eule: plant einen gültigen Wurf (alle Stufen), Tipp zeigt passendes Wesen', () => {
   const s = newMatch(1)
-  for (const level of ['leicht', 'schlau'] as const) {
+  for (const level of ['kueken', 'leicht', 'schlau'] as const) {
     const t = planOwlThrow(s, level, rng(7))
     assert.ok(hand(s, 1).some((u) => u.slot === t.slot))
     assert.ok(t.power > 0 && t.power < 1.4)

@@ -48,10 +48,10 @@ export const shotIcon = ({ hit, near }: Shot) => (hit ? '💰' : near ? '📡' :
  * Eule: leicht = zufälliges freies Feld.
  * schlau = nutzt die Detektor-Zahlen: Nachbarn einer 0 sind sicher leer, hohe Zahlen ziehen an.
  */
-export function botShot(shots: Shot[], level: 'leicht' | 'schlau', rng: () => number = Math.random): number {
+export function botShot(shots: Shot[], level: 'kueken' | 'leicht' | 'schlau', rng: () => number = Math.random): number {
   const done = new Set(shots.map((s) => s.cell))
   const open = Array.from({ length: SIZE * SIZE }, (_, i) => i).filter((i) => !done.has(i))
-  if (level === 'leicht') return open[Math.floor(rng() * open.length)]
+  if (level !== 'schlau') return open[Math.floor(rng() * open.length)]
   const hits = new Set(shots.filter((s) => s.hit).map((s) => s.cell))
   const rate = (cell: number) => {
     let score = 0.1

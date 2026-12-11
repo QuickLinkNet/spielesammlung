@@ -52,13 +52,13 @@ export class TeamDraft {
     return this.team.length === TEAM_SIZE
   }
 
-  /** Karte antippen: ins Team (hinten an) oder wieder raus. */
+  /** Karte antippen: ins Team (hinten an, bei vollem Team auf den letzten Platz getauscht) oder wieder raus. */
   tap(id: string): void {
     if (this.phase !== 'pick') return
     const before = this.team
     this.team = toggle(before, id)
     this.focus = id
-    if (this.team.length > before.length) this.emit({ type: 'teamPick', id, team: this.team })
+    if (this.team.length > before.length || (this.team !== before && this.team.includes(id))) this.emit({ type: 'teamPick', id, team: this.team })
     else if (this.team.length < before.length) this.emit({ type: 'teamDrop', id, team: this.team })
     this.bump()
   }

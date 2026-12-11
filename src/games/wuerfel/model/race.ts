@@ -56,9 +56,9 @@ export function applyMove(pos: Positions, player: number, fig: number, roll: num
 }
 
 /** Eule: leicht = irgendeine Figur; schlau = rauswerfen > Ziel > Stern > nicht in Gefahr > hintere Figur. */
-export function botChoice(pos: Positions, player: number, roll: number, level: 'leicht' | 'schlau', rng: () => number = Math.random): number {
+export function botChoice(pos: Positions, player: number, roll: number, level: 'kueken' | 'leicht' | 'schlau', rng: () => number = Math.random): number {
   const options = movable(pos, player)
-  if (level === 'leicht' || options.length === 1) return options[Math.floor(rng() * options.length)]
+  if (level !== 'schlau' || options.length === 1) return options[Math.floor(rng() * options.length)]
   const rate = (fig: number) => {
     const from = pos[player][fig]
     const to = targetOf(from, roll)

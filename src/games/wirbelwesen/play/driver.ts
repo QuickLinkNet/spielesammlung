@@ -43,6 +43,8 @@ export interface ArenaDriver {
   readonly trick: TrickView | null
   /** 1 = Zeitlupe läuft, 0 = normal */
   readonly slowmo: number
+  /** Hilfen zeigen (Kampf-Orakel, „Tipp!“, „Ziel: 3 Platten“) – in frühen Übungs-Lektionen aus, sonst an */
+  readonly hints?: boolean
   canAim(): boolean
   canTap(): boolean
   /** Drall-Rad bedienbar? (eigener Zug, nicht beim Ziehen/Werfen) */

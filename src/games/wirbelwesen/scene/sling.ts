@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { THROW } from '../config/balance'
+import { dragPx } from '../config/balance'
 import type { ArenaDriver } from '../play/driver'
 import { toWorld } from './coords'
 import type { Size } from './rings'
@@ -66,7 +66,7 @@ export class SlingInput {
     if (this.drag?.id !== e.pointerId) return
     const p = this.worldAt(e)
     if (!this.drag || !p) return
-    const full = THROW.dragShare * Math.min(this.size.w, this.size.h)
+    const full = dragPx(this.size.w, this.size.h)
     const power = Math.hypot(e.clientX - this.drag.sx, e.clientY - this.drag.sy) / full
     this.driver.aimAt(power, Math.atan2(this.drag.y - p.y, this.drag.x - p.x))
   }

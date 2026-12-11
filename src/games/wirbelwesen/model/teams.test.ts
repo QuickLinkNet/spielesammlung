@@ -21,7 +21,8 @@ test('Team-Wahl: antippen = rein, nochmal = raus, höchstens 3, Anführer nach v
   t = toggle(t, 'pustel')
   t = toggle(t, 'glimmi')
   assert.deepEqual(t, ['flammo', 'pustel', 'glimmi'])
-  assert.deepEqual(toggle(t, 'moosel'), t) // voll
+  assert.deepEqual(toggle(t, 'moosel'), ['flammo', 'pustel', 'moosel']) // voll: tauscht den letzten Platz, Anführer bleibt
+  assert.deepEqual(toggle(t, 'gibtsnicht'), t)
   assert.deepEqual(toggle(t, 'pustel'), ['flammo', 'glimmi'])
   assert.deepEqual(makeLeader(t, 'glimmi'), ['glimmi', 'flammo', 'pustel'])
   assert.equal(leaderElement(makeLeader(t, 'glimmi')), 'light')

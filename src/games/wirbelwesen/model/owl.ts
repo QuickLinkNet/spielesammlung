@@ -9,13 +9,27 @@ import type { Rng } from './seed.ts'
 import { nearestStep, rollGrade, spinOf } from './tricks.ts'
 import type { MatchEvent, MatchState, Side, Throw } from './types.ts'
 
+/** Wie eine Eule plant (Stufe aus OWL oder eigenes Profil, z. B. das Kind-Modell in kidSim.ts). */
+export interface OwlPlan {
+  tries: number
+  pickFromBest: number
+  aimNoise: number
+  powerNoise: number
+  exact: boolean
+  hold: number
+  defend: number
+  start: readonly number[]
+  plopp: readonly number[]
+  abilities: boolean
+}
+
 /**
  * Die Eule würfelt zuerst ihre Güte für Blitzstart und Super-Plopp, probiert dann Würfe (Drall auf Stufen gerundet) in derselben
  * Rechnung wie das Spiel (resolveThrow auf einer Kopie) und nimmt einen der besten –
  * leicht: aus den besten drei, ungenauer; schlau: den besten, fast punktgenau.
  */
-export function planOwlThrow(s: MatchState, level: OwlLevel, rng: Rng = Math.random, side: Side = 1): Throw {
-  const cfg = OWL[level]
+export function planOwlThrow(s: MatchState, level: OwlLevel | OwlPlan, rng: Rng = Math.random, side: Side = 1): Throw {
+  const cfg = typeof level === 'string' ? OWL[level] : level
   const start = rollGrade(cfg.start, rng), plopp = rollGrade(cfg.plopp, rng)
   const free = s.plates.filter((p) => p.wonBy === null)
   const from = LAUNCH[side]

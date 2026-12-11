@@ -30,6 +30,8 @@ export interface MatchOptions {
   misses?: boolean
   /** Regeln (Standard: Erobern + Wurf-Zähler an) */
   rules?: Rules
+  /** Hilfen (Orakel, Tipp, Ziel) zeigen – Standard an; frühe Übungs-Lektionen schalten sie aus */
+  hints?: boolean
 }
 
 /**
@@ -41,6 +43,7 @@ export class MatchController implements ArenaDriver {
   readonly state: MatchState
   aim: Aim | null = null
   trick: TrickView | null = null
+  readonly hints: boolean
   private version = 0
   private acc = 0
   /** Rechenschritte des laufenden Wurfs (für die Notbremse) */
@@ -74,6 +77,7 @@ export class MatchController implements ArenaDriver {
     this.owl = owl
     this.passive = options.passive ?? false
     this.misses = options.misses ?? false
+    this.hints = options.hints ?? true
     this.rng = seeded(seed)
     this.state = newMatch(starter, [mode, OWL[owl].mode], teams, options.rules)
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -90,11 +94,21 @@ export class MatchController implements ArenaDriver {
     this.followUp()
   }
 
-  /** Hält alle geplanten Schritte an. */
+  /**
+   * Hält alle geplanten Schritte an. Ein angefangener Gegner-/Eulenwurf (Drall zeigen, Zielen) wird verworfen:
+   * sein Timer zum Loslassen ist weg – nach start() plant die Eule neu bzw. zeigt online die Wiederholung von vorn.
+   */
   stop(): void {
     this.running = false
     this.timers.forEach((t) => window.clearTimeout(t))
     this.timers.clear()
+    const s = this.state
+    if (s.phase === 'aim' && s.turn !== ME && (this.aim?.byOwl || this.rivalSpin !== null)) {
+      this.aim = null
+      this.trick = null
+      this.rivalSpin = null
+      this.bump()
+    }
   }
 
   subscribe = (fn: () => void) => {

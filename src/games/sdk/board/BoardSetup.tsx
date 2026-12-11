@@ -13,6 +13,8 @@ export interface BoardSetupOptions {
   /** Höchstzahl Gegner (Würfel-Wettlauf: 3, sonst 1) */
   maxOpponents?: number
   startLabel: string
+  /** Welche Eulen zur Wahl stehen (leichteste zuerst). Standard: leicht + schlau. */
+  owls?: BotLevel[]
 }
 
 interface Props extends BoardSetupOptions {
@@ -28,8 +30,18 @@ interface Props extends BoardSetupOptions {
 
 const OWLS: BotLevel[] = ['leicht', 'schlau']
 
+/** Eulen-Bild in der Auswahl: jede Stufe unterscheidbar (Küken 🐣 · Eule 🦉 · schlau 🦉 mit Doktorhut 🎓). */
+function OwlIcon({ level }: { level: BotLevel }) {
+  return (
+    <span style={{ position: 'relative', display: 'inline-block', fontSize: 40, lineHeight: 1 }}>
+      {owlUser(level).avatar}
+      {level === 'schlau' && <span aria-hidden style={{ position: 'absolute', top: -14, left: 6, fontSize: 26 }}>🎓</span>}
+    </span>
+  )
+}
+
 /** Gegen wen? Die Eule (leicht/schlau) – und nur bei Spielen ohne Online-Modus auch Geschwister am selben Gerät. */
-export function BoardSetup({ me, accounts, initial, localHumans = true, maxOpponents = 1, startLabel, children, onStart }: Props) {
+export function BoardSetup({ me, accounts, initial, localHumans = true, maxOpponents = 1, startLabel, owls = OWLS, children, onStart }: Props) {
   const others = localHumans ? accounts.filter((p) => p.id !== me.id).sort((a, b) => Number(a.role === 'admin') - Number(b.role === 'admin')) : []
   const fromInitial = initial?.slice(1).filter((s) => localHumans || s.bot).map((s) => (s.bot ? `bot-${s.bot}` : String(s.user.id)))
   const [picked, setPicked] = useState<string[]>(fromInitial?.length ? fromInitial : ['bot-leicht'])
@@ -63,7 +75,7 @@ export function BoardSetup({ me, accounts, initial, localHumans = true, maxOppon
         selected={multi ? picked : picked[0]}
         onSelect={toggle}
         choices={[
-          ...OWLS.map((l) => ({ value: `bot-${l}`, label: owlUser(l).name, icon: <span style={{ fontSize: 40 }}>{owlUser(l).avatar}</span> })),
+          ...owls.map((l) => ({ value: `bot-${l}`, label: owlUser(l).name, icon: <OwlIcon level={l} /> })),
           ...others.map((p) => ({ value: String(p.id), label: p.name, icon: <Avatar user={p} size={48} /> })),
         ]}
       />

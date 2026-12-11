@@ -1,7 +1,13 @@
 import type { User } from '../../../core/types'
 
-/** Wie gut die Computer-Eule spielt. */
-export type BotLevel = 'leicht' | 'schlau'
+/** Wie gut die Computer-Eule spielt. kueken = noch leichter (nur Spiele, die es anbieten; sonst wie leicht). */
+export type BotLevel = 'kueken' | 'leicht' | 'schlau'
+
+const OWL_LOOK: Record<BotLevel, { name: string; avatar: string; color: string }> = {
+  kueken: { name: 'Küken-Eule', avatar: '🐣', color: '#f2c200' },
+  leicht: { name: 'Eule', avatar: '🦉', color: '#e0a100' },
+  schlau: { name: 'Schlaue Eule', avatar: '🦉', color: '#8a5a2b' },
+}
 
 /** Ein Platz am Brett: ein Kind (Konto) oder die Eule. */
 export interface Seat {
@@ -13,10 +19,10 @@ export interface Seat {
 export function owlUser(level: BotLevel, index = 0): User {
   return {
     id: -1 - index,
-    name: level === 'schlau' ? 'Schlaue Eule' : 'Eule',
+    name: OWL_LOOK[level].name,
     role: 'kind',
-    avatar: '🦉',
-    color: level === 'schlau' ? '#8a5a2b' : '#e0a100',
+    avatar: OWL_LOOK[level].avatar,
+    color: OWL_LOOK[level].color,
     age: null,
   }
 }

@@ -6,6 +6,10 @@ export interface ConfirmOptions {
   title: string
   message?: string
   confirmLabel?: string
+  /** Text des Nein-Knopfs (Standard „Abbrechen“) */
+  cancelLabel?: string
+  /** große Knöpfe (für Kinder mitten im Spiel) */
+  big?: boolean
   danger?: boolean
 }
 

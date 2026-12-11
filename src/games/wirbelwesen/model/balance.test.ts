@@ -10,6 +10,7 @@ import { runBalance } from './balanceSim.ts'
  * dann in config/abilities.ts (ABILITY) bzw. config/creatures.ts nachstellen.
  * Stand E3 (2 × 1500 Partien): 39–64 %, oben Flammo/Moosel/Strahlhorn, unten Wellix/Federsaus/Pustel –
  * rohe Kraft wiegt in der Eulen-Rechnung schwerer als Tempo und Drall.
+ * Stand Dez. 2026 (nach dem Spieltest nachgestellt): leicht 46–56 % (1500 Partien), schlau 45–56 % (1000), Wind-Anführer 47/48 %.
  * Leichte Eule (grob gerechnet, ~20 s) – die schlaue rechnet genauer, braucht aber fünfmal so lange.
  */
 const MATCHES = 400

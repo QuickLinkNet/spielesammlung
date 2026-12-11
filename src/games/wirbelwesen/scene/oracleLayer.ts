@@ -44,7 +44,7 @@ export class OracleLayer {
 
   draw(ctx: CanvasRenderingContext2D, size: Size, d: ArenaDriver): void {
     const s = d.state
-    if (d.aim?.byOwl) return
+    if (d.aim?.byOwl || d.hints === false) return
     const unit = chosenUnit(s, 0)
     if (!unit) return
     const mine = ELEMENTS[unit.creature.element].icon

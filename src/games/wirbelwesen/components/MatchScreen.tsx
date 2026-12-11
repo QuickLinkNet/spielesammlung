@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { useFeedback } from '../../../core/feedback/context'
 import { playSound } from '../../../core/sound'
 import type { User } from '../../../core/types'
 import { SCORING } from '../config/balance'
@@ -42,10 +43,12 @@ interface Props {
   banner?: ReactNode
   /** erste Zeile statt „… fängt an!“ (online nach Neuladen) */
   intro?: string
+  /** Zurück mitten in der Partie erst nachfragen („Wirklich aufhören?“) – gegen die Eule, wo Zurück die Partie beendet */
+  confirmBack?: boolean
 }
 
 /** Eine Partie Wirbelwesen gegen die Eule (oder online, siehe online/OnlineMatchScreen): Kopfzeile, 3D-Arena, unten Drall-Rad + deine Wesen. */
-export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBack, create, coach, projectorRef, banner, intro }: Props) {
+export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBack, create, coach, projectorRef, banner, intro, confirmBack = false }: Props) {
   const match = useMatch(starter, level, mode, teams, create)
   const s = match.state
   const names: Names = useMemo(() => ['Du', owl.name], [owl.name])
@@ -53,6 +56,14 @@ export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBa
   const message = useMatchFeedback(match, names, intro ?? startText(starter, names), over)
   const colors = useMemo((): [string, string] => [me.color, owl.color], [me.color, owl.color])
   const lastHit = useRef(0)
+  const { confirm } = useFeedback()
+
+  // Der Zurück-Pfeil sitzt oben links, wo Kinderfinger leicht hinkommen: mitten in der Partie erst nachfragen.
+  const back = useCallback(async () => {
+    if (!confirmBack || match.state.phase === 'over') return onBack()
+    const ok = await confirm({ title: 'Wirklich aufhören? 🤔', message: 'Dann ist die Partie vorbei.', confirmLabel: 'Ja, aufhören', cancelLabel: 'Nein, weiter!', big: true })
+    if (ok) onBack()
+  }, [confirmBack, confirm, match, onBack])
 
   // Rempler-Ton höchstens alle 90 ms – sonst knattert es bei Kettenstößen.
   const hit = useCallback(() => {
@@ -66,7 +77,7 @@ export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBa
   return (
     <main className={styles.screen}>
       <MatchHud players={[me, owl]} score={s.score} goal={SCORING.platesToWin} turn={s.phase === 'over' ? null : s.turn}
-        throwsLeft={[throwsLeft(s, 0), throwsLeft(s, 1)]} onBack={onBack} />
+        throwsLeft={[throwsLeft(s, 0), throwsLeft(s, 1)]} onBack={back} showGoal={match.hints} />
       <div className={styles.stage} data-tut="feld">
         <ArenaView driver={match} colors={colors} onHit={hit} projectorRef={projectorRef} />
         {!coach && <p key={message.n} className={styles.message} role="status">{message.text}</p>}
@@ -76,7 +87,7 @@ export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBa
       <footer className={styles.deck}>
         <SpinWheel step={s.spinSteps[0]} enabled={match.canSpin()} locked={match.aim !== null && !match.aim.byOwl}
           onStep={(k) => match.setSpin(k)} />
-        <CreatureTray units={s.units[0]} selected={s.selected[0]} tip={myTurn ? tipFor(s, 0) : null} myTurn={myTurn}
+        <CreatureTray units={s.units[0]} selected={s.selected[0]} tip={myTurn && match.hints ? tipFor(s, 0) : null} myTurn={myTurn}
           onSelect={(slot) => match.select(slot)} />
       </footer>
       {s.battle && <BattleOverlay battle={s.battle} names={names} />}

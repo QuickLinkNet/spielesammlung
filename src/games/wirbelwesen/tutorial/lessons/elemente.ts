@@ -10,7 +10,7 @@ export const elemente: Lesson = {
   intro: 'Feuer schlägt Erde. Erde schlägt Wasser. Wasser schlägt Feuer.',
   lob: 'Du kennst die Elemente!',
   // Blubbo (Wasser) ist Anführer und steht vorn – Flammo (Feuer) muss das Kind selbst wählen.
-  setup: { scene: 'arena', team: ['blubbo', 'flammo', 'pustel'], gegner: [{ id: 'moosel', platte: NEAR_PLATE }] },
+  setup: { scene: 'arena', team: ['blubbo', 'flammo', 'pustel'], gegner: [{ id: 'moosel', platte: NEAR_PLATE }], hilfen: true },
   schritte: [
     {
       sagen: 'Moosel ist Erde. Wer schlägt Erde?', zeigen: 'tippen', hervorheben: 'wesen',

@@ -14,15 +14,17 @@ interface Props {
   /** Würfe übrig je Seite (null = ohne Wurf-Zähler, z. B. Übungswiese) */
   throwsLeft?: [number | null, number | null]
   onBack: () => void
+  /** „Ziel: 3 Platten“ zeigen (frühe Übungs-Lektionen: aus) */
+  showGoal?: boolean
 }
 
 /** Kopfzeile: Zurück · du · Ziel · Gegner · Ton. */
-export function MatchHud({ players, score, goal, turn, throwsLeft = [null, null], onBack }: Props) {
+export function MatchHud({ players, score, goal, turn, throwsLeft = [null, null], onBack, showGoal = true }: Props) {
   return (
     <header className={styles.hud}>
       <IconButton label="Zurück" onClick={onBack} className={styles.back}>⬅</IconButton>
       <PlayerChip user={players[0]} plates={score[0]} goal={goal} active={turn === 0} throwsLeft={throwsLeft[0]} />
-      <span className={styles.goal}>Ziel: {goal} Platten</span>
+      {showGoal ? <span className={styles.goal}>Ziel: {goal} Platten</span> : <span aria-hidden />}
       <PlayerChip user={players[1]} plates={score[1]} goal={goal} active={turn === 1} throwsLeft={throwsLeft[1]} mirrored />
       <SoundToggle />
     </header>

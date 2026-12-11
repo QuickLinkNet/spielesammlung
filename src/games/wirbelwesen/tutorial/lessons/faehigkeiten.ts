@@ -10,7 +10,7 @@ export const faehigkeiten: Lesson = {
   intro: 'Jedes Wesen kann etwas Besonderes. Federsaus pustet!',
   lob: 'Weggepustet! Du kennst Fähigkeiten!',
   // Federsaus ist Anführer und gleich gewählt; Huschel steht auf der Platte vorn links.
-  setup: { scene: 'arena', team: ['federsaus', 'flammo', 'blubbo'], gegner: [{ id: 'huschel', platte: NEAR_PLATE }] },
+  setup: { scene: 'arena', team: ['federsaus', 'flammo', 'blubbo'], gegner: [{ id: 'huschel', platte: NEAR_PLATE }], hilfen: true },
   schritte: [
     {
       sagen: 'Roll Federsaus zu Huschel!', zeigen: 'ziehen', hervorheben: { platte: NEAR_PLATE },

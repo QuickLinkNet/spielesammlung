@@ -37,6 +37,11 @@ export const THROW = {
   putBack: 0.18,
   /** Zieh-Weg für 100 %: Anteil der kürzeren Seite der Arena-Fläche (Handy wie Tablet gleich gut greifbar) */
   dragShare: 0.32,
+  /**
+   * …aber mindestens so viele Pixel: auf dem Handy wären 32 % nur ~120 px (Ablage-Zone ~22 px) – für Kinderfinger zu empfindlich.
+   * Tablets (kürzere Seite ab ~470 px) merken davon nichts.
+   */
+  dragMinPx: 150,
   baseSpeed: 110,
   maxSpeed: 470,
   /** + je Tempo-Punkt des Wesens */
@@ -46,6 +51,9 @@ export const THROW = {
   /** Drall-Stufe (−1 … 1, siehe tricks.ts SPIN_STEPS) × drall/10 × spinScale */
   spinScale: 1.15,
 }
+
+/** Zieh-Weg in Pixeln für 100 % Wurfstärke bei dieser Arena-Größe (Finger → Stärke, Ablage-Zone). */
+export const dragPx = (w: number, h: number) => Math.max(THROW.dragMinPx, THROW.dragShare * Math.min(w, h))
 
 export const SCORING = {
   /** Wesen auf Platte seines Elements */
@@ -76,8 +84,12 @@ export const SCORING = {
  * counterPick = Team-Wahl: false = zufällig (3 verschiedene Elemente) · true = kontert deinen Anführer und dein 2. Wesen.
  * abilities = bewertet Fähigkeiten mit (Team-Wahl: ABILITY_PICK, Wurf: ABILITY_JUDGE in config/abilities.ts) –
  *   leicht nicht: dort wirken sie in der Rechnung nur „aus Versehen“.
+ * kueken = Küken-Eule 🐣 für die Jüngsten: probiert wenig, wählt grob, wirft wackelig, kaum Tricks
+ *   (gemessen gegen ein Kind-Modell in model/kidSim.ts, Ziel: das Kind gewinnt etwa jede zweite Partie).
  */
 export const OWL = {
+  kueken: { tries: 7, pickFromBest: 4, aimNoise: 0.22, powerNoise: 0.28, exact: false, hold: 35, defend: 30,
+    start: [0.75, 0.2, 0.05], plopp: [0.75, 0.2, 0.05], mode: 'leicht', counterPick: false, abilities: false },
   leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false, hold: 35, defend: 55,
     start: [0.5, 0.35, 0.15], plopp: [0.5, 0.35, 0.15], mode: 'leicht', counterPick: false, abilities: false },
   schlau: { tries: 40, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true, hold: 20, defend: 110,

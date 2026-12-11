@@ -14,7 +14,7 @@ export function TeamSlots({ team, onLead }: { team: Team; onLead: (id: string) =
             disabled={!c || k === 0} onClick={() => id && onLead(id)}
             aria-label={c ? `${c.name}${k === 0 ? ', Anführer' : ' – antippen: wird Anführer'}` : `Platz ${k + 1} frei`}>
             <span className={styles.mark}>{k === 0 ? '👑' : k + 1}</span>
-            {c ? <img src={portraitUrl(c)} alt="" draggable={false} /> : <span className={styles.hole}>?</span>}
+            {c ? <img key={id} className={styles.pop} src={portraitUrl(c)} alt="" draggable={false} /> : <span className={styles.hole}>?</span>}
             <small>{c ? c.name : k === 0 ? 'Anführer' : 'frei'}</small>
             {c && k > 0 && <span className={styles.promote} aria-hidden>👑?</span>}
           </button>

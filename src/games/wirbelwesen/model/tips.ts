@@ -1,21 +1,26 @@
-import { BEATS } from '../config/elements.ts'
 import { hand } from './match.ts'
-import { plateAt } from './physics.ts'
+import { oracleSign } from './oracle.ts'
+import type { OracleSign } from './oracle.ts'
 import type { MatchState, Side } from './types.ts'
 
+/** Wert eines Orakel-Schilds für den Tipp: 🟢 gewinnst > 🟡 mit Super-Plopp > Bonus auf leerer Platte > nichts. */
+export function tipRank(sign: OracleSign | null): number {
+  if (!sign) return 0
+  if (sign.kind === 'fight') return sign.verdict === 'win' ? 3 : sign.verdict === 'star' ? 2 : 0
+  return sign.kind === 'empty' && sign.bonus ? 1 : 0
+}
+
 /**
- * Tipp für Kinder: welches Wesen passt gerade am besten?
- * +3 je Gegner-Wesen auf dem Feld, das es schlägt · +1 je freie Platte seines Elements.
+ * Tipp für Kinder: welches Wesen passt gerade am besten? Gleiche Rechnung wie das Kampf-Orakel –
+ * je Wesen der Hand das beste Schild über alle freien Platten; bei Gleichstand gewinnt das vordere Wesen (stabil).
+ * null = kein Wesen hat etwas Gutes (dann kein Tipp).
  */
 export function tipFor(s: MatchState, side: Side): number | null {
-  let best: { score: number; slot: number } | null = null
+  let best: { rank: number; slot: number } | null = null
   for (const u of hand(s, side)) {
-    let score = 0
-    for (const b of s.bodies) if (b.open && b.unit.side !== side && BEATS[u.creature.element] === b.unit.creature.element) score += 3
-    for (const p of s.plates) {
-      if (p.wonBy === null && p.kind === u.creature.element && !s.bodies.some((b) => b.open && plateAt(s.plates, b.x, b.y) === p)) score += 1
-    }
-    if (score > 0 && (!best || score > best.score)) best = { score, slot: u.slot }
+    let rank = 0
+    for (const p of s.plates) rank = Math.max(rank, tipRank(oracleSign(s, u, p)))
+    if (rank > 0 && (!best || rank > best.rank)) best = { rank, slot: u.slot }
   }
   return best?.slot ?? null
 }

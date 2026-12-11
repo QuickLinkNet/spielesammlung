@@ -37,7 +37,7 @@ function WirbelRound({ seats, options, round, onDone, onBack }: BoardRoundProps<
     return <TeamPicker me={me} owl={owl} level={level} onBack={onBack}
       onDone={(t) => { saveTeam(me.id, t[0]); setTeams(t) }} />
   }
-  return <MatchScreen me={me} owl={owl} level={level} mode={modeOf(options)} teams={teams} starter={starter}
+  return <MatchScreen me={me} owl={owl} level={level} mode={modeOf(options)} teams={teams} starter={starter} confirmBack
     onOver={(winner, detail) => onDone([seats[winner].user.id], detail ?? undefined)} onBack={onBack} />
 }
 
@@ -54,14 +54,14 @@ export default function WirbelwesenGame(props: GameProps) {
       icon: '🎓', label: 'Üben', hint: 'Übungswiese mit Funzel', onClick: () => setPractice(true),
       glow: fresh ? 'Neu hier? Erst üben!' : undefined,
     }]}
-    setup={{ startLabel: 'In die Arena! 🌀' }}
+    setup={{ startLabel: 'In die Arena! 🌀', owls: ['kueken', 'leicht', 'schlau'] }}
     online={{
       renderRoom: (code, nav) => <WirbelOnlineRoom code={code} me={props.me} accounts={props.accounts} {...nav} />,
     }}
     renderOptions={(o, set) => (
       <ChoiceGroup title="Dein Modus" selected={modeOf(o)} onSelect={(mode) => set({ mode })}
         choices={[
-          { value: 'leicht', label: 'Leicht · breite Ringe, ganze Bahn', icon: '🐣' },
+          { value: 'leicht', label: 'Leicht · breite Ringe, ganze Bahn', icon: '🐢' },
           { value: 'normal', label: 'Normal · knapper, kurze Bahn', icon: '⚡' },
         ]} />
     )}

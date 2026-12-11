@@ -37,7 +37,7 @@ export function winningMove(b: Board, player: 0 | 1): number | null {
  * Eule: leicht = gewinnt, wenn sie es sieht, blockt nur manchmal, sonst Zufall.
  * schlau = gewinnen, blocken, Mitte, Ecken – gut, aber mit Zwickmühlen zu schlagen.
  */
-export function botMove(b: Board, me: 0 | 1, level: 'leicht' | 'schlau', rng: () => number = Math.random): number {
+export function botMove(b: Board, me: 0 | 1, level: 'kueken' | 'leicht' | 'schlau', rng: () => number = Math.random): number {
   const free = freeCells(b)
   const other = (1 - me) as 0 | 1
   const win = winningMove(b, me)

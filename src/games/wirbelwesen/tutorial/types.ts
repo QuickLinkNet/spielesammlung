@@ -67,6 +67,8 @@ export type Setup =
     gegner?: Dummy[]
     /** Erobern an (Eule wirft daneben) – sonst ist in der Übung Erobern und der Wurf-Zähler aus */
     erobern?: boolean
+    /** Hilfen einblenden: Kampf-Orakel, „Tipp!“, „Ziel: 3 Platten“ – erst, wenn die Lektion sie braucht (Standard aus) */
+    hilfen?: boolean
   }
   | { scene: 'team' }
 
