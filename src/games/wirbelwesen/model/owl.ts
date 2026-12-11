@@ -1,7 +1,8 @@
 import { LAUNCH } from '../config/arena.ts'
-import { OWL, PHYSICS } from '../config/balance.ts'
+import { OWL, PHYSICS, SCORING } from '../config/balance.ts'
 import type { OwlLevel } from '../config/balance.ts'
 import { abilityJudge } from './abilityEffects.ts'
+import { finaleCount } from './finale.ts'
 import { hand, throwBall } from './match.ts'
 import { plateAt } from './physics.ts'
 import { cloneMatch, resolveThrow, rollOut } from './resolve.ts'
@@ -16,8 +17,8 @@ export interface OwlPlan {
   aimNoise: number
   powerNoise: number
   exact: boolean
-  hold: number
-  defend: number
+  /** Wert einer Platte, die im Boccia-Finale für mich zählt (wächst zum Schlussgong hin, siehe finaleWeight) */
+  finale: number
   start: readonly number[]
   plopp: readonly number[]
   abilities: boolean
@@ -65,8 +66,8 @@ export function planOwlThrow(s: MatchState, level: OwlLevel | OwlPlan, rng: Rng 
 }
 
 /**
- * Übungswiese (Lektion „Erobern“): ein Wurf, der sicher daneben geht und nichts anrempelt –
- * die gehaltene Platte des Kindes bleibt stehen; von allen solchen der, der am schnellsten still liegt. null = keiner gefunden.
+ * Übungswiese (passive Eule mit `misses`): ein Wurf, der sicher daneben geht und nichts anrempelt –
+ * was das Kind auf den Platten stehen hat, bleibt stehen; von allen solchen der, der am schnellsten still liegt. null = keiner gefunden.
  */
 export function planMiss(s: MatchState, side: Side): Throw | null {
   const unit = hand(s, side)[0]
@@ -95,16 +96,29 @@ export function planMiss(s: MatchState, side: Side): Throw | null {
 }
 
 /**
- * Wie gut ist das Ergebnis eines gedachten Zugs? after = Partie nach dem Zug, events = was dabei passierte –
- * bis zum Beginn des Gegnerzugs: dort erobert der Gegner, was er noch hält (= nicht verteidigt), oder der Schlussgong fällt.
- * sense = OWL[level].hold/defend: wie ernst Halten/Erobern genommen wird.
+ * Wie viel ist eine im Finale gezählte Platte gerade wert? Früh wenig (es wird noch viel geschubst), zum Schlussgong hin
+ * voll: dann eigene Platten sichern und Gegner von Platten schubsen. Ohne Wurf-Zähler (Übung) zählt nur der frühe Teil.
  */
-function judge(after: MatchState, events: MatchEvent[], side: Side, sense: { hold: number; defend: number }): number {
+export function finaleWeight(after: MatchState, finale: number): number {
+  if (!after.rules.throwLimit) return finale * 0.25
+  const total = 2 * SCORING.throwsPerSide
+  const done = 1 - (after.throwsLeft[0] + after.throwsLeft[1]) / total
+  return finale * (0.25 + 0.75 * done * done)
+}
+
+/**
+ * Wie gut ist das Ergebnis eines gedachten Zugs? after = Partie nach dem Zug, events = was dabei passierte –
+ * bis zum Beginn des Gegnerzugs (fällt dabei der Schlussgong, steckt das Finale im ±400 für Sieg/Niederlage).
+ * Boccia-Finale: (meine − deine gezählten Platten) × finaleWeight – gegen Ende wichtiger.
+ */
+function judge(after: MatchState, events: MatchEvent[], side: Side, sense: { finale: number }): number {
   let score = 0
+  if (after.phase !== 'over') {
+    const n = finaleCount(after)
+    score += (n[side] - n[1 - side]) * finaleWeight(after, sense.finale)
+  }
   for (const e of events) {
     if (e.type === 'miss') score -= 30
-    else if (e.type === 'hold' && e.side === side) score += sense.hold
-    else if (e.type === 'conquer') score += e.side === side ? 100 : -sense.defend
     else if (e.type === 'over') score += e.winner === side ? 400 : -400
     else if (e.type === 'pushedOut') score += e.unit.side === side ? -35 : 35
     else if (e.type === 'plateWon') score += e.side === side ? 120 : -40

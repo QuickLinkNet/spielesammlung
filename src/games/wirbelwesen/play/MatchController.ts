@@ -5,6 +5,7 @@ import { DEFAULT_TEAMS } from '../config/creatures'
 import type { TrickLevel } from '../config/tricks'
 import { abilityEvent } from '../model/abilities'
 import { advanceBattle, canThrow, newMatch, nextTurn, plopp, select, setSpin, settle, throwBall } from '../model/match'
+import { finalePlates } from '../model/finale'
 import { planMiss, planOwlThrow } from '../model/owl'
 import { halt, isMoving, maxRollSteps, step } from '../model/physics'
 import { freshSeed, seeded } from '../model/seed'
@@ -12,7 +13,7 @@ import type { Rng } from '../model/seed'
 import { isClose } from '../model/slowmo'
 import type { Team } from '../model/teams'
 import { nearestStep, owlPloppTap, owlStartHold, ploppDeadline, ploppGrade, spinOf, startGrade, startRing } from '../model/tricks'
-import type { AbilityEvent, Aim, Grade, Hit, MatchEvent, MatchState, Rules, Side, ThrowInput } from '../model/types'
+import type { AbilityEvent, Aim, Grade, Hit, MatchEvent, MatchState, OverReason, Plate, Rules, Side, ThrowInput } from '../model/types'
 import type { ArenaDriver, DriverEvent, TrickView } from './driver'
 
 export type { ArenaDriver } from './driver'
@@ -26,9 +27,9 @@ const PASSIVE_PASS_MS = 450
 export interface MatchOptions {
   /** Eule bleibt passiv (Tutorial): kein eigener Wurf, der Zug kommt sofort zurück */
   passive?: boolean
-  /** passive Eule wirft sichtbar daneben statt nur weiterzugeben (Lektion „Erobern“) */
+  /** passive Eule wirft sichtbar daneben statt nur weiterzugeben (rempelt nichts an) */
   misses?: boolean
-  /** Regeln (Standard: Erobern + Wurf-Zähler an) */
+  /** Regeln (Standard: Wurf-Zähler an → Schlussgong + Boccia-Finale) */
   rules?: Rules
   /** Hilfen (Orakel, Tipp, Ziel) zeigen – Standard an; frühe Übungs-Lektionen schalten sie aus */
   hints?: boolean
@@ -71,6 +72,9 @@ export class MatchController implements ArenaDriver {
   private readonly views = new Set<() => void>()
   private readonly listeners = new Set<(e: DriverEvent) => void>()
   private readonly timers = new Set<number>()
+  /** Boccia-Finale läuft (nach dem Schlussgong): Stand, noch auszuzählende Platten (null = noch nicht begonnen), Timer geplant? */
+  private finale: { winner: Side; reason: OverReason; total: [number, number]; queue: { plate: Plate; side: Side }[] | null;
+    busy: boolean; done: boolean } | null = null
 
   constructor(starter: Side, owl: OwlLevel, mode: TrickLevel = 'leicht', teams: readonly [Team, Team] = DEFAULT_TEAMS, seed = freshSeed(),
     options: MatchOptions = {}) {
@@ -102,6 +106,8 @@ export class MatchController implements ArenaDriver {
     this.running = false
     this.timers.forEach((t) => window.clearTimeout(t))
     this.timers.clear()
+    // Auszählen geht nach start() an derselben Stelle weiter
+    if (this.finale) this.finale.busy = false
     const s = this.state
     if (s.phase === 'aim' && s.turn !== ME && (this.aim?.byOwl || this.rivalSpin !== null)) {
       this.aim = null
@@ -109,6 +115,19 @@ export class MatchController implements ArenaDriver {
       this.rivalSpin = null
       this.bump()
     }
+  }
+
+  /** Neue Partie im selben Steuerer (Übungswiese: nach verlorenem Finale alles neu aufstellen). */
+  reset(next: MatchState): void {
+    this.stop()
+    Object.assign(this.state, next)
+    this.aim = null
+    this.trick = null
+    this.thrower = null
+    this.rivalSpin = null
+    this.finale = null
+    this.bump()
+    this.start()
   }
 
   subscribe = (fn: () => void) => {
@@ -287,12 +306,42 @@ export class MatchController implements ArenaDriver {
 
   protected emit(e: DriverEvent): void {
     this.listeners.forEach((fn) => fn(e))
+    if (e.type === 'over' && e.reason.kind === 'gong' && !this.finale) {
+      this.finale = { winner: e.winner, reason: e.reason, total: [this.state.score[0], this.state.score[1]], queue: null, busy: false, done: false }
+    }
+  }
+
+  /**
+   * Boccia-Finale als Show: Gong klingt aus → jede zählende Platte nacheinander (Ereignis count) → finaleDone (Siegerbildschirm).
+   * Die Platten werden erst nach dem Gong bestimmt (online kann bis dahin noch der gesendete Endstand übernommen sein).
+   */
+  private finaleStep(): void {
+    const f = this.finale
+    if (!f || f.busy || f.done) return
+    f.busy = true
+    const { gong, step, end } = TIMING.finale
+    this.later(f.queue === null ? gong : f.queue.length ? step : end, () => {
+      f.busy = false
+      if (f.queue === null) f.queue = finalePlates(this.state)
+      const next = f.queue.shift()
+      if (next) {
+        f.total[next.side]++
+        this.emit({ type: 'count', plate: next.plate, side: next.side, total: [f.total[0], f.total[1]] })
+      } else {
+        f.done = true
+        this.emit({ type: 'finaleDone', winner: f.winner, reason: f.reason })
+      }
+      this.bump()
+      this.finaleStep()
+    })
   }
 
   /** Was als Nächstes von selbst passiert: Plopp-Ring, Kampf weiterzeigen oder die Eule ist dran. */
   protected followUp(): void {
     const s = this.state
-    if (s.phase === 'plopp') {
+    if (s.phase === 'over') {
+      this.finaleStep()
+    } else if (s.phase === 'plopp') {
       this.beginPloppRing()
     } else if (s.phase === 'battle' && s.battle) {
       this.later(TIMING.battleSteps[s.battle.step], () => this.run(advanceBattle(s)))

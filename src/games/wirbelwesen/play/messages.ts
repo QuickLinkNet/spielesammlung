@@ -1,7 +1,8 @@
 import { ELEMENTS, styleOf } from '../config/elements'
 import { SPIN_NAMES } from '../config/tricks'
 import { starOf } from '../model/tricks'
-import type { Body, OverReason, Power, Side } from '../model/types'
+import { finalePlates, reasonTotal } from '../model/finale'
+import type { Body, MatchState, OverReason, Power, Side } from '../model/types'
 import type { DriverEvent } from './driver'
 
 /** Wer spielt: Seite 0 wird mit „Du“ angesprochen, Seite 1 mit Namen. */
@@ -11,8 +12,8 @@ const you = (side: Side, names: Names, du: string, er: string) => (side === 0 ? 
 
 export const startText = (starter: Side, names: Names) => you(starter, names, 'fängst an!', 'fängt an!')
 
-/** Kurzer Hinweis oben in der Arena – oder null, wenn das Ereignis keinen braucht. */
-export function eventText(e: DriverEvent, names: Names): string | null {
+/** Kurzer Hinweis oben in der Arena – oder null, wenn das Ereignis keinen braucht. s = Partie (für „Letzter Wurf – schubs ihn runter!“). */
+export function eventText(e: DriverEvent, names: Names, s?: MatchState): string | null {
   switch (e.type) {
     case 'plopp': {
       const name = e.body.unit.creature.name
@@ -26,11 +27,11 @@ export function eventText(e: DriverEvent, names: Names): string | null {
       return `${you(e.side, names, 'holst', 'holt')} die Platte!${tired}`
     }
     case 'recall': return `${e.unit.creature.name} kommt zurück in die Hand`
-    case 'hold': return e.side === 0 ? '🚩 Halt durch! Übersteh einen Zug' : `🚩 ${names[1]} hält – schubs ${e.unit.creature.name} runter!`
-    case 'conquer': return `EROBERT! ${you(e.side, names, 'holst', 'holt')} die Platte 🚩`
     case 'pass': return e.side === 0 ? `Keine Würfe mehr – ${names[1]} ist dran` : `${names[1]} hat keine Würfe mehr`
-    case 'turn': return calloutText(e.side, e.left, names)
-    case 'over': return overReasonText(e.reason)
+    case 'turn': return calloutText(e.side, e.left, names, s)
+    case 'over': return e.reason.kind === 'gong' ? '🔔 Schlussgong! Jetzt wird gezählt …' : overReasonText(e.reason)
+    case 'count': return `📍 ${e.side === 0 ? 'Punkt für dich' : `Punkt für ${names[1]}`}! ${e.total[0]} : ${e.total[1]}`
+    case 'finaleDone': return overReasonText(e.reason)
     case 'ability': return e.ability === 'platztausch' && e.target
       ? `🔄 ${e.unit.creature.name} tauscht mit ${e.target.creature.name}!` : null
     case 'putBack': return 'Zurückgelegt ↩️ – du bist noch dran'
@@ -39,22 +40,29 @@ export function eventText(e: DriverEvent, names: Names): string | null {
   }
 }
 
-/** Wurf-Zähler: „Noch 3!“ und „Letzter Wurf!“ (sonst nichts). */
-export function calloutText(side: Side, left: number | null, names: Names): string | null {
+/**
+ * Wurf-Zähler: „Noch 3!“ und „Letzter Wurf!“ (sonst nichts). Beim eigenen letzten Wurf mit Partie s ein Ziel fürs Finale:
+ * steht der Gegner allein auf einer Platte → „schubs ihn runter!“, sonst → „stell dich auf eine Platte!“.
+ */
+export function calloutText(side: Side, left: number | null, names: Names, s?: MatchState): string | null {
   const text = left === 3 ? 'Noch 3 Würfe!' : left === 1 ? 'Letzter Wurf!' : null
-  return text && (side === 0 ? text : `${names[1]}: ${text}`)
+  if (!text) return null
+  if (side !== 0) return `${names[1]}: ${text}`
+  if (left !== 1 || !s) return text
+  const plates = finalePlates(s)
+  if (plates.some((p) => p.side === 1)) return 'Letzter Wurf – schubs ihn runter! 💥'
+  return plates.length < s.plates.filter((p) => p.wonBy === null).length ? 'Letzter Wurf – stell dich auf eine Platte! 📍' : text
 }
 
-const TIE: Record<string, string> = {
-  field: 'mehr Wesen auf Platten', hearts: 'mehr Herzen', last: 'letzte Platte geholt', start: 'hat nicht angefangen',
-}
+const TIE: Record<string, string> = { hearts: 'mehr Herzen', last: 'letzten Kampf gewonnen', start: 'hat nicht angefangen' }
 
-/** Grund fürs Spielende, z. B. „Schlussgong! 2:1 Platten“ – null bei 3 Platten (das sieht man). */
+/** Grund fürs Spielende, z. B. „🔔 Boccia-Finale! 3 : 2“ – null bei 3 Kampf-Platten (das sieht man). */
 export function overReasonText(reason: OverReason): string | null {
   if (reason.kind === 'out') return 'Keine Wesen mehr übrig!'
-  if (reason.kind !== 'gong') return null
-  const tie = reason.tie ? ` – Gleichstand, ${TIE[reason.tie]}` : ''
-  return `🔔 Schlussgong! ${reason.score[0]}:${reason.score[1]} Platten${tie}`
+  const total = reasonTotal(reason)
+  if (!total || reason.kind !== 'gong') return null
+  const tie = reason.tie && TIE[reason.tie] ? ` – Gleichstand, ${TIE[reason.tie]}` : ''
+  return `🔔 Boccia-Finale! ${total[0]} : ${total[1]}${tie}`
 }
 
 /** Erklärung für die ersten Würfe einer Partie (n = wie oft schon gezeigt). */

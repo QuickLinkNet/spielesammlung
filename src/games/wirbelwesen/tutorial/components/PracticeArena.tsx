@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { User } from '../../../../core/types'
 import { MatchScreen } from '../../components/MatchScreen'
+import { OWL } from '../../config/balance'
+import { newMatch } from '../../model/match'
 import { MatchController } from '../../play/MatchController'
 import type { Projector } from '../../scene/ArenaScene'
 import { COACH_USER } from '../coach'
-import { clearMine, placeDummies, practiceTeams } from '../setup'
+import { clearMine, placeDummies, practiceRules, practiceTeams, preparePractice } from '../setup'
 import type { Setup, StepContext, TutorialEvent } from '../types'
 import type { Arena } from './useTargetRect'
 
@@ -20,32 +22,45 @@ interface Props {
   coach: ReactNode
 }
 
+/** Nach verlorenem Boccia-Finale: so lange stehen lassen, dann alles neu aufstellen (ms) */
+const RETRY_MS = 1800
+
 /**
- * Übungs-Arena: echte Partie im Modus Leicht, die Eule bleibt passiv (ihr Zug kommt sofort zurück; Lektion „Erobern“: sie wirft daneben),
- * ohne Wurf-Zähler, Erobern nur, wenn die Lektion es will (setup.erobern),
- * Übungs-Gegner stehen auf ihren Platten – und stehen wieder da, wenn sie weggeschubst wurden.
- * Vor jedem eigenen Zug ist das Feld frei (deine Kugeln wieder in der Hand).
+ * Übungs-Arena: echte Partie im Modus Leicht, die Eule bleibt passiv (ihr Zug kommt sofort zurück),
+ * ohne Wurf-Zähler – außer in der Lektion „Boccia-Finale“ (setup.finale: du hast 1 Wurf, dann Gong und Auszählen;
+ * verloren → nach einer Pause steht alles wieder da). Übungs-Gegner stehen auf ihren Platten – und stehen wieder da,
+ * wenn sie weggeschubst wurden. Vor jedem eigenen Zug ist das Feld frei (deine Kugeln wieder in der Hand).
  */
 export function PracticeArena({ me, setup, onEvent, onArena, onBack, coach }: Props) {
   const teams = useMemo(() => practiceTeams(setup), [setup])
   const [match] = useState(() => {
-    const conquer = setup.erobern ?? false
     const m = new MatchController(0, 'leicht', 'leicht', teams, undefined,
-      { passive: true, misses: conquer, rules: { conquer, throwLimit: false }, hints: setup.hilfen ?? false })
-    placeDummies(m.state, setup.gegner)
+      { passive: true, rules: practiceRules(setup), hints: setup.hilfen ?? false })
+    preparePractice(m.state, setup)
     return m
   })
   const projector = useRef<Projector | null>(null)
   const latest = useRef(onEvent)
   useEffect(() => { latest.current = onEvent })
 
-  useEffect(() => match.on((e) => {
-    if (e.type === 'turn' && e.side === 0) {
-      clearMine(match.state)
-      placeDummies(match.state, setup.gegner)
-    }
-    latest.current(e, { state: match.state, team: null })
-  }), [match, setup])
+  useEffect(() => {
+    let retry: number | undefined
+    const off = match.on((e) => {
+      if (e.type === 'turn' && e.side === 0) {
+        clearMine(match.state)
+        placeDummies(match.state, setup.gegner)
+      }
+      if (e.type === 'finaleDone' && e.winner !== 0) {
+        retry = window.setTimeout(() => {
+          const next = newMatch(0, ['leicht', OWL.leicht.mode], teams, practiceRules(setup))
+          preparePractice(next, setup)
+          match.reset(next)
+        }, RETRY_MS)
+      }
+      latest.current(e, { state: match.state, team: null })
+    })
+    return () => { off(); window.clearTimeout(retry) }
+  }, [match, setup, teams])
   useEffect(() => { onArena({ projector, state: match.state }) }, [match, onArena])
 
   return (

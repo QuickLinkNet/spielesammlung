@@ -34,8 +34,8 @@ export interface Snapshot {
   lastPlate: Side | null
   /** Herzen + zu Hause je Wesen, [Seite][Platz] */
   units: [number, boolean][][]
-  /** [wonBy, held, holder] je Platte (Reihenfolge wie in der Server-Sicht) */
-  plates: [Side | null, Side | null, number | null][]
+  /** Kampf-Sieger je Platte (Reihenfolge wie in der Server-Sicht). Alte Räume schickten [wonBy, held, holder]. */
+  plates: (Side | null)[]
   bodies: SnapBody[]
 }
 
@@ -68,7 +68,7 @@ function plateIndex(s: MatchState, k: number, flip: boolean): number {
 export function takeSnapshot(s: MatchState, flip: boolean, reason: OverReason | null = null): Snapshot {
   const plates: Snapshot['plates'] = s.plates.map((_, k) => {
     const p = s.plates[plateIndex(s, k, flip)]
-    return [sideOf(p.wonBy, flip), sideOf(p.held, flip), p.holder]
+    return sideOf(p.wonBy, flip)
   })
   return {
     phase: s.phase === 'over' ? 'over' : 'aim',
@@ -84,9 +84,12 @@ export function takeSnapshot(s: MatchState, flip: boolean, reason: OverReason | 
   }
 }
 
-/** Spielende-Grund zwischen den Sichten: beim Schlussgong steht der Spielstand drin. */
+/** Spielende-Grund zwischen den Sichten: beim Schlussgong stehen Kampf-Platten und gezählte Platten drin. */
 export function turnReason(r: OverReason, flip: boolean): OverReason {
-  return r.kind === 'gong' && flip ? { ...r, score: [r.score[1], r.score[0]] } : r
+  if (r.kind !== 'gong' || !flip) return r
+  const old = r as unknown as { score?: [number, number] }
+  if (!r.battles || !r.counted) return { ...r, ...(old.score ? { score: pairOf(old.score, true) } : {}) }
+  return { ...r, battles: pairOf(r.battles, true), counted: pairOf(r.counted, true) }
 }
 
 /** Endstand übernehmen (Kugeln liegen still, kein Kampf, kein Plopp offen). */
@@ -106,11 +109,10 @@ export function applySnapshot(s: MatchState, snap: Snapshot, flip: boolean): voi
     const u = s.units[side][slot]
     if (u) { u.hp = hp; u.home = home }
   }))
-  snap.plates.forEach(([wonBy, held, holder], k) => {
-    const p = s.plates[plateIndex(s, k, flip)]
-    p.wonBy = sideOf(wonBy, flip)
-    p.held = sideOf(held, flip)
-    p.holder = holder
+  snap.plates.forEach((entry, k) => {
+    // alte Räume (mit Erobern): [wonBy, held, holder] – Halten gibt es nicht mehr
+    const wonBy = Array.isArray(entry) ? (entry[0] as Side | null) : entry
+    s.plates[plateIndex(s, k, flip)].wonBy = sideOf(wonBy, flip)
   })
   s.bodies = snap.bodies.map((sb) => {
     const unit = s.units[sideOf(sb.side, flip)][sb.slot]

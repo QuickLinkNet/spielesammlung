@@ -15,7 +15,8 @@ const ORDER = LESSONS.map((l) => l.id)
 
 /**
  * Übungswiese: Lektions-Karte ↔ Lektion. Sterne je Konto; sind alle geschafft, gibt es einmal
- * den Sticker „Übungs-Meister“ fürs Album (wer ihn schon mit 8/8 bekam, behält ihn – das Album vergisst nichts).
+ * den Sticker „Übungs-Meister“ fürs Album (wer ihn schon hat – mit 8/8 oder mit der alten Lektion „Erobern“ –, behält ihn: das Album vergisst nichts;
+ * der alte Erobern-Stern fällt weg, Station 10 „Boccia-Finale“ leuchtet dann als nächste).
  */
 export function Practice({ me, onExit }: { me: User; onExit: () => void }) {
   const [stars, setStars] = useState(() => loadStars(me.id, ORDER))

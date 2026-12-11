@@ -20,7 +20,11 @@ final class WirbelwesenEngine implements GameEngine, SeatLimit
         'glimmi', 'strahlhorn', 'huschel', 'mondpfote', 'pustel', 'federsaus'];
     public const TEAM_SIZE = 3;
     public const THROWS_PER_SIDE = 9;
+    /** Kampf-Platten zum Sofort-Sieg; Platten insgesamt (Boccia-Finale zählt nur freie) */
     public const PLATES_TO_WIN = 3;
+    public const PLATES = 5;
+    /** Gleichstand im Boccia-Finale: mehr Herzen · letzten Kampf gewonnen · hat nicht angefangen */
+    private const TIES = ['hearts', 'last', 'start'];
     public const MAX_POWER = 1.25;
     /** Draft im Wechsel: A1, B1, B2, A2, A3, B3 (A = wer zuerst wählt) */
     private const DRAFT = ['A', 'B', 'B', 'A', 'A', 'B'];
@@ -143,7 +147,7 @@ final class WirbelwesenEngine implements GameEngine, SeatLimit
             $kind = $reason['kind'] ?? '';
             $ok = in_array($winner, [0, 1], true)
                 && (($kind === 'plates' && $score[$winner] === self::PLATES_TO_WIN)
-                    || ($kind === 'gong' && $left === [0, 0])
+                    || ($kind === 'gong' && $left === [0, 0] && self::finaleOk($reason, $score, $winner))
                     || $kind === 'out');
         } elseif ($ok) {
             $ok = max($score) < self::PLATES_TO_WIN && $left[$turn] > 0;
@@ -158,6 +162,9 @@ final class WirbelwesenEngine implements GameEngine, SeatLimit
         $state['last'] = ['n' => $state['moves'] + 1, 'seat' => $seat, 'throw' => $t, 'sum' => $sum];
         if ($over) {
             $state['phase'] = 'over';
+            if (($reason['kind'] ?? '') === 'gong') {
+                $state['final'] = [$score[0] + $reason['counted'][0], $score[1] + $reason['counted'][1]];
+            }
             $state['winner'] = $winner;
             $state['reason'] = $reason;
             $state['turn'] = null;
@@ -165,6 +172,26 @@ final class WirbelwesenEngine implements GameEngine, SeatLimit
         } else {
             $state['turn'] = $turn;
         }
+    }
+
+    /**
+     * Boccia-Finale plausibel? battles = Kampf-Platten (= Punkte), counted = gezählte freie Platten (zusammen höchstens 5),
+     * Sieger hat mehr – oder bei Gleichstand nennt der Grund eine Gleichstand-Regel.
+     * @param array<string, mixed> $reason @param array{0: int, 1: int} $score
+     */
+    private static function finaleOk(array $reason, array $score, int $winner): bool
+    {
+        $counted = self::pair($reason['counted'] ?? null, 0, self::PLATES);
+        if (self::pair($reason['battles'] ?? null, 0, self::PLATES_TO_WIN) !== $score || $counted === null
+            || $score[0] + $score[1] + $counted[0] + $counted[1] > self::PLATES) {
+            return false;
+        }
+        $total = [$score[0] + $counted[0], $score[1] + $counted[1]];
+        $tie = $reason['tie'] ?? null;
+        if ($total[0] === $total[1]) {
+            return in_array($tie, self::TIES, true);
+        }
+        return $tie === null && $total[$winner] > $total[1 - $winner];
     }
 
     /** @return array{slot: int, power: float, angle: float, spin: float, start: int, plopp: int} */
@@ -219,7 +246,8 @@ final class WirbelwesenEngine implements GameEngine, SeatLimit
     {
         return array_map(static fn (int $i) => [
             'userId' => $state['order'][$i],
-            'score' => $state['score'][$i],
+            // Boccia-Finale: Kampf-Platten + gezählte Platten
+            'score' => ($state['final'] ?? $state['score'])[$i],
             'won' => $state['winner'] === $i,
         ], [0, 1]);
     }

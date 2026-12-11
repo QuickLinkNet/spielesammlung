@@ -1,7 +1,7 @@
 import type { Element } from '../config/elements'
 import type { TrickLevel } from '../config/tricks'
 import type { Team } from '../model/teams'
-import type { Aim, Body, Hit, MatchEvent, MatchState, Side } from '../model/types'
+import type { Aim, Body, Hit, MatchEvent, MatchState, OverReason, Plate, Side } from '../model/types'
 
 /** Welcher Ring gerade läuft: Spann-Ring beim Halten (Blitzstart) oder Plopp-Ring auf der Platte. since = performance.now() */
 export type TrickView =
@@ -21,6 +21,10 @@ export type ShowEvent =
   | { type: 'flash'; side: Side }
   | { type: 'ring'; side: Side }
   | { type: 'slowmo' }
+  /** Boccia-Finale nach dem Schlussgong: diese Platte wird für side gezählt, total = Stand danach (Kampf-Platten + bisher gezählt) */
+  | { type: 'count'; plate: Plate; side: Side; total: [number, number] }
+  /** Auszählen fertig – jetzt kommt der Siegerbildschirm */
+  | { type: 'finaleDone'; winner: Side; reason: OverReason }
 
 export type DriverEvent = MatchEvent | ShowEvent
 

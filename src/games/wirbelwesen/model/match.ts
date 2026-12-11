@@ -8,7 +8,7 @@ import type { TrickLevel } from '../config/tricks.ts'
 import { abilityEvent, curvesNow } from './abilities.ts'
 import { battleAbilityEvents, ploppEffects, rescue } from './abilityEffects.ts'
 import { makeBody, plateAt } from './physics.ts'
-import { conquer, gongWinner, recallOne, updateHolds } from './conquest.ts'
+import { gongWinner, recallOne } from './finale.ts'
 import { bodiesOn, findBattle } from './rules.ts'
 import type { Team } from './teams.ts'
 import { clampStep } from './tricks.ts'
@@ -18,11 +18,11 @@ import type { Body, Grade, MatchEvent, MatchState, OverReason, Plate, Rules, Sid
  * Ablauf einer Partie als reine Zustandsübergänge (ohne Zeit, ohne Grafik):
  * zielen → werfen → rollen (physics) → settle (raus/Plopp-Ring) → plopp → evtl. Kampf → nächster Zug.
  * Jede Funktion ändert den Zustand und meldet, was passiert ist (für Ton, Text, Funken).
- * Halten/Erobern, Zurückrufen und Schlussgong stehen in conquest.ts.
+ * Zurückrufen, Schlussgong und Boccia-Finale (Zählung) stehen in finale.ts.
  */
 
-/** Normale Partie: Erobern und Wurf-Zähler an. */
-export const FULL_RULES: Rules = { conquer: true, throwLimit: true }
+/** Normale Partie: Wurf-Zähler an (Schlussgong + Boccia-Finale). */
+export const FULL_RULES: Rules = { throwLimit: true }
 
 /** teams = Wesen-ids je Seite [du, Gegner], Platz 0 = Anführer: färbt die Element-Platten (el1 unten, el2 oben). */
 export function newMatch(starter: Side, modes: [TrickLevel, TrickLevel] = ['normal', 'normal'],
@@ -44,7 +44,7 @@ export function newMatch(starter: Side, modes: [TrickLevel, TrickLevel] = ['norm
 function plateFrom(p: PlateSlot, id: number, leaders: [Element, Element]): Plate {
   const leader: Side | null = p.kind === 'el1' ? 0 : p.kind === 'el2' ? 1 : null
   const kind = p.kind === 'el1' || p.kind === 'el2' ? leaders[leader as Side] : p.kind
-  return { id, x: p.x, y: p.y, kind, leader, wonBy: null, held: null, holder: null }
+  return { id, x: p.x, y: p.y, kind, leader, wonBy: null }
 }
 
 /** Drall-Rad: Stufe für eine Seite merken (gilt bis sie sie wieder ändert). */
@@ -181,21 +181,20 @@ function finish(s: MatchState, winner: Side, reason: OverReason): MatchEvent[] {
   return [{ type: 'over', winner, reason }]
 }
 
-/** Zug zu Ende: erst Halten prüfen (wer steht allein?), dann ist die andere Seite dran. */
+/** Zug zu Ende: die andere Seite ist dran. */
 export function nextTurn(s: MatchState): MatchEvent[] {
-  return [...updateHolds(s, s.turn), ...beginTurn(s, (1 - s.turn) as Side)]
+  return beginTurn(s, (1 - s.turn) as Side)
 }
 
 /**
- * Zugbeginn: gehaltene Platten erobern → evtl. Sieg; keine Würfe mehr → Schlussgong (beide leer) oder weiter
- * zur anderen Seite (ihr Halten hat diesen Zug „überstanden“); Hand leer → EIN Wesen zurück.
+ * Zugbeginn: keine Würfe mehr → Schlussgong mit Boccia-Finale (beide leer) oder weiter zur anderen Seite;
+ * Hand leer → EIN Wesen zurück.
  */
 function beginTurn(s: MatchState, side: Side): MatchEvent[] {
   const foe = (1 - side) as Side
   s.turn = side
   if (!s.units[side].some((u) => u.hp > 0)) return finish(s, foe, { kind: 'out' })
-  const events = conquer(s, side)
-  if (s.score[side] >= SCORING.platesToWin) return [...events, ...finish(s, side, { kind: 'plates' })]
+  const events: MatchEvent[] = []
   if (throwsLeft(s, side) === 0) {
     if (throwsLeft(s, foe) === 0) {
       const { winner, reason } = gongWinner(s)

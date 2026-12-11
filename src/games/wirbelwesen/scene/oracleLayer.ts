@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import { PLATE_SIZE } from '../config/arena'
 import { ELEMENTS, SPECIALS } from '../config/elements'
-import { chosenUnit, oracle } from '../model/oracle'
+import { chosenUnit, emptyText, oracle } from '../model/oracle'
 import type { OracleSign } from '../model/oracle'
 import type { ArenaDriver } from '../play/driver'
 import { project } from './rings'
@@ -18,17 +18,16 @@ const VERDICT = {
 
 interface Label { text: string; sub?: string; bg: string; fg: string; alpha: number }
 
-/** Schild-Text: Kampf = „🌱 350 ⚔️ 310 🌟 ✓“, leer = Bonus oder Erobern. */
-function labelFor(sign: OracleSign, mine: string, conquer: boolean): Label | null {
+/** Schild-Text: Kampf = „🌱 350 ⚔️ 310 🌟 ✓“, leer = Bonus oder „📍 zählt am Ende“ (Boccia-Finale). */
+function labelFor(sign: OracleSign, mine: string, finale: boolean): Label | null {
   if (sign.kind === 'own') return null
   if (sign.kind === 'fight') {
     const v = VERDICT[sign.verdict]
     return { text: `${mine} ${sign.mine} ⚔️ ${sign.theirs} ${ELEMENTS[sign.foe].icon} ${v.mark}`, sub: sign.verdict === 'star' ? 'Mit Super-Plopp!' : undefined,
       bg: v.bg, fg: v.fg, alpha: 0.95 }
   }
-  if (sign.bonus === 'plate') return { text: `+${sign.amount} ${mine}`, bg: '#ffffff', fg: INK, alpha: 0.88 }
-  if (sign.bonus === 'first') return { text: `${SPECIALS.shield.icon} +${sign.amount} wer zuerst`, bg: '#ffffff', fg: INK, alpha: 0.88 }
-  return conquer ? { text: '🚩 erobern', bg: '#ffffff', fg: INK, alpha: 0.7 } : null
+  const text = emptyText(sign, finale, mine, SPECIALS.shield.icon)
+  return text ? { text, bg: '#ffffff', fg: INK, alpha: sign.bonus ? 0.88 : 0.7 } : null
 }
 
 /**
@@ -50,9 +49,9 @@ export class OracleLayer {
     const mine = ELEMENTS[unit.creature.element].icon
     const px = Math.round(Math.max(11, Math.min(15, size.w / 42)))
     for (const { plate, sign } of oracle(s, 0)) {
-      const label = labelFor(sign, mine, s.rules.conquer)
+      const label = labelFor(sign, mine, s.rules.throwLimit)
       if (!label) continue
-      // vorderer Plattenrand (zum Spieler hin): Mitte bleibt frei für Wesen, Fahne und Ringe
+      // vorderer Plattenrand (zum Spieler hin): Mitte bleibt frei für Wesen und Ringe
       const p = project(this.camera, plate.x, plate.y + PLATE_SIZE.h / 2 + 4, 0.02, size)
       this.pill(ctx, label, p.x, p.y, px)
     }

@@ -2,8 +2,8 @@ import type { Lesson } from '../types.ts'
 import { blitzstart } from './blitzstart.ts'
 import { drall } from './drall.ts'
 import { elemente } from './elemente.ts'
-import { erobern } from './erobern.ts'
 import { faehigkeiten } from './faehigkeiten.ts'
+import { finale } from './finale.ts'
 import { platte } from './platte.ts'
 import { superPlopp } from './superPlopp.ts'
 import { team } from './team.ts'
@@ -24,7 +24,7 @@ export const LESSONS: readonly Lesson[] = [
   elemente,
   team,
   faehigkeiten,
-  erobern,
+  finale,
 ]
 
 export function lessonById(id: string): Lesson | undefined {

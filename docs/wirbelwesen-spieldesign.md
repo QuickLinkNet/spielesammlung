@@ -42,8 +42,8 @@ Wer im richtigen Moment loslässt, hält und tippt, schafft Blitzstart, Wirbel-K
 3. **Team-Wahl:** 3 aus 12 (§ 4.3). Danach wählt die Eule. Dann werden die Teams enthüllt.
 4. **Arena-Rad:** Die erste Partie ist immer *Mondwiese A* (zum Lernen), danach geht es reihum (§ 6).
 5. **Neues stellt sich vor:** Alles Neue bekommt beim ersten Auftauchen eine Bildkarte mit Vorlesen 🔊, höchstens 2 pro Partie.
-6. **Züge im Wechsel**, bis jemand **3 Platten** hat (Kampf oder **Erobern**, § 2.4), dem Gegner die munteren Wesen ausgehen
-   oder beide ihre **9 Würfe** verbraucht haben (**Schlussgong**, § 2.4).
+6. **Züge im Wechsel**, bis jemand **3 Kampf-Platten** hat, dem Gegner die munteren Wesen ausgehen
+   oder beide ihre **9 Würfe** verbraucht haben (**Schlussgong mit Boccia-Finale**, § 2.4).
 7. **Finale**, sobald jemand 2 Platten hat (§ 10).
 8. **Sieg** → Sticker → *Nochmal* (nächste Arena im Rad).
 
@@ -84,225 +84,47 @@ der Zug bleibt, der Spann-Ring beginnt beim nächsten Greifen neu, weiches „Pl
 6. **Kräftemessen** wie heute. Neu: Pro Seite kämpft das Wesen mit dem höchsten *Gesamtwert* (inklusive Boni).
 7. Wirbel-Sterne und Kombo zählen. Im Wirbelwerk dreht danach die Drehscheibe. Dann der nächste Zug.
 
-### 2.4 Gegen das Im-Kreis-Schubsen: Erobern, Wurf-Zähler, ein Wesen zurück (Dez. 2026)
+### 2.4 Gegen das Im-Kreis-Schubsen: Wurf-Zähler, Boccia-Finale, ein Wesen zurück (Dez. 2026)
 
 **Problem (gemessen, 150 Partien Eule gegen Eule):** leicht Median 18 Würfe (p90 35, max 58), schlau 11 (p90 18, max 29).
 Platten gab es nur per Kampf; allein auf einer Platte passierte nichts, rausgeschubst war straflos, leere Hand rief **alle** Wesen zurück –
 „ich schubs dich, du schubst mich“.
 
-- **Halten / Erobern** (`model/conquest.ts`): Steht am Ende deines Zugs (nach Plopp und Kämpfen) **nur** deine Seite auf einer freien Platte,
-  hältst du sie: Fahne in deiner Farbe über dem Wesen, tickender Ring, beim ersten Mal „🚩 Halt durch!“. Der Gegner hat **einen** Zug.
-  Steht danach immer noch nur deine Seite darauf, heißt es zu Beginn deines nächsten Zugs **„EROBERT!“**: Platte gehört dir, zählt für die 3,
-  deine Wesen darauf kommen zurück in die Hand, **kein Herz weg**, Fanfare, die Fahne rammt sich in die Platte.
-  Wird der Halter rausgeschubst, beginnt das Halten neu. Kommt ein Gegner dazu: Kampf wie bisher (bleibt stärker: Platte **und** −1 ♥ beim Verlierer).
-- **Wurf-Zähler:** je Seite `SCORING.throwsPerSide` = 9 Würfe (Zurücklegen zählt nicht), als kleine Kugeln im Kopf, „Noch 3!“ und „Letzter Wurf!“.
-  Hat eine Seite keine Würfe mehr, wird ihr Zug übersprungen (ihr Halten gilt dann als überstanden).
-- **Schlussgong:** beide leer → erst überstandenes Halten auflösen, dann gewinnt, wer mehr Platten hat. Gleichstand → mehr eigene Wesen auf Platten
-  → mehr Herzen → wer die letzte Platte geholt hat → wer nicht angefangen hat. Der Siegerbildschirm nennt den Grund („🔔 Schlussgong! 2:1 Platten“).
+**Erste Antwort: Erobern** (allein einen Gegnerzug auf einer Platte überstehen → Platte, `model/conquest.ts`). **Im Spieltest zu krass:**
+es belohnte Ausweichen statt Kämpfen – jeder warf auf seine eigene Platte, eroberte still, keiner kämpfte. Darum ersetzt (Dez. 2026) durch:
+
+- **Kampf bringt die Platte sofort** (Platte + Verlierer −1 ♥). **3 Kampf-Platten = sofort Sieg.**
+- **Wurf-Zähler:** je Seite `SCORING.throwsPerSide` = 9 Würfe (Zurücklegen zählt nicht), als kleine Kugeln im Kopf, „Noch 3!“ und „Letzter Wurf!“
+  (beim eigenen letzten Wurf mit Ziel: „schubs ihn runter!“ / „stell dich auf eine Platte!“). Keine Würfe mehr → Zug übersprungen.
+- **Boccia-Finale beim Schlussgong** (`model/finale.ts`): beide leer → jede noch freie Platte, auf der nur Wesen EINER Seite stehen, zählt für diese Seite.
+  Ergebnis = Kampf-Platten + gezählte Platten; mehr gewinnt. Gleichstand → mehr Herzen gesamt → letzten Kampf gewonnen → wer NICHT angefangen hat.
+  `score` bleibt die Zahl der Kampf-Platten (für „3 = Sieg“), der Grund trennt `battles` und `counted`.
+- **Sichtbar während der Partie:** zählende Platten glühen dezent in Seitenfarbe (unter Bahn-Punkten, Orakel-Schildern, Plopp-Ring), im Kopf „📍 jetzt 2 : 1“.
+  Kampf-Orakel auf leeren Platten ohne Bonus: „📍 zählt am Ende“.
+- **Finale als Show:** „🔔 GONG!“ → Platten nacheinander auszählen (blitzt, Punkt fliegt zur Seite, Ton) → Siegerbildschirm „🔔 Boccia-Finale! 3 : 2“.
 - **Ein Wesen zurück:** Hand leer → nur **eins** kommt zurück: bevorzugt eins, das sich eine Platte mit einem Team-Kollegen teilt, sonst das zuerst gelandete.
-- **Übungswiese:** Erobern und Wurf-Zähler sind aus (`Rules`), nur Lektion 10 „Erobern“ schaltet Erobern an – die Übungs-Eule wirft dort sichtbar daneben.
+- **Übungswiese:** Wurf-Zähler aus (`Rules`), nur Lektion 10 „Boccia-Finale“ schaltet ihn an (du 1 Wurf, Eule 0, es steht 1 : 1).
 
-**Nachher (150 gesäte Partien je Stufe):**
+**Gemessen (je 500 gesäte Partien, Eule gegen Eule mit Zufalls-Teams; Kind-Modell gegen Küken):**
 
-| | Würfe Median / p90 / max | raus | zurück | Kämpfe | erobert | Ende: 3 Platten / Gong |
+| | Würfe Median / p90 | Kämpfe je Partie | Ende: 3 Kampf-Platten / Gong | Gong per Gleichstand | Startspieler gewinnt | Wesen-Siegquoten |
 |---|---|---|---|---|---|---|
-| leicht vorher | 18 / 35 / 58 | 5,3 | 0,8 | 3,8 | – | 150 / – |
-| leicht nachher | **9 / 14 / 18** | 2,3 | 0 | 1,7 | 2,5 | **145 / 5** |
-| schlau vorher | 11 / 18 / 29 | 3,2 | 0 | 3,6 | – | 150 / – |
-| schlau nachher | **12 / 18 / 18** | 4,0 | 0 | 3,0 | 0,5 | **123 / 27** |
+| leicht mit Erobern | 10 / 15 | 1,74 | 485 / 15 | 12 | 47 % | 47–53 % |
+| leicht Boccia-Finale | 18 / 18 | **2,94** | 268 / 232 | 29 | 42 % | 40–58 % |
+| schlau mit Erobern | 12 / 18 | 3,07 | 418 / 82 | 47 | 44 % | 42–56 % |
+| schlau Boccia-Finale | 12 / 18 | **3,34** | 415 / 85 | 20 | 41 % | 43–58 % |
+| Kind vs. Küken mit Erobern | 9 / 13 | 0,93 | 494 / 6 | 5 | 57 % | Kind 49 % |
+| Kind vs. Küken Boccia-Finale | 18 / 18 | **2,13** | 105 / 395 | 59 | 46 % | Kind 50 % |
 
-Zwei schlaue Eulen verteidigen sich fast perfekt (Halter rausschubsen), darum erobern sie selten und spielen öfter bis zum Gong –
-deshalb hält die schlaue Eule wenig vom eigenen Halten (`OWL.schlau.hold` 20), verteidigt aber voll (`defend` 110).
-Mit `hold` 70 endeten 60 % der schlauen Partien am Gong (Median 18).
+Es wird mehr gekämpft. Preis: leichte Partien laufen öfter bis zum Gong (alle 18 Würfe), und wer zuletzt wirft, hat einen kleinen Vorteil
+(Startspieler 41–46 %) – gegen die Eule wechselt der Anfang ohnehin jede Runde. Eulen-Bewertung siehe § 8.
 
-## 3. Sechs Elemente
-
-**Entscheidung:** **Pflanze wird Erde.** Blattzahn und Moosel bleiben grün, denn Moos und Blätter wachsen auf der Erde. Ihre Bilder passen also weiter.
-Die bekannte Regel 🔥 › 🌱 › 💧 › 🔥 bleibt gleich. Die Kinder müssen nichts umlernen.
-
-```
-        NATUR-KREIS                          HIMMELS-KREIS
-          🔥 Feuer                              🌟 Licht
-         ↙        ↖                            ↙        ↖
-   🌱 Erde ───────→ 💧 Wasser        🌙 Schatten ───────→ 💨 Wind
-
-   Der Pfeil zeigt auf den, den du schlägst.  Zwischen den Kreisen: kein Vorteil.
-```
-
-| Element | id | Farbe | hell | eigenes Symbol | Ersatz-Emoji | schlägt | Merksatz (wird vorgelesen) |
-|---|---|---|---|---|---|---|---|
-| Feuer | `fire` | `#ff6a3d` | `#ffd36b` | Flamme mit eingerollter Spitze | 🔥 | Erde | „Feuer trocknet die Erde aus.“ |
-| Erde | `earth` | `#5fbf4a` | `#d4f27a` | Keimling (2 Blätter) auf rundem Kiesel | 🌱 | Wasser | „Erde saugt Wasser auf.“ |
-| Wasser | `water` | `#3fb2ff` | `#a8ecff` | Tropfen mit Welle innen | 💧 | Feuer | „Wasser löscht Feuer.“ |
-| Licht | `light` | `#ffd23f` | `#fff6c4` | Funkelstern (4 lange, 4 kurze Strahlen) | 🌟 | Schatten | „Licht vertreibt Schatten.“ |
-| Schatten | `shadow` | `#7b54f0` | `#d9c4ff` | Mondsichel mit kleinem Stern | 🌙 | Wind | „Nachts schläft der Wind ein.“ |
-| Wind | `wind` | `#38d6d0` | `#d9fffb` | drei Schwung-Linien mit Wölkchen | 💨 | Licht | „Wind schiebt Wolken vor die Sonne.“ |
-
-**Look-Regeln**
-- Schatten-Kugeln und -Platten haben einen dunklen Kern (`#2b2250`) und einen hellen Leuchtrand. So heben sie sich von der lila Arena ab.
-- Teamfarben zeigen Besitz nur als **Ring oder Fähnchen**, nie als Füllung. Sonst verwechselt man Wasser-Blau mit Team-Blau und Licht-Gelb mit Team-Gold.
-- Das Wind-Symbol hat **keine Spirale**. 🌀 bleibt Drall und Logo.
-
-**Abgrenzung zur Gefühls-Referenz Bakugan:** eigene Namen, Symbole und Farben · Beziehungen als zwei Dreiecke (eigenes System) · keine Karten, keine Tore-Mechanik · die Kugel öffnet sich wie eine Blüte, ohne Klappschalen.
-
-## 4. Wesen
-
-### 4.1 Die zwölf
-| # | Wesen | El. | Aussehen | 💪 | ⚡ | 🌀 | Fähigkeit | Wirkung (Zahlen) | Gut für |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | **Flammo** | 🔥 | frecher kleiner Feuer-Drache mit Flammen-Locke *(Bild da)* | 340 | 6 | 4 | 🔥⬆ **Mutflamme** · Kampf | +60, wenn Flammo zu einem Gegner auf die Platte ploppt (als Zweiter) | Angreifen |
-| 2 | **Glutkralle** | 🔥 | stämmiger Glut-Brocken, Glutrisse, Flammenhörnchen | 330 | 5 | 6 | 💥 **Glutrempler** · Physik | rollt doppelt so schwer (Masse ×2) und schubst weit | Gegner runterrempeln |
-| 3 | **Blubbo** | 💧 | runder Wasser-Flitzer mit Blasenkamm *(Bild da)* | 310 | 8 | 5 | 🌊 **Schwapp** · Rettung | bleibt es ≤ 45 cm neben einer Platte liegen, schwappt es drauf | sichere Würfe (Emil!) |
-| 4 | **Wellix** | 💧 | schlank, Wellenkamm, Wasserband-Schwanz | 290 | 9 | 7 | ↯ **Flummi** · Physik | prallt an der Bande fast ohne Tempoverlust ab (1,95 statt 1,65) | Bandenschüsse |
-| 5 | **Blattzahn** | 🌱 | grüner Blatt-Drache mit Blätterkamm *(Bild da)* | 300 | 4 | 9 | ↪ **Superkurve** · Physik | Drall hält länger (Rest nach 1 s: 80 % statt 55 %) | Kurven um Gegner |
-| 6 | **Moosel** | 🌱 | schwerer Moos-Brocken mit Pilzen, verschlafen-lieb | 350 | 3 | 5 | 🌳 **Wurzelfest** · Stand | steht auf einer Platte bombenfest: kein Schubsen, keine Welle, kein Tausch | Platte halten |
-| 7 | **Pustel** | 💨 | rundes Wolken-Häschen mit Segelohren, Pustebacken | 280 | 8 | 8 | ⤴ **Hopser** · Physik | hüpft über die erste Kugel, die es berührt (0,25 s Luft) | an Blockern vorbei |
-| 8 | **Federsaus** | 💨 | schlanker Vogel-Fuchs, Feder-Schweif wie ein Windrad | 300 | 7 | 7 | 🌬 **Böe** · Plopp | beim Plopp werden Gegner im Umkreis 80 cm weggepustet (bis 260 cm/s) | Nachbarn wegpusten |
-| 9 | **Glimmi** | 🌟 | Glühwürmchen-Wesen mit Laternen-Bauch | 300 | 9 | 6 | 🔦 **Zielstrahl** · Hilfe | Bahn-Punkte bis zum Ende, auch nach Zusammenstößen | Lernen, genau zielen |
-| 10 | **Strahlhorn** | 🌟 | stolzes Fohlen mit leuchtendem Kristall-Geweih | 360 | 4 | 4 | 👑 **Leuchtkrone** · Team | steht es auf einer Platte, bekommen alle anderen eigenen Wesen auf dem Feld +30 | Team stärken |
-| 11 | **Huschel** | 🌙 | flauschige Fledermaus-Maus, große Ohren, kichert | 300 | 8 | 6 | ❗ **Buh!** · Kampf | wer gegen Huschel kämpft, erschrickt (kichernd): −50 | Kämpfe drehen |
-| 12 | **Mondpfote** | 🌙 | große verschlafene Nacht-Katze mit Mondsichel-Schwanz | 360 | 3 | 4 | 🔄 **Platztausch** · Rettung | daneben gelandet? Sie tauscht mit dem nächsten Gegner auf einer Platte (≤ 90 cm), der Gegner muss zurück in die Hand | Platz stibitzen |
-
-Die Namen der 6 neuen Wesen sind Vorschläge. Die ersten 6 behalten Namen, Bild und Werte. Nur Blubbo verliert 10 Kraft (Schwapp ist stark).
-
-### 4.2 Fähigkeits-Regeln
-- **Alle Fähigkeiten wirken von selbst.** Es gibt keinen Extra-Knopf, das macht sie fair für 5-Jährige und für das Online-Duell.
-- Sichtbar: Das Symbol steht auf der Wesen-Karte. Löst die Fähigkeit aus, ploppt das Symbol groß über dem Wesen auf, mit eigenem Ton und Vorlese-Wort.
-- **Immun:** Moosel (Wurzelfest) und eingefrorene Wesen (Frost-Platte) trotzen Böe, Mega-Welle und Platztausch.
-- Kampf-Fähigkeiten stehen als eigene Bonus-Zeile im Kräftemessen, z. B. „+60 Mutflamme“ oder „−50 Buh!“.
-- Neu für alle: **Müde macht schwächer.** Jedes fehlende Herz kostet −30 Kraft. Die Heil-Platte macht wieder munter.
-
-### 4.3 Team-Wahl (vor jeder Partie)
-- **Bildschirm:** 12 große Karten in 6 Element-Spalten, darunter 3 leere Plätze. Tippen = ins Team, nochmal tippen = raus.
-  Karte: Bild, Element-Symbol, 3 Werte als Balken, Fähigkeits-Symbol und 🔊.
-- **Platz 1 = Anführer (Krönchen):** Seine Element-Farbe bekommen *deine* Element-Platten in der Arena (§ 6). Ein einfacher, sichtbarer Taktik-Hebel.
-- Knöpfe: **Zufall 🎲** und **Wie letztes Mal**.
-- **Jedes Wesen gibt es nur einmal pro Partie.** Du wählst zuerst, die Eule aus den übrigen 9. Online (gebaut Dez. 2026): Draft im Wechsel (A1, B1, B2, A2, A3, B3), A per Zufall, B wirft zuerst; Antippen zeigt, „nehmen“ wählt fest.
-- Die Eule wählt leicht zufällig. Die schlaue Eule kontert sichtbar (§ 8).
-- Das Team behält seine Reihenfolge, Platz 1–3 sind die Karten-Slots in der Partie.
-
-## 5. Platten
-
-**Drei Familien:** *farbig* = Element-Platte · *perlweiß mit lila Rand* = Spezial-Kraftplatte · *rund und flach* = Trickfeld. Symbole sind groß, ohne Text.
-
-| Platte | Familie | Wirkung | Zahlen | Symbol-Idee |
-|---|---|---|---|---|
-| **Element** | Kraftplatte, gewinnbar | Bonus für Wesen des gleichen Elements | +100 | Element-Symbol, Platte in Element-Farbe |
-| **Schild** | Kraftplatte | wer zuerst da war, bekommt Bonus (wie heute) | +80 | goldenes Wappen-Schild |
-| **Heil** | Kraftplatte | beim Plopp +1 ♥ (höchstens 3) | +1 ♥ | rosa Herz mit Plus, pulsiert |
-| **Magnet** | Kraftplatte | zieht *rollende* Kugeln im Umkreis zur Mitte | 100 cm, bis 260 cm/s² (innen stark) | Hufeisen-Magnet mit Funkenbogen |
-| **Frost** | Kraftplatte | bremst scharf. Wer darauf steht, ist eingefroren: nicht schubsbar, nicht tauschbar | Reibung 1000 statt 620 | Schneeflocke, Eiskristall-Rand |
-| **Turbo-Pfeil** | Trickfeld, bleibt | Schub in Pfeilrichtung, einmal je Überfahrt | +220 cm/s | drei Chevron-Pfeile, leuchten nacheinander |
-| **Trampolin** | Trickfeld | ab 150 cm/s springt die Kugel und fliegt über Kugeln und Platten. Langsamer rollt sie einfach drüber | 0,35 s Luft, landet mit 90 % Tempo | Feder-Kissen mit Bogen-Pfeil |
-| **Wirbeltor** (Paar) | Trickfeld | rein in Tor A, raus aus Tor B mit gleichem Tempo und gleicher Richtung (und umgekehrt) | Tor-Radius 30, Ausgang 40 cm vor dem Tor | zwei Sternen-Ringe in Türkis-Lila |
-| *Bumper* | Arena-Teil | prallt mit Extra-Schwung zurück | Abprall 2,15 (Bande: 1,65) | Kristall (Kristallsee), Wirbelnabe (Wirbelwerk) |
-
-Kraftplatten: 124 × 88 wie heute, 5 pro Arena, 3 gewinnen. Trickfelder: Ø 70, nicht gewinnbar.
-Trickfelder und Magnet wirken nur auf **geschlossene, rollende** Kugeln, nicht auf stehende Wesen.
-
-## 6. Arenen
-
-**Fairness-Regel:** Jede Anordnung ist **punktsymmetrisch** um die Mitte (300, 440): Platte (x, y) ↔ (600 − x, 880 − y).
-`el1` (Element deines Anführers) ↔ `el2` (Element des gegnerischen Anführers), Spezialplatten bleiben gleich.
-So sieht jede Seite von ihrem Platz aus dasselbe Feld: **Die eigene Element-Platte liegt vorn links.**
-Die Koordinaten sind per Skript geprüft: keine Überlappung, Abstand zur Bande und zu den Startplätzen stimmt.
-
-**Reihum:** Mondwiese → Kristallsee → Sternsand-Bucht → Wirbelwerk → (2. Runde: gespiegelt, x → 600 − x).
-Die Mondwiese hat eine eigene Variante B (Raute).
-
-| Arena | Stimmung | Boden | Besonderheiten | Lernt man |
-|---|---|---|---|---|
-| 🌙 **Mondwiese** | Wiese mit Leuchtpilzen, Vollmond | normal (240) | 2 Turbo-Pfeile | Grundspiel + Turbo |
-| ❄️ **Kristallsee** | zugefrorener See, Polarlicht | **Eis (120)**, Platten = Schnee-Inseln (700) | Frost in der Mitte, 2 Kristall-Bumper | sanft werfen, Banden-Billard |
-| 🐚 **Sternsand-Bucht** | Glitzersand-Strand, Meeresleuchten | normal, **Sand-Ring** ab 220 cm von der Mitte (520) | **Wirbelwind-Ring** 120–220 cm (220 cm/s², gegen den Uhrzeigersinn), Magnet in der Mitte („Auge des Wirbels“), 2 Trampoline | Wind nutzen, springen |
-| ⚙️ **Wirbelwerk** | schwebende Uhrwerk-Insel, Zahnräder | normal (240) | **Drehscheibe** (3 Platten, dreht nach jedem Zug +60°), Wirbelnabe-Bumper, **Wirbeltor-Paar** | vorausdenken |
-
-| Arena / Variante | Kraftplatten (x, y, Art) | Trickfelder / Teile |
-|---|---|---|
-| Mondwiese A „Kreuz“ | (195,585) el1 · (405,295) el2 · (405,585) el2 · (195,295) el1 · (300,440) Schild | Turbo (85,440) ↑ · Turbo (515,440) ↓ |
-| Mondwiese B „Raute“ | (300,570) Heil · (300,310) Heil · (160,440) el1 · (440,440) el2 · (300,440) Schild | Turbo (490,580) ↑ · Turbo (110,300) ↓ |
-| Kristallsee | (300,440) Frost · (150,525) el1 · (450,355) el2 · (450,525) el2 · (150,355) el1 | Kristall-Bumper (150,440) r24 · (450,440) r24 |
-| Sternsand-Bucht | (300,440) Magnet · (125,440) el1 · (475,440) el2 · (185,595) Heil · (415,285) Heil | Trampolin (300,568) · Trampolin (300,312) |
-| Wirbelwerk | **Scheibe:** (300,330) Schild · (395,495) el2 · (205,495) el1 · fest: (165,600) Heil · (435,280) Heil | Nabe-Bumper (300,440) r26 · Wirbeltor A (80,335) ↔ B (520,545) |
-
-**Drehscheibe:** Radius 110, Startwinkel −90° / 30° / 150°. Nach jedem Zug +60° (900 ms). Die Wesen darauf fahren mit, die Platten bleiben gerade (wie Gondeln).
-Dadurch wechseln sich zwei Stellungen ab, und jede Seite sieht beim eigenen Wurf dieselbe Form.
-
-Skizzen (1 Zeichen = 30 cm; `D` = dein Startplatz, `E` = Eule, `1`/`2` = el1/el2, `S` Schild, `H` Heil, `F` Frost, `M` Magnet, `^ v` Turbo, `J` Trampolin, `B` Bumper, `O` Wirbeltor, `:` Sand, `~` Wirbelwind, `-` Rand der Drehscheibe):
-```
-Mondwiese A                                 Kristallsee
-              o o E E o o                                 o o E E o o
-          o · · · E E · · · o                         o · · · E E · · · o
-      o · · · · · E E · · · · · o                 o · · · · · E E · · · · · o
-    o · · · · · · · · · · · · · · o             o · · · · · · · · · · · · · · o
-    · · 1 1 1 1 1 · · 2 2 2 2 2 · ·             · · · · · · · · · · · · · · · ·
-  o · · 1 1 1 1 1 · · 2 2 2 2 2 · · o         o · · · · · · · · · · · · · · · · o
-  · · · 1 1 1 1 1 · · 2 2 2 2 2 · · ·         · · 1 1 1 1 · · · · · · 2 2 2 2 · ·
-o · · · · · · · · · · · · · · · · · · o     o · · 1 1 1 1 · · · · · · 2 2 2 2 · · o
-o · · · · · · · · · · · · · · · · · · o     o · · 1 1 1 1 · · · · · · 2 2 2 2 · · o
-· · ^ ^ · · · · S S S S · · · · v v · ·     · · · · B B · · F F F F · · B B · · · ·
-· · ^ ^ · · · · S S S S · · · · v v · ·     · · · · B B · · F F F F · · B B · · · ·
-o · · · · · · · · · · · · · · · · · · o     o · · 1 1 1 1 · · · · · · 2 2 2 2 · · o
-o · · · · · · · · · · · · · · · · · · o     o · · 1 1 1 1 · · · · · · 2 2 2 2 · · o
-  · · · 1 1 1 1 1 · · 2 2 2 2 2 · · ·         · · 1 1 1 1 · · · · · · 2 2 2 2 · ·
-  o · · 1 1 1 1 1 · · 2 2 2 2 2 · · o         o · · · · · · · · · · · · · · · · o
-    · · 1 1 1 1 1 · · 2 2 2 2 2 · ·             · · · · · · · · · · · · · · · ·
-    o · · · · · · · · · · · · · · o             o · · · · · · · · · · · · · · o
-      o · · · · · D D · · · · · o                 o · · · · · D D · · · · · o
-          o · · · D D · · · o                         o · · · D D · · · o
-              o o D D o o                                 o o D D o o
-
-Sternsand-Bucht                             Wirbelwerk (Scheibe in Startstellung)
-              o o E E o o                                 o o E E o o
-          o : : : E E : : : o                         o · · · E E · · · o
-      o : : : : : E E : : : : : o                 o · · · · · E E · · · · · o
-    o : : : : ~ ~ ~ ~ ~ H H H H : o             o · · · · · · · · · H H H H H o
-    : : : ~ ~ ~ ~ ~ ~ ~ H H H H : :             · · · · · - · · · · H H H H H ·
-  o : : ~ ~ ~ ~ ~ J J ~ H H H H : : o         o · · · · · · S S S S H H H H H · o
-  : : : ~ ~ ~ ~ · J J · ~ ~ ~ ~ : : :         · O O · · · · S S S S · · · · · · ·
-o : : ~ ~ ~ ~ · · · · · · ~ ~ ~ ~ : : o     o · · · - · · · S S S S · · · - · · · o
-o : : ~ ~ ~ · · · · · · · · ~ ~ ~ : : o     o · · · · · · · · · · · · · · · · · · o
-: : 1 1 1 1 · · M M M M · · 2 2 2 2 : :     · · · · · · · · · B B · · · · · · · · ·
-: : 1 1 1 1 · · M M M M · · 2 2 2 2 : :     · · · · · 1 1 1 1 B B 2 2 2 2 · · · · ·
-o : : ~ ~ ~ · · · · · · · · ~ ~ ~ : : o     o · · · · 1 1 1 1 · · 2 2 2 2 · · · · o
-o : : ~ ~ ~ ~ · · · · · · ~ ~ ~ ~ : : o     o · · · - 1 1 1 1 · · 2 2 2 2 - · · · o
-  : : : ~ ~ ~ ~ · J J · ~ ~ ~ ~ : : :         · · · · · · · · · · · · · · · O O ·
-  o : : H H H H ~ J J ~ ~ ~ ~ ~ : : o         o · H H H H H · · · · · · · · · · o
-    : : H H H H ~ ~ ~ ~ ~ ~ ~ : : :             · H H H H H · · · · - · · · · ·
-    o : H H H H ~ ~ ~ ~ ~ : : : : o             o H H H H H · · · · · · · · · o
-      o : : : : : D D : : : : : o                 o · · · · · D D · · · · · o
-          o : : : D D : : : o                         o · · · D D · · · o
-              o o D D o o                                 o o D D o o
-```
-
-## 7. Timing-Tricks
-
-| Trick | Wann | Eingabe | Normal | Leicht | Wirkung |
-|---|---|---|---|---|---|
-| **Drall** | vor dem Greifen | Drall-Rad: 5 Stufen −1 / −0,5 / 0 / 0,5 / 1 | gleich | gleich, Zielkurve biegt sich sichtbar | Kurve wie heute (kein Timing, bewusste Wahl) |
-| **Blitzstart** | Loslassen | Spann-Ring blitzt im Takt | Takt 1000 ms · perfekt ±60 · gut ±140 | Takt 1400 · ±130 · ±260 | **Wucht** (Masse beim Rollen) ×1,3 (gut) / ×1,6 (perfekt), Blitz-Schweif. Perfekt = 1 Wirbel-Stern |
-| **Wirbel-Kick** | 1× pro Wurf im Rollen | links/rechts halten, dann loslassen | Stufen 350/700/1050 ms, max 1400 | 210/420/630, max 1000 | Halten: Kurve 380 cm/s² (leicht 300) zur Seite. Loslassen: Schub +60/+110/+160 cm/s. Ab Stufe 2 = 1 Wirbel-Stern |
-| **Super-Plopp** | Kugel liegt auf Platte | tippen, wenn der Ring trifft | Ring 800 ms · ±70 · ±150 | Ring 1200 ms · ±150 · ±300 | **Plopp-Stern** +30 (gut) / +60 (perfekt) Kraft, solange das Wesen steht. Perfekt = 1 Wirbel-Stern |
-
-**Feinheiten**
-- **Blitzstart gibt Wucht statt Tempo.** Mehr Tempo würde die Bahn-Punkte lügen lassen. Wucht hilft immer, wenn man trifft.
-- **Glück im Leicht-Modus:** Wer zufällig loslässt, schafft 37 % „gut oder besser“ (19 % perfekt). Im Normal-Modus sind es 28 % (12 %).
-- **Wirbel-Kick:** nur die eigene, geschlossene Kugel ab 60 cm/s, nicht in der Luft. Seite = links/rechts auf dem eigenen Bildschirm (Welt-x, für die Seite oben gespiegelt).
-  Die Kraft wirkt quer zur Laufrichtung, zu dieser Seite hin. Kurz tippen (unter Stufe 1) gibt nur Kurve. Bei der Höchstdauer wird automatisch losgelassen.
-- **Super-Plopp:** Kommt kein Tipp, ploppt es nach dem Gut-Fenster normal. Niemand wartet ewig, nichts wird bestraft.
-- **Bahn-Punkte:** Leicht = ganze Bahn mit Kurve + Zielkreis · Normal = die ersten 1,0 s mit Kurve, kein Zielkreis · Glimmi = immer bis zum Ende, auch nach Zusammenstößen.
-  Trickfelder, Bumper und Wind rechnet die Vorschau mit, den Kick nicht.
-- **Kombo** (pro Wurf): Blitzstart ≥ gut, Kick ≥ Stufe 1 und Plopp ≥ gut. 2 davon = „Doppel-Wirbel!“ (nur Show). Alle 3 = „Dreifach-Wirbel!“ (+1 Wirbel-Stern, La-Ola).
-- **Wirbel-Sterne (max 3):** +1 für einen perfekten Blitzstart, Kick ab Stufe 2, perfekten Plopp, jeden rausgeschubsten oder weggetauschten Gegner, Dreifach-Wirbel und **jede verlorene Platte** (Aufhol-Hilfe).
-- **Mega-Wirbel** bei 3 Sternen, Knopf vor dem Wurf: Kugel 28 statt 20, Masse 2,2 · beim Plopp eine Mega-Welle (110 cm, bis 300 cm/s) · +80 Kraft, solange das Wesen steht. Danach sind die Sterne wieder auf 0.
-
-**Deterministisch:** Ein Wurf bleibt ein festes Datenpaket. Die Güte (0/1/2) misst das eigene Gerät nach *seinem* Modus. Der Kick zählt in Rechenschritten (120/s) seit dem Wurf. `MatchState` merkt sich die Modi beider Seiten.
 ```ts
 interface Throw { slot: number; power: number; angle: number; spin: number   // spin = Wert der Drall-Stufe (SPIN_STEPS)
   start: 0 | 1 | 2; kick: { from: number; to: number; dir: -1 | 1 } | null; plopp: 0 | 1 | 2; mega: boolean }
 ```
 Alte Würfe gelten weiter mit `start 0, kick null, plopp 0, mega false`.
-**Online (gebaut Dez. 2026):** Der Wurf wird erst gesendet, wenn alles ruht (nach Plopp, Kämpfen, Erobern) – mit Endstand-Schnappschuss + Prüfsumme (`model/snapshot.ts`). Das andere Gerät spielt ihn als Wiederholung nach und übernimmt bei abweichender Prüfsumme den Endstand. Sitz 1 sieht die Arena um 180° gedreht (punktsymmetrisch), gesendet wird in der Sicht von Sitz 0.
+**Online (gebaut Dez. 2026):** Der Wurf wird erst gesendet, wenn alles ruht (nach Plopp und Kämpfen; das Auszählen des Finales spielt jedes Gerät selbst) – mit Endstand-Schnappschuss + Prüfsumme (`model/snapshot.ts`). Das andere Gerät spielt ihn als Wiederholung nach und übernimmt bei abweichender Prüfsumme den Endstand. Sitz 1 sieht die Arena um 180° gedreht (punktsymmetrisch), gesendet wird in der Sicht von Sitz 0.
 
 ## 8. Die Eule
 
@@ -319,8 +141,10 @@ Alte Würfe gelten weiter mit `start 0, kick null, plopp 0, mega false`.
 - **Technik:** Eine reine Funktion `resolveThrow(klon, wurf)` rechnet Physik und Nach-dem-Rollen (§ 2.3) ohne Zeit und Ereignisse. Spiel und Eule nutzen dieselbe.
   Würfel (Güte) zuerst, dann planen. Seed-RNG, damit Tests stabil sind.
 - **Bewertung** (`judge`, Erweiterung): Kampf gewonnen (alle Boni) +120 · verloren −40 · freie Platte +45 · eigenes Element +20 · Gegner raus oder getauscht +35 · eigenes Wesen raus −35 · Heil mit müdem Wesen +25 · Mitte +15.
-  **Erobern (§ 2.4):** eigenes Halten +`hold` (leicht 35, schlau 20) · Gegner erobert gleich −`defend` (leicht 55, schlau 110) → Halter rausschubsen oder danebenstellen ·
-  selbst erobert +100 · Partie gewonnen/verloren (Schlussgong in der Rechnung) ±400. Die Rechnung läuft bis zum Beginn des Gegnerzugs, Würfe-übrig stecken damit drin.
+  **Boccia-Finale (§ 2.4):** (meine − deine gerade zählenden Platten) × `finale` × Gewicht nach Spielstand (früh ¼, zum Gong hin voll:
+  `finaleWeight` in `model/owl.ts`) → gegen Ende eigene Platten sichern, Gegner von Platten schubsen · Partie gewonnen/verloren (Schlussgong in der Rechnung) ±400.
+  `OWL.*.finale`: Küken 40 · leicht 55 · schlau 40 (die schlaue rechnet den Gong ohnehin mit; mit 100 kämpfte sie weniger, 2,4 statt 3,3 Kämpfe).
+  Küken dafür etwas genauer (9 Versuche, aus den besten 3, ±0,10 rad / ±12,5 %), damit das Kind-Modell weiter ~50 % gewinnt.
 - **Rechenzeit:** Stufe 1 grob, nur die besten 3 genau. Ziel ≤ 150 ms auf dem Tablet. Notfalls über mehrere Bilder verteilen, die Eule „denkt“ ohnehin 900 ms.
 
 ## 9. Balance & Konfig

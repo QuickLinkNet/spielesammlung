@@ -78,9 +78,10 @@ export const SCORING = {
  * exact = rechnet im Kopf mit derselben Schrittweite wie das Spiel (trifft genauer, braucht doppelt so viel Rechenzeit).
  * start/plopp = Würfel für Blitzstart und Super-Plopp: Chance auf Güte [normal, gut, perfekt].
  * mode = Zeitfenster, nach denen ihr Spann- und Plopp-Ring laufen (zum Zuschauen).
- * hold = Wert „ich halte allein eine Platte“ · defend = Strafe „der Gegner erobert gleich“ (→ Halter rausschubsen oder danebenstellen).
- *   schlau verteidigt voll, hält aber wenig vom eigenen Halten (sonst schubsen zwei schlaue Eulen nur noch und es endet am Schlussgong);
- *   leicht hält gern (Kinder sehen Erobern) und verteidigt nur halb.
+ * finale = Wert einer Platte, die im Boccia-Finale gerade für sie zählt (meine − deine), wächst zum Schlussgong hin
+ *   (model/owl.ts → finaleWeight: früh ¼, am Ende voll) – gegen Ende eigene Platten sichern, Gegner von Platten schubsen.
+ *   schlau nur 40: sie rechnet den Schlussgong ohnehin mit (±400) und soll lieber kämpfen als sich hinstellen
+ *   (mit 100 sank sie auf 2,4 Kämpfe je Partie, mit 40 sind es ~3,3 – mehr als früher mit Erobern).
  * counterPick = Team-Wahl: false = zufällig (3 verschiedene Elemente) · true = kontert deinen Anführer und dein 2. Wesen.
  * abilities = bewertet Fähigkeiten mit (Team-Wahl: ABILITY_PICK, Wurf: ABILITY_JUDGE in config/abilities.ts) –
  *   leicht nicht: dort wirken sie in der Rechnung nur „aus Versehen“.
@@ -88,11 +89,11 @@ export const SCORING = {
  *   (gemessen gegen ein Kind-Modell in model/kidSim.ts, Ziel: das Kind gewinnt etwa jede zweite Partie).
  */
 export const OWL = {
-  kueken: { tries: 7, pickFromBest: 4, aimNoise: 0.22, powerNoise: 0.28, exact: false, hold: 35, defend: 30,
+  kueken: { tries: 9, pickFromBest: 3, aimNoise: 0.2, powerNoise: 0.25, exact: false, finale: 40,
     start: [0.75, 0.2, 0.05], plopp: [0.75, 0.2, 0.05], mode: 'leicht', counterPick: false, abilities: false },
-  leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false, hold: 35, defend: 55,
+  leicht: { tries: 18, pickFromBest: 3, aimNoise: 0.09, powerNoise: 0.12, exact: false, finale: 55,
     start: [0.5, 0.35, 0.15], plopp: [0.5, 0.35, 0.15], mode: 'leicht', counterPick: false, abilities: false },
-  schlau: { tries: 40, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true, hold: 20, defend: 110,
+  schlau: { tries: 40, pickFromBest: 1, aimNoise: 0.035, powerNoise: 0.04, exact: true, finale: 40,
     start: [0.1, 0.4, 0.5], plopp: [0.1, 0.4, 0.5], mode: 'normal', counterPick: true, abilities: true },
 } as const
 export type OwlLevel = keyof typeof OWL
@@ -110,6 +111,8 @@ export const TIMING = {
   owlCardGap: 380,
   /** Hinweis-Zeile oben */
   message: 2200,
+  /** Boccia-Finale nach dem Schlussgong: Gong klingt aus · Abstand je ausgezählter Platte · Pause bis zum Siegerbildschirm */
+  finale: { gong: 1400, step: 1000, end: 1000 },
 }
 
 /**

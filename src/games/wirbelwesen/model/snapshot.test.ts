@@ -4,7 +4,7 @@ import { newMatch } from './match.ts'
 import { planOwlThrow } from './owl.ts'
 import { resolveThrow } from './resolve.ts'
 import { seeded } from './seed.ts'
-import { applySnapshot, checksum, takeSnapshot, turnAngle, turnThrow } from './snapshot.ts'
+import { applySnapshot, checksum, takeSnapshot, turnAngle, turnReason, turnThrow } from './snapshot.ts'
 import type { Snapshot } from './snapshot.ts'
 
 const TEAMS = [['flammo', 'glimmi', 'pustel'], ['blubbo', 'moosel', 'huschel']] as const
@@ -67,4 +67,16 @@ test('Abweichender Stand wird durch den Endstand ersetzt', () => {
   assert.equal(checksum(takeSnapshot(b, true)), checksum(snap))
   assert.deepEqual(b.score, [a.score[1], a.score[0]])
   for (const body of b.bodies) assert.ok(body.unit === b.units[body.unit.side][body.unit.slot], 'Kugeln zeigen auf die eigenen Wesen')
+})
+
+test('Finale-Grund dreht mit, alter Endstand mit [wonBy, held, holder] wird noch gelesen', () => {
+  const r = { kind: 'gong', battles: [1, 0], counted: [1, 2], tie: null } as const
+  assert.deepEqual(turnReason({ ...r, battles: [1, 0], counted: [1, 2] }, true), { kind: 'gong', battles: [0, 1], counted: [2, 1], tie: null })
+  const { a, b } = pair()
+  const snap = takeSnapshot(a, false)
+  assert.ok(snap.plates.every((p) => p === null))
+  const old = { ...snap, plates: snap.plates.map((_, k) => [k === 0 ? 0 : null, null, null]) } as unknown as Snapshot
+  applySnapshot(b, old, true)
+  const flipped = b.plates.find((p) => p.wonBy !== null)
+  assert.equal(flipped?.wonBy, 1, 'Sitz 0 hat die Platte – für Sitz 1 ist das der Gegner')
 })

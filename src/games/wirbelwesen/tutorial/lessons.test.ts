@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { finaleStanding } from '../model/finale.ts'
 import { newMatch, nextTurn, plopp, settle, throwBall } from '../model/match.ts'
-import { planMiss } from '../model/owl.ts'
-import { resolveThrow } from '../model/resolve.ts'
-import type { Battle, Body, MatchState, Plate, Unit } from '../model/types.ts'
+import type { Battle, Body, MatchState, OverReason, Plate, Unit } from '../model/types.ts'
 import { LESSONS, lessonById } from './lessons/index.ts'
 import { NEAR_PLATE } from './lessons/platte.ts'
 import { allDone, nextLesson, starsFrom, withStar } from './progress.ts'
 import { TutorialRunner } from './runner.ts'
-import { clearMine, placeDummies, practiceTeams } from './setup.ts'
+import { MY_PLATE, OWL_PLATE } from './lessons/finale.ts'
+import { clearMine, placeDummies, practiceRules, practiceTeams, preparePractice } from './setup.ts'
 import type { StepContext, TutorialEvent } from './types.ts'
 
 const words = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length
@@ -16,6 +16,7 @@ const unit = { side: 0 } as Unit
 const body = { unit } as Body
 const plate = (id: number) => ({ id }) as Plate
 const battle = (advantage: 0 | 1 | null) => ({ advantage }) as Battle
+const GONG: OverReason = { kind: 'gong', battles: [0, 0], counted: [2, 1], tie: null }
 
 /** Wurf mit Drall: so wie der Controller ihn meldet (state.throws hat ihn schon) – erst beim Abspielen. */
 type Scripted = TutorialEvent | (() => TutorialEvent)
@@ -60,10 +61,10 @@ const SCRIPTS: Record<string, (s: MatchState) => Scripted[]> = {
     { type: 'ability', ability: 'boee', side: 0, unit, x: 0, y: 0 },
     { type: 'pushedOut', unit }, { type: 'turn', side: 1, left: null },
   ],
-  erobern: () => [
-    { type: 'miss', unit }, { type: 'hold', plate: plate(NEAR_PLATE), side: 0, unit },
-    { type: 'turn', side: 0, left: null }, { type: 'hold', plate: plate(NEAR_PLATE), side: 0, unit },
-    { type: 'conquer', plate: plate(NEAR_PLATE), side: 0, units: [unit] },
+  finale: () => [
+    { type: 'miss', unit }, { type: 'over', winner: 1, reason: GONG }, { type: 'over', winner: 0, reason: GONG },
+    { type: 'count', plate: plate(MY_PLATE), side: 0, total: [1, 0] },
+    { type: 'finaleDone', winner: 0, reason: GONG },
   ],
 }
 
@@ -71,7 +72,7 @@ test('10 Lektionen, eindeutige ids, kurze Sätze, jede hat ein Skript', () => {
   assert.equal(LESSONS.length, 10)
   assert.equal(new Set(LESSONS.map((l) => l.id)).size, 10)
   assert.equal(LESSONS[8].id, 'faehigkeiten')
-  assert.equal(LESSONS[9].id, 'erobern')
+  assert.equal(LESSONS[9].id, 'finale')
   for (const l of LESSONS) {
     assert.ok(SCRIPTS[l.id], `Skript fehlt: ${l.id}`)
     for (const st of l.schritte) {
@@ -126,6 +127,8 @@ test('Sterne: speichern, nächste Lektion, alle geschafft', () => {
   const order = LESSONS.map((l) => l.id)
   assert.deepEqual(starsFrom('["drall","quatsch","ziehen"]', order), ['ziehen', 'drall'])
   assert.deepEqual(starsFrom('kaputt', order), [])
+  // alte Lektion „Erobern“ gibt es nicht mehr: ihr Stern fällt weg, „Boccia-Finale“ ist die neue Station 10 (der Sticker bleibt im Album)
+  assert.deepEqual(starsFrom('["erobern","ziehen"]', order), ['ziehen'])
   let stars = withStar([], 'ziehen')
   assert.deepEqual(withStar(stars, 'ziehen'), ['ziehen'])
   assert.equal(nextLesson(order, stars), 'zuruecklegen')
@@ -160,33 +163,53 @@ test('Fähigkeiten-Lektion: Federsaus auf Huschels Platte löst die Böe wirklic
   assert.equal(r.index, 1, 'Böe zählt als geschafft')
 })
 
-test('Erobern-Lektion: allein auf der Platte, Übungs-Eule wirft daneben → EROBERT!', () => {
-  const lesson = lessonById('erobern')!
+test('Boccia-Finale-Lektion: 1 : 1, dein letzter Wurf auf eine freie Platte → Gong → 2 : 1 gewonnen', () => {
+  const lesson = lessonById('finale')!
   const setup = lesson.setup
-  assert.ok(setup.scene === 'arena' && setup.erobern)
-  const s = newMatch(0, ['leicht', 'leicht'], practiceTeams(setup), { conquer: true, throwLimit: false })
+  assert.ok(setup.scene === 'arena' && setup.finale)
+  const s = newMatch(0, ['leicht', 'leicht'], practiceTeams(setup), practiceRules(setup))
+  preparePractice(s, setup)
+  assert.deepEqual(s.throwsLeft, [1, 0])
+  assert.deepEqual(finaleStanding(s), [1, 1], 'Blubbo und Huschel leuchten')
+  assert.ok(s.units[0][s.selected[0]].home, 'gewähltes Wesen ist in der Hand')
+  assert.equal(s.plates[MY_PLATE].id !== s.plates[OWL_PLATE].id, true)
   const r = new TutorialRunner(lesson)
   const ctx = { state: s, team: null }
-  throwBall(s, { slot: 0, power: 0.1, angle: -Math.PI / 2, spin: 0 })
+  throwBall(s, { slot: s.selected[0], power: 0.1, angle: -Math.PI / 2, spin: 0 })
   Object.assign(s.thrown as Body, { x: s.plates[NEAR_PLATE].x, y: s.plates[NEAR_PLATE].y, vx: 0, vy: 0 })
-  const mine = [...settle(s), ...plopp(s, 0)]
-  mine.forEach((e) => r.handle(e, ctx))
-  assert.equal(r.index, 1, 'hält die Platte')
-  const miss = planMiss(s, 1)
-  assert.ok(miss, 'Übungs-Eule findet einen Wurf daneben')
-  const owl = resolveThrow(s, miss)
-  assert.ok(owl.some((e) => e.type === 'miss'))
-  owl.forEach((e) => r.handle(e, ctx))
+  const events = [...settle(s), ...plopp(s, 0)]
+  const over = events.at(-1)
+  assert.ok(over?.type === 'over' && over.winner === 0)
+  assert.deepEqual(over.reason, { kind: 'gong', battles: [0, 0], counted: [2, 1], tie: null })
+  events.forEach((e) => r.handle(e, ctx))
+  assert.equal(r.index, 1, 'Gong – jetzt wird gezählt')
+  r.handle({ type: 'finaleDone', winner: 0, reason: over.reason }, ctx)
   assert.equal(r.done, true)
-  assert.equal(s.plates[NEAR_PLATE].wonBy, 0)
 })
 
-test('Übungswiese ohne Erobern: allein auf der Platte bleibt einfach stehen', () => {
-  const s = newMatch(0, ['leicht', 'leicht'], undefined, { conquer: false, throwLimit: false })
+test('Boccia-Finale-Lektion: daneben → 1 : 1, Eule gewinnt (hat nicht angefangen) – zählt als Fehlversuch', () => {
+  const lesson = lessonById('finale')!
+  assert.ok(lesson.setup.scene === 'arena')
+  const s = newMatch(0, ['leicht', 'leicht'], practiceTeams(lesson.setup), practiceRules(lesson.setup))
+  preparePractice(s, lesson.setup)
+  const r = new TutorialRunner(lesson)
+  throwBall(s, { slot: s.selected[0], power: 0.1, angle: -Math.PI / 2, spin: 0 })
+  Object.assign(s.thrown as Body, { x: 40, y: 700, vx: 0, vy: 0 })
+  const events = settle(s)
+  const over = events.at(-1)
+  assert.ok(over?.type === 'over' && over.winner === 1 && over.reason.kind === 'gong' && over.reason.tie === 'start')
+  events.forEach((e) => r.handle(e, { state: s, team: null }))
+  assert.equal(r.index, 0)
+  assert.ok(r.fails >= 2)
+})
+
+test('Übungswiese ohne Wurf-Zähler: allein auf der Platte bleibt einfach stehen, kein Gong', () => {
+  const s = newMatch(0, ['leicht', 'leicht'], undefined, { throwLimit: false })
   throwBall(s, { slot: 0, power: 0.1, angle: -Math.PI / 2, spin: 0 })
   Object.assign(s.thrown as Body, { x: s.plates[NEAR_PLATE].x, y: s.plates[NEAR_PLATE].y, vx: 0, vy: 0 })
   settle(s); plopp(s, 0)
   nextTurn(s)
   assert.equal(s.plates[NEAR_PLATE].wonBy, null)
   assert.equal(s.score[0], 0)
+  assert.notEqual(s.phase, 'over')
 })

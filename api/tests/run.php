@@ -343,6 +343,32 @@ $send(11, $snap([3, 1], [8, 8], 1, ['phase' => 'over', 'winner' => 0, 'reason' =
 $t->expect('3 Platten: Sieg vom werfenden Gerät', $s['finished'] && $ww->view($s)['winnerId'] === 11 && $ww->results($s)[0]['won'] && $ww->results($s)[0]['score'] === 3);
 $t->expectError('danach kein Wurf mehr', 409, fn () => $send(22, $snap([3, 1], [8, 7], 0)));
 
+// Boccia-Finale beim Schlussgong: Kampf-Platten + gezählte Platten, Gleichstand braucht eine Regel
+$gong = function (array $battles, array $counted, int $winner, ?string $tie) use ($ww, $snap, $send, &$s): void {
+    $s = $ww->start([], [11, 22]);
+    $s['turn'] = $s['starter'] = 0;
+    $s['phase'] = 'play';
+    $s['thrown'] = [8, 9];
+    $s['throwsLeft'] = [1, 0];
+    $send(11, $snap($battles, [0, 0], 0, ['phase' => 'over', 'winner' => $winner,
+        'reason' => ['kind' => 'gong', 'battles' => $battles, 'counted' => $counted, 'tie' => $tie]]));
+};
+$gong([1, 0], [1, 1], 0, null);
+$t->expect('Boccia-Finale 2 : 1 – Ergebnis zählt Kampf- und gezählte Platten', $s['finished'] && $ww->results($s)[0]['score'] === 2
+    && $ww->results($s)[1]['score'] === 1 && $ww->results($s)[0]['won']);
+$gong([0, 0], [1, 1], 1, 'start');
+$t->expect('Boccia-Finale Gleichstand mit Regel', $s['finished'] && $ww->view($s)['winnerId'] === 22);
+$t->expectError('Finale: Verlierer als Sieger', 422, fn () => $gong([1, 0], [1, 1], 1, null));
+$t->expectError('Finale: Gleichstand ohne Regel', 422, fn () => $gong([0, 0], [1, 1], 0, null));
+$s = $ww->start([], [11, 22]);
+$s['turn'] = $s['starter'] = 0;
+$s['phase'] = 'play';
+$s['thrown'] = [8, 9];
+$s['throwsLeft'] = [1, 0];
+$t->expectError('Finale: Kampf-Platten passen nicht zum Stand', 422, fn () => $send(11, $snap([1, 0], [0, 0], 0, ['phase' => 'over',
+    'winner' => 0, 'reason' => ['kind' => 'gong', 'battles' => [0, 0], 'counted' => [1, 0], 'tie' => null]])));
+$t->expectError('Finale: mehr als 5 Platten', 422, fn () => $gong([2, 1], [2, 1], 0, null));
+
 $s = $ww->start([], [11, 22]);
 $s['turn'] = $s['starter'] = 0;
 $s['phase'] = 'play';

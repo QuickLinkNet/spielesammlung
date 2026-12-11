@@ -4,7 +4,7 @@ import { ABILITY } from '../config/abilities.ts'
 import { SCORING } from '../config/balance.ts'
 import { newMatch } from './match.ts'
 import { makeBody } from './physics.ts'
-import { handPower, oracle, oracleSign } from './oracle.ts'
+import { emptyText, handPower, oracle, oracleSign } from './oracle.ts'
 import { tipFor, tipRank } from './tips.ts'
 import { findBattle } from './rules.ts'
 import { starOf } from './tricks.ts'
@@ -139,4 +139,18 @@ test('Tipp: Gleichstand bleibt beim vorderen Wesen, nichts Gutes → kein Tipp',
   assert.ok(tipRank({ kind: 'fight', mine: 3, theirs: 2, foe: 'fire', verdict: 'win', star: null })
     > tipRank({ kind: 'fight', mine: 1, theirs: 2, foe: 'fire', verdict: 'star', star: 1 }))
   assert.ok(tipRank({ kind: 'fight', mine: 1, theirs: 2, foe: 'fire', verdict: 'star', star: 1 }) > tipRank({ kind: 'empty', bonus: 'plate', amount: 100 }))
+})
+
+test('Leere Platte ohne Bonus: „📍 zählt am Ende“ (Boccia-Finale) statt Erobern – in der Übung ohne Wurf-Zähler nichts', () => {
+  const s = newMatch(0, undefined, [['flammo', 'blattzahn', 'blubbo'], ['moosel', 'huschel', 'pustel']])
+  const plain = oracleSign(s, s.units[0][0], s.plates[1])
+  assert.ok(plain?.kind === 'empty' && plain.bonus === null)
+  assert.equal(emptyText(plain, true, '🔥', '🛡️'), '📍 zählt am Ende')
+  assert.equal(emptyText(plain, false, '🔥', '🛡️'), null)
+  const own = oracleSign(s, s.units[0][0], s.plates[3])
+  assert.ok(own?.kind === 'empty' && own.bonus === 'plate')
+  assert.equal(emptyText(own, true, '🔥', '🛡️'), `+${SCORING.plateBonus} 🔥`)
+  const shield = oracleSign(s, s.units[0][0], s.plates[2])
+  assert.ok(shield?.kind === 'empty' && shield.bonus === 'first')
+  assert.equal(emptyText(shield, true, '🔥', '🛡️'), `🛡️ +${SCORING.shieldBonus} wer zuerst`)
 })

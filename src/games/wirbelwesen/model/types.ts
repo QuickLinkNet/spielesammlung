@@ -54,25 +54,26 @@ export interface Plate {
   kind: PlateKind
   /** Element-Platte, die der Anführer dieser Seite gefärbt hat (el1 = 0, el2 = 1) – sonst null */
   leader: Side | null
+  /** im Kampf geholt (Kampf-Platte) – sonst null */
   wonBy: Side | null
-  /** Halten (Erobern): nur diese Seite steht hier seit dem Ende ihres Zugs – überlebt es einen Gegnerzug, gehört ihr die Platte */
-  held: Side | null
-  /** Platz des Wesens, das hält (wird es rausgeschubst, beginnt das Halten neu) */
-  holder: number | null
 }
 
-/** Regeln einer Partie: Übungswiese schaltet Erobern und Wurf-Zähler ab (außer in der Erobern-Lektion). */
+/** Regeln einer Partie: Übungswiese schaltet den Wurf-Zähler ab (außer in der Lektion „Boccia-Finale“). */
 export interface Rules {
-  /** allein auf einer Platte einen Gegnerzug überstehen = Platte erobert */
-  conquer: boolean
-  /** jede Seite hat SCORING.throwsPerSide Würfe, danach Schlussgong */
+  /** jede Seite hat SCORING.throwsPerSide Würfe, danach Schlussgong + Boccia-Finale */
   throwLimit: boolean
 }
 
-/** Warum die Partie vorbei ist: 3 Platten · Schlussgong (mit Stand und ggf. Gleichstand-Regel) · keine Wesen mehr */
+/** Gleichstand im Boccia-Finale: mehr Herzen · letzten Kampf gewonnen · hat nicht angefangen */
+export type TieRule = 'hearts' | 'last' | 'start'
+
+/**
+ * Warum die Partie vorbei ist: 3 Kampf-Platten · Schlussgong mit Boccia-Finale · keine Wesen mehr.
+ * gong: battles = Kampf-Platten, counted = im Finale gezählte freie Platten (nur eine Seite drauf); Ergebnis = Summe.
+ */
 export type OverReason =
   | { kind: 'plates' }
-  | { kind: 'gong'; score: [number, number]; tie: 'field' | 'hearts' | 'last' | 'start' | null }
+  | { kind: 'gong'; battles: [number, number]; counted: [number, number]; tie: TieRule | null }
   | { kind: 'out' }
 
 /** Wirbel-Kick (kommt in Etappe 5): Rechenschritte seit dem Wurf, Seite. */
@@ -144,7 +145,7 @@ export interface MatchState {
   throwsLeft: [number, number]
   /** wer angefangen hat (letzter Gleichstand-Entscheid beim Schlussgong) */
   starter: Side
-  /** wer zuletzt eine Platte geholt hat (Kampf oder Erobern) */
+  /** wer den letzten Kampf gewonnen hat (Gleichstand-Entscheid im Boccia-Finale) */
   lastPlate: Side | null
 }
 
@@ -158,10 +159,6 @@ export type MatchEvent =
   | { type: 'plateWon'; plate: Plate; side: Side; exhausted: Unit | null; battle: Battle }
   /** Hand war leer: dieses eine Wesen kommt zurück */
   | { type: 'recall'; side: Side; unit: Unit }
-  /** Zugende: unit steht allein auf der Platte – hält sie einen Gegnerzug durch, ist sie erobert */
-  | { type: 'hold'; plate: Plate; side: Side; unit: Unit }
-  /** Halten geschafft: Platte gehört side, die Wesen darauf gehen zurück in die Hand (kein Herzverlust) */
-  | { type: 'conquer'; plate: Plate; side: Side; units: Unit[] }
   /** side hat keine Würfe mehr, der Zug geht gleich weiter */
   | { type: 'pass'; side: Side }
   | AbilityEvent

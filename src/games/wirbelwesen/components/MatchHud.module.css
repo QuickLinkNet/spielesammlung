@@ -4,11 +4,19 @@
 }
 /* Zurück-Knopf ist weiß – Pfeil dunkel, nicht die weiße Arena-Schrift erben */
 .back { color: var(--color-ink); }
+.mid { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
 .goal {
   padding: 3px 12px; border: 2px solid #ffcf5a; border-radius: 12px; background: linear-gradient(#3a2f8a, #211c5c);
   font-size: 0.8rem; font-weight: 900; white-space: nowrap;
 }
+/* Boccia-Finale: so stünde es jetzt – klein, unter dem Ziel */
+.now {
+  padding: 1px 10px; border-radius: 10px; background: rgba(20, 14, 70, 0.7);
+  font-size: 0.75rem; font-weight: 800; white-space: nowrap;
+}
+.now b { font-size: 0.9rem; font-weight: 900; }
+/* Handy: Ziel-Text weg, „jetzt 2 : 1“ bleibt schmal in der Mitte */
 @media (max-width: 560px) {
-  .hud { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
   .goal { display: none; }
+  .now { padding: 1px 6px; }
 }

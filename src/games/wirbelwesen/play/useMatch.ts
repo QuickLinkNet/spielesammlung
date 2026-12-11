@@ -42,8 +42,8 @@ function soundsFor(e: DriverEvent): SoundName[] {
     case 'miss': case 'pushedOut': return ['place']
     case 'battle': return ['magic']
     case 'ability': return [ABILITIES[e.ability].sound]
-    case 'hold': return ['place']
-    case 'conquer': return ['win']
+    case 'count': return [e.side === 0 ? 'right' : 'place']
+    case 'finaleDone': return ['magic']
     case 'turn': return e.left === 3 || e.left === 1 ? ['cuckoo'] : []
     case 'over': return e.reason.kind === 'gong' ? ['cuckoo'] : []
     case 'battleStep': return e.battle.step === 2 ? [e.battle.winner === 0 ? 'right' : 'place'] : []
@@ -75,10 +75,10 @@ export function useMatchFeedback(match: ArenaDriver, names: Names, first: string
   useEffect(() => match.on((e) => {
     soundsFor(e).forEach((name) => playSound(name))
     if (e.type === 'spinSet') playSound('surr', e.spin)
-    let text = eventText(e, latest.current.names)
+    let text = eventText(e, latest.current.names, match.state)
     if ((e.type === 'grab' || e.type === 'ring' || e.type === 'turn') && e.side === 0 && hints.current[e.type] < HINTS[e.type]) {
       const hint = hintText(e.type, hints.current[e.type]++)
-      // Kam im selben Schritt schon eine wichtige Zeile (z. B. „EROBERT!“), wartet der Bedienhinweis, bis sie gelesen ist.
+      // Kam im selben Schritt schon eine wichtige Zeile (z. B. „Du holst die Platte!“), wartet der Bedienhinweis, bis sie gelesen ist.
       if (e.type === 'turn' && performance.now() - said.current < 50) {
         window.setTimeout(() => setMessage((m) => ({ text: hint, n: m.n + 1 })), HINT_DELAY_MS)
         text = null
@@ -88,7 +88,9 @@ export function useMatchFeedback(match: ArenaDriver, names: Names, first: string
       said.current = performance.now()
       setMessage((m) => ({ text, n: m.n + 1 }))
     }
-    if (e.type === 'over') latest.current.onOver(e.winner, e.reason)
+    // Schlussgong: der Siegerbildschirm wartet, bis das Boccia-Finale ausgezählt ist
+    if (e.type === 'over' && e.reason.kind !== 'gong') latest.current.onOver(e.winner, e.reason)
+    if (e.type === 'finaleDone') latest.current.onOver(e.winner, e.reason)
   }), [match])
 
   return message

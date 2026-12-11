@@ -7,6 +7,7 @@ import { SCORING } from '../config/balance'
 import type { OwlLevel } from '../config/balance'
 import type { TrickLevel } from '../config/tricks'
 import type { Team } from '../model/teams'
+import { finaleStanding } from '../model/finale'
 import { throwsLeft } from '../model/match'
 import { tipFor } from '../model/tips'
 import type { OverReason, Side } from '../model/types'
@@ -77,7 +78,8 @@ export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBa
   return (
     <main className={styles.screen}>
       <MatchHud players={[me, owl]} score={s.score} goal={SCORING.platesToWin} turn={s.phase === 'over' ? null : s.turn}
-        throwsLeft={[throwsLeft(s, 0), throwsLeft(s, 1)]} onBack={back} showGoal={match.hints} />
+        throwsLeft={[throwsLeft(s, 0), throwsLeft(s, 1)]} onBack={back} showGoal={match.hints}
+        standing={s.rules.throwLimit && s.phase !== 'over' ? finaleStanding(s) : null} />
       <div className={styles.stage} data-tut="feld">
         <ArenaView driver={match} colors={colors} onHit={hit} projectorRef={projectorRef} />
         {!coach && <p key={message.n} className={styles.message} role="status">{message.text}</p>}

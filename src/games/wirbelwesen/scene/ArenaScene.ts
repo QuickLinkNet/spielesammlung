@@ -11,7 +11,7 @@ import { BallMesh } from './ball'
 import { place } from './coords'
 import { CreatureFigure } from './figure'
 import { FrameWatch } from './frameWatch'
-import { HoldLayer } from './holdLayer'
+import { FinaleLayer } from './finaleLayer'
 import { OracleLayer } from './oracleLayer'
 import { Particles } from './particles'
 import { PlateLayer } from './plates'
@@ -46,10 +46,8 @@ export class ArenaScene {
   private readonly art = new ArtLibrary()
   private readonly aim: AimLayer
   private readonly tricks: TrickLayer
-  private readonly holds: HoldLayer
+  private readonly finale: FinaleLayer
   private readonly oracle: OracleLayer
-  /** „Halt durch!“ nur beim ersten Halten der Partie groß einblenden */
-  private holdShown = false
   private readonly input: SlingInput
   private readonly balls = new Map<Body, BallMesh>()
   private readonly figures = new Map<Body, CreatureFigure>()
@@ -81,7 +79,7 @@ export class ArenaScene {
     this.plates = new PlateLayer(driver.state.plates, colors)
     this.aim = new AimLayer(this.stage, colors)
     this.tricks = new TrickLayer(this.stage.camera)
-    this.holds = new HoldLayer(this.stage.camera, colors)
+    this.finale = new FinaleLayer(this.stage.camera, colors)
     this.oracle = new OracleLayer(this.stage.camera)
     this.stage.scene.add(this.plates.group, this.particles.points)
     const ctx = fx.getContext('2d')
@@ -124,15 +122,14 @@ export class ArenaScene {
       this.particles.burst(e.x, e.y, ELEMENTS[e.unit.creature.element].light, 24, 0.4)
     } else if (e.type === 'plateWon') {
       this.particles.burst(e.plate.x, e.plate.y, this.colors[e.side], 60, 0.2)
-    } else if (e.type === 'hold' && !this.holdShown) {
-      this.holdShown = true
-      this.tricks.pop('🚩 Halt durch!', this.colors[e.side], e.plate.x, e.plate.y - 30, 30)
-    } else if (e.type === 'conquer') {
-      this.holds.ram(e.plate, e.side)
-      this.particles.burst(e.plate.x, e.plate.y, this.colors[e.side], 70, 0.2)
-      this.particles.burst(e.plate.x, e.plate.y, '#ffe066', 30, 0.5)
-      this.tricks.pop('EROBERT!', '#ffe066', e.plate.x, e.plate.y - 20, 40)
-      this.shake = Math.max(this.shake, 0.25)
+    } else if (e.type === 'over' && e.reason.kind === 'gong') {
+      this.tricks.pop('🔔 GONG!', '#ffe066', 300, 440, 44)
+      this.shake = Math.max(this.shake, 0.2)
+    } else if (e.type === 'count') {
+      this.finale.count(e.plate, e.side)
+      this.particles.burst(e.plate.x, e.plate.y, this.colors[e.side], 60, 0.2)
+      this.particles.burst(e.plate.x, e.plate.y, '#ffe066', 24, 0.5)
+      this.tricks.pop(`+1  ${e.total[0]} : ${e.total[1]}`, this.colors[e.side], e.plate.x, e.plate.y - 30, 32)
     } else if (e.type === 'turn' && (e.left === 3 || e.left === 1)) {
       const at = LAUNCH[e.side]
       this.tricks.pop(e.left === 1 ? 'Letzter Wurf!' : 'Noch 3!', e.left === 1 ? '#ffcf5a' : '#ffffff', at.x, at.y - 60, 30)
@@ -179,9 +176,10 @@ export class ArenaScene {
     const focus = !this.calmMotion && ball && this.slow > 0.01 ? { x: ball.x, y: ball.y, k: this.slow } : null
     this.stage.render(t, this.calmMotion ? 0 : this.shake, focus)
     this.overlay.clearRect(0, 0, this.size.w, this.size.h)
+    // Finale-Glühen zuerst: liegt unter Orakel-Schildern, Bahn-Punkten und Plopp-Ring
+    this.finale.draw(this.overlay, this.size, d.state, this.calmMotion)
     this.oracle.draw(this.overlay, this.size, d)
     this.aim.draw(this.overlay, this.size, d, t, this.input.anchor)
-    this.holds.draw(this.overlay, this.size, d.state, this.calmMotion)
     this.tricks.draw(this.overlay, this.size, d, this.slow)
   }
 
@@ -247,7 +245,7 @@ export class ArenaScene {
     this.particles.dispose()
     this.aim.dispose()
     this.tricks.dispose()
-    this.holds.dispose()
+    this.finale.dispose()
     this.art.dispose()
     this.stage.dispose()
   }

@@ -51,7 +51,7 @@ export interface Step {
   zurueck?: (e: TutorialEvent, ctx: StepContext) => boolean
 }
 
-/** Ein Übungs-Gegner, der schon aufgeploppt auf einer Platte steht. hp = Herzen (weniger = müde = schwächer). */
+/** Ein Wesen (Übungs-Gegner oder eigenes), das schon aufgeploppt auf einer Platte steht. hp = Herzen (weniger = müde = schwächer). */
 export interface Dummy {
   id: string
   platte: number
@@ -65,8 +65,10 @@ export type Setup =
     team?: Team
     /** Übungs-Gegner auf Platten (stehen wieder da, wenn sie weggeschubst wurden) */
     gegner?: Dummy[]
-    /** Erobern an (Eule wirft daneben) – sonst ist in der Übung Erobern und der Wurf-Zähler aus */
-    erobern?: boolean
+    /** eigene Wesen, die schon auf Platten stehen (Lektion „Boccia-Finale“) */
+    meine?: Dummy[]
+    /** Boccia-Finale: Wurf-Zähler an, du hast noch 1 Wurf, die Eule keinen – danach Gong und Auszählen. Sonst ist der Wurf-Zähler aus */
+    finale?: boolean
     /** Hilfen einblenden: Kampf-Orakel, „Tipp!“, „Ziel: 3 Platten“ – erst, wenn die Lektion sie braucht (Standard aus) */
     hilfen?: boolean
   }

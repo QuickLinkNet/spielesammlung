@@ -11,7 +11,7 @@ import type { Body, Grade, MatchState, Plate, Side, Unit } from './types.ts'
 export type OracleSign =
   /** Gegner steht drauf: mein Wert gegen den stärksten Verteidiger (foe = sein Element). star = so viel Super-Plopp reicht */
   | { kind: 'fight'; mine: number; theirs: number; foe: Element; verdict: 'win' | 'star' | 'lose'; star: Grade | null }
-  /** leer: Bonus, den mein Wesen dort bekäme (Element-Platte, Schild), sonst null = nur erobern */
+  /** leer: Bonus, den mein Wesen dort bekäme (Element-Platte, Schild), sonst null = „zählt am Ende“ (Boccia-Finale) */
   | { kind: 'empty'; bonus: 'plate' | 'first' | null; amount: number }
   /** nur eigene Wesen drauf */
   | { kind: 'own' }
@@ -68,4 +68,14 @@ export function oracle(s: MatchState, side: Side): { plate: Plate; sign: OracleS
 export function handPower(unit: Unit): { value: number; tired: number } {
   const tired = Math.max(0, SCORING.hearts - unit.hp) * SCORING.tiredPerHeart
   return { value: unit.creature.kraft - tired, tired }
+}
+
+/**
+ * Text für das Schild einer leeren Platte: Bonus („+100 🌱“, „🛡️ +80 wer zuerst“) – ohne Bonus „📍 zählt am Ende“,
+ * solange es ein Boccia-Finale gibt (Wurf-Zähler an). icon = Element-Symbol des gewählten Wesens, shield = Schild-Symbol.
+ */
+export function emptyText(sign: Extract<OracleSign, { kind: 'empty' }>, finale: boolean, icon: string, shield: string): string | null {
+  if (sign.bonus === 'plate') return `+${sign.amount} ${icon}`
+  if (sign.bonus === 'first') return `${shield} +${sign.amount} wer zuerst`
+  return finale ? '📍 zählt am Ende' : null
 }
