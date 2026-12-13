@@ -1,0 +1,21 @@
+.layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
+.word {
+  margin: 0; padding: 8px 28px; border-radius: 999px; font-weight: 900; letter-spacing: 0.02em;
+  animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.goal { font-size: clamp(54px, 13vw, 120px); color: #fff; background: #ff7a45; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.18); }
+.soft { font-size: clamp(30px, 7vw, 56px); color: #24486e; background: rgba(255, 255, 255, 0.9); }
+.extra { color: #ffe066; }
+.confetti {
+  position: absolute; top: 30%; width: 10px; height: 16px; border-radius: 3px;
+  animation: burst 1.3s ease-out both;
+}
+@keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes burst {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--drift), 260px) rotate(540deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .word { animation: none; }
+  .confetti { display: none; }
+}
