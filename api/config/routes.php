@@ -38,6 +38,8 @@ return static function (Router $r): void {
 
     // Nur Eltern (Admins)
     $r->add('GET', 'admin/accounts', [AccountController::class, 'index']);
+    $r->add('GET', 'admin/rooms', [RoomController::class, 'adminIndex']);
+    $r->add('POST', 'admin/rooms/{code}/close', [RoomController::class, 'adminClose']);
     $r->add('POST', 'admin/accounts', [AccountController::class, 'store']);
     $r->add('PUT', 'admin/accounts/order', [AccountController::class, 'reorder']);
     $r->add('PUT', 'admin/accounts/{id}', [AccountController::class, 'update']);

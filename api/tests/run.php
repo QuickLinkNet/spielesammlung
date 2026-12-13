@@ -383,6 +383,8 @@ $g = $t->call('POST', "rooms/{$wr['code']}/act", ['type' => 'pick', 'id' => 'wel
 $t->expect('Pick über den Raum', $g['moves'] === 1 && in_array('wellix', array_merge(...$g['picks']), true));
 $t->call('POST', "rooms/{$wr['code']}/leave", null, $kidToken);
 
+require __DIR__ . '/room-cleanup.php';
+
 $t->section('IP-Drossel');
 for ($i = 0; $i < 30; $i++) {
     $t->raw('POST', 'auth/login', ['userId' => $kidA, 'pin' => '9999'], null, '10.0.0.9');

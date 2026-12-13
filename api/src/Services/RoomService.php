@@ -17,24 +17,26 @@ use Spiele\Repositories\RoomRepository;
 /**
  * Online-Räume: öffnen, beitreten, starten, Züge, verlassen.
  * Status: waiting → playing → finished (→ playing bei "Nochmal") · closed, wenn jemand geht.
+ * Hängende Räume schließt der RoomJanitor von selbst (Zeiten dort).
  */
 final class RoomService
 {
     public const MAX_PLAYERS = 4;
-    private const WAITING_TTL = 1800;
 
     public function __construct(
         private readonly PDO $pdo,
         private readonly RoomRepository $rooms,
         private readonly ResultRepository $results,
         private readonly GameRegistry $games,
+        private readonly RoomJanitor $janitor,
     ) {
     }
 
-    /** @return array<int, array<string, mixed>> */
-    public function listFor(User $user): array
+    /** Lobby: vorher aufräumen, damit nie Hängendes erscheint. @return array<int, array<string, mixed>> */
+    public function listFor(User $user, ?string $gameId = null): array
     {
-        $codes = $this->rooms->listCodesFor($user->id, time() - self::WAITING_TTL);
+        $this->janitor->sweep();
+        $codes = $this->rooms->listCodesFor($user->id, time() - RoomJanitor::WAITING_VISIBLE_SECONDS, $gameId);
         return array_map(fn (string $code) => $this->view($code, $user->id), $codes);
     }
 
@@ -44,7 +46,7 @@ final class RoomService
         $engine = $this->games->get($gameId);
         $options = $engine->normalizeOptions($input);
         return Database::transaction($this->pdo, function () use ($host, $gameId, $options): array {
-            $this->rooms->closeWaitingOfHost($host->id);
+            $this->rooms->closeOpenOfHost($host->id);
             do {
                 $code = (string) random_int(1000, 9999);
             } while ($this->rooms->exists($code));
@@ -132,8 +134,9 @@ final class RoomService
             if (!in_array($user->id, $this->rooms->playerIds($code), true)) {
                 return;
             }
-            if ((int) $room['host_id'] === $user->id || $room['status'] === 'playing') {
-                // Gastgeber geht oder jemand verlässt ein laufendes Spiel: Raum für alle schließen.
+            if ((int) $room['host_id'] === $user->id || $room['status'] !== 'waiting') {
+                // Gastgeber geht, oder jemand verlässt ein laufendes/beendetes Spiel: ohne ihn
+                // geht es nicht weiter ("Nochmal" bräuchte zwei) – Raum für alle schließen.
                 $this->rooms->setStatus($code, 'closed');
                 return;
             }
@@ -144,7 +147,27 @@ final class RoomService
 
     public function purge(): void
     {
-        $this->rooms->purgeOlderThan(time() - 86400);
+        $this->janitor->purge();
+    }
+
+    /** Verwaltung: alle offenen Räume mit Spielern. @return array<int, array<string, mixed>> */
+    public function adminList(): array
+    {
+        $this->janitor->sweep();
+        return array_map(fn (array $r) => [
+            'code' => (string) $r['code'],
+            'gameId' => (string) $r['game_id'],
+            'status' => (string) $r['status'],
+            'hostId' => (int) $r['host_id'],
+            'playerIds' => $this->rooms->playerIds((string) $r['code']),
+            'updatedAt' => (int) $r['updated_at'],
+        ], $this->rooms->listOpen());
+    }
+
+    public function adminClose(string $code): void
+    {
+        $this->room($code);
+        $this->rooms->setStatus($code, 'closed');
     }
 
     /** Zustand laden → ändern → Zeitschritt → speichern. Spielende einmalig in die Statistik. */

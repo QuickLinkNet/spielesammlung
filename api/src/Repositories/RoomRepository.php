@@ -72,27 +72,72 @@ final class RoomRepository
         $this->pdo->prepare('DELETE FROM room_players WHERE room_code = ? AND user_id = ?')->execute([$code, $userId]);
     }
 
-    /** Offene Räume (wartend, frisch) + laufende Räume, in denen der Spieler sitzt. @return string[] */
-    public function listCodesFor(int $userId, int $waitingSince): array
+    /**
+     * Was die Lobby einem Spieler zeigt: eigene wartende/laufende Räume + fremde wartende,
+     * die gerade aktiv sind. Beendete und geschlossene Räume nie. Optional nur ein Spiel.
+     * @return string[]
+     */
+    public function listCodesFor(int $userId, int $waitingSince, ?string $gameId = null): array
     {
-        $stmt = $this->pdo->prepare(
-            "SELECT DISTINCT r.code, r.created_at FROM rooms r LEFT JOIN room_players p ON p.room_code = r.code
-             WHERE (r.status = 'waiting' AND r.updated_at > ?) OR (r.status IN ('playing', 'finished') AND p.user_id = ?)
-             ORDER BY r.created_at DESC LIMIT 12"
-        );
-        $stmt->execute([$waitingSince, $userId]);
-        return array_map(static fn ($row) => (string) $row['code'], $stmt->fetchAll());
+        $mine = 'EXISTS (SELECT 1 FROM room_players p WHERE p.room_code = r.code AND p.user_id = ?)';
+        $sql = "SELECT r.code FROM rooms r
+             WHERE ((r.status = 'waiting' AND (r.updated_at > ? OR {$mine})) OR (r.status = 'playing' AND {$mine}))";
+        $args = [$waitingSince, $userId, $userId];
+        if ($gameId !== null) {
+            $sql .= ' AND r.game_id = ?';
+            $args[] = $gameId;
+        }
+        $stmt = $this->pdo->prepare($sql . ' ORDER BY r.updated_at DESC LIMIT 20');
+        $stmt->execute($args);
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
-    /** Ein Gastgeber hat höchstens einen wartenden Raum: ältere schließen. */
-    public function closeWaitingOfHost(int $hostId): void
+    /**
+     * Räume, die hängen: zu lange wartend, zu lange ohne Zug, Ergebnis zu lange liegen gelassen,
+     * oder Partie/Ergebnis mit weniger als zwei Spielern (jemand ist weg).
+     * @return string[]
+     */
+    public function staleCodes(int $waitingBefore, int $playingBefore, int $finishedBefore): array
     {
-        $this->pdo->prepare("UPDATE rooms SET status = 'closed', version = version + 1, updated_at = ? WHERE host_id = ? AND status = 'waiting'")
+        $stmt = $this->pdo->prepare(
+            "SELECT code FROM rooms
+             WHERE (status = 'waiting' AND updated_at < ?)
+                OR (status = 'playing' AND updated_at < ?)
+                OR (status = 'finished' AND updated_at < ?)
+                OR (status IN ('playing', 'finished') AND (SELECT COUNT(*) FROM room_players p WHERE p.room_code = rooms.code) < 2)"
+        );
+        $stmt->execute([$waitingBefore, $playingBefore, $finishedBefore]);
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** @param string[] $codes */
+    public function closeMany(array $codes): void
+    {
+        foreach (array_chunk($codes, 200) as $chunk) {
+            $marks = implode(',', array_fill(0, count($chunk), '?'));
+            $this->pdo->prepare("UPDATE rooms SET status = 'closed', version = version + 1, updated_at = ? WHERE code IN ({$marks})")
+                ->execute([time(), ...$chunk]);
+        }
+    }
+
+    /** Ein Gastgeber hat höchstens einen wartenden Raum, und alte Ergebnisse sind mit neuem Raum erledigt. */
+    public function closeOpenOfHost(int $hostId): void
+    {
+        $this->pdo->prepare("UPDATE rooms SET status = 'closed', version = version + 1, updated_at = ? WHERE host_id = ? AND status IN ('waiting', 'finished')")
             ->execute([time(), $hostId]);
     }
 
-    public function purgeOlderThan(int $timestamp): void
+    /** Für die Verwaltung: alle nicht geschlossenen Räume. @return array<int, array<string, mixed>> */
+    public function listOpen(): array
     {
-        $this->pdo->prepare('DELETE FROM rooms WHERE updated_at < ?')->execute([$timestamp]);
+        return $this->pdo->query(
+            "SELECT code, game_id, host_id, status, created_at, updated_at FROM rooms WHERE status <> 'closed' ORDER BY updated_at DESC LIMIT 200"
+        )->fetchAll();
+    }
+
+    public function purgeClosed(int $closedBefore, int $anyBefore): void
+    {
+        $this->pdo->prepare("DELETE FROM rooms WHERE (status = 'closed' AND updated_at < ?) OR updated_at < ?")
+            ->execute([$closedBefore, $anyBefore]);
     }
 }

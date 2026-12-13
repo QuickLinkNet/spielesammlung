@@ -23,6 +23,7 @@ use Spiele\Repositories\SettingRepository;
 use Spiele\Repositories\UserRepository;
 use Spiele\Services\AccountService;
 use Spiele\Services\AuthService;
+use Spiele\Services\RoomJanitor;
 use Spiele\Services\RoomService;
 use Throwable;
 
@@ -120,6 +121,7 @@ final class App
         ));
         $c->set(RoomService::class, static fn (Container $c) => new RoomService(
             $c->get(PDO::class), $c->get(RoomRepository::class), $c->get(ResultRepository::class), $c->get(GameRegistry::class),
+            new RoomJanitor($c->get(RoomRepository::class)),
         ));
 
         $c->set(AuthController::class, static fn (Container $c) => new AuthController($c->get(AuthService::class), $c->get(UserRepository::class)));

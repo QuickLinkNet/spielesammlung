@@ -92,7 +92,7 @@ export function GameLobby({ gameId, me, accounts, quick, onNew, newLabel = 'Neue
 }
 
 function OpenRooms({ gameId, me, accounts, options }: { gameId: string; me: User; accounts: User[]; options: OnlineLobbyOptions }) {
-  const { toast } = useFeedback()
+  const { toast, confirm } = useFeedback()
   const [rooms, setRooms] = useState<Room[] | null>(null)
   const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -100,7 +100,7 @@ function OpenRooms({ gameId, me, accounts, options }: { gameId: string; me: User
 
   const poll = useCallback(async () => {
     try {
-      const next = (await roomsApi.list()).filter((r) => r.gameId === gameId)
+      const next = (await roomsApi.list(gameId)).filter((r) => r.gameId === gameId)
       setRooms((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
       setOffline(false)
     } catch {
@@ -118,6 +118,22 @@ function OpenRooms({ gameId, me, accounts, options }: { gameId: string; me: User
     } catch (e) {
       toast(errorMessage(e), 'error')
       setBusy(false)
+    }
+  }
+
+  /** Eigenes Spiel aus der Lobby heraus verlassen – danach taucht es nie wieder auf. */
+  const leave = async (room: Room) => {
+    const ok = await confirm({
+      title: room.status === 'waiting' && room.hostId !== me.id ? 'Aus dem Warteraum gehen?' : 'Spiel beenden?',
+      message: room.status === 'playing' ? 'Das Spiel ist dann für alle vorbei.' : 'Du bist dann nicht mehr dabei.',
+      confirmLabel: 'Ja, raus',
+    })
+    if (!ok) return
+    try {
+      await roomsApi.leave(room.code)
+      setRooms((prev) => prev?.filter((r) => r.code !== room.code) ?? prev)
+    } catch (e) {
+      toast(errorMessage(e), 'error')
     }
   }
 
@@ -144,6 +160,10 @@ function OpenRooms({ gameId, me, accounts, options }: { gameId: string; me: User
                 </div>
                 <Button color={mine ? undefined : '#ff7a45'} disabled={busy || (!mine && (r.status !== 'waiting' || full))}
                   onClick={() => void join(r)}>{label}</Button>
+                {mine && (
+                  <button type="button" className={styles.leave} aria-label="Spiel verlassen" title="Spiel verlassen"
+                    onClick={() => void leave(r)}>✕</button>
+                )}
               </li>
             )
           })}

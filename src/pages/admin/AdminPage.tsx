@@ -10,6 +10,7 @@ import { QrCodePanel } from '../../components/organisms/QrCodePanel'
 import { TopBar } from '../../components/organisms/TopBar'
 import { PageLayout } from '../../components/templates/PageLayout'
 import { AccountsSection } from './AccountsSection'
+import { RoomsSection } from './RoomsSection'
 
 export function AdminPage() {
   const { disabledGames, saveDisabledGames, reloadStats } = useAuth()
@@ -43,6 +44,7 @@ export function AdminPage() {
       <Panel title="🎮 Spiele anzeigen">
         <GameToggleList games={GAMES} disabled={disabledGames} onToggle={toggle} />
       </Panel>
+      <RoomsSection />
       <Panel title="📱 Auf die Tablets bringen">
         <QrCodePanel />
       </Panel>

@@ -20,7 +20,24 @@ final class RoomController extends Controller
 
     public function index(Request $r): array
     {
-        return ['rooms' => $this->rooms->listFor($this->user($r))];
+        $game = $r->query['game'] ?? '';
+        $gameId = preg_match('/^[a-z0-9-]{1,40}$/', $game) === 1 ? $game : null;
+        return ['rooms' => $this->rooms->listFor($this->user($r), $gameId)];
+    }
+
+    /** Verwaltung: offene Räume sehen … */
+    public function adminIndex(Request $r): array
+    {
+        $this->admin($r);
+        return ['rooms' => $this->rooms->adminList()];
+    }
+
+    /** … und von Hand schließen. */
+    public function adminClose(Request $r): array
+    {
+        $this->admin($r);
+        $this->rooms->adminClose($r->param('code'));
+        return ['ok' => true];
     }
 
     public function store(Request $r): array
