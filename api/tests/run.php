@@ -279,6 +279,44 @@ $g = $hunt($kidA, ['type' => 'shoot', 'cell' => 4]);
 $t->expect('alle 4 gefunden gewinnt, Verstecke aufgedeckt', $g['finished'] && $g['winnerId'] === $kidA && $g['revealed'] === [[0, 6, 12, 24], [1, 2, 3, 4]]);
 $t->call('POST', "rooms/{$hc}/leave", null, $kidToken);
 
+$t->section('Kakao-Kessel online');
+// Regeln direkt an der Engine – Mischen = umdrehen, damit der Stapel vorhersagbar ist.
+$kk = new Spiele\Games\KakaoEngine(static fn (array $cards): array => array_reverse($cards));
+$t->expect('Kakao: Kater-Anteil ¼–⅓', count(array_keys(Spiele\Games\KakaoEngine::deck(), 'kater')) / count(Spiele\Games\KakaoEngine::deck()) >= 0.25);
+$s = $kk->start([], [11, 22]);
+$s['turn'] = 0;
+$s['stack'] = ['kater', 'kakao', 'milch', 'milch'];
+$t->expectError('Kessel ohne Karte', 409, fn () => $kk->act($s, 11, ['type' => 'bank'], 0.0));
+$t->expectError('Kakao: nicht dran', 409, fn () => $kk->act($s, 22, ['type' => 'draw'], 0.0));
+$kk->act($s, 11, ['type' => 'draw'], 0.0);
+$kk->act($s, 11, ['type' => 'draw'], 0.0);
+$t->expect('zweite Milch ist doppelt', $s['last']['kind'] === 'doppelt' && $s['bowl'] === ['milch', 'milch']);
+$kk->act($s, 11, ['type' => 'bank'], 0.0);
+$t->expect('ab in den Kessel: Neues bleibt, Doppelte auf die Ablage', $s['kettles'][0] === ['milch'] && $s['discard'] === ['milch', 'milch'] && $s['turn'] === 1);
+$kk->act($s, 22, ['type' => 'draw'], 0.0);
+$kk->act($s, 22, ['type' => 'draw'], 0.0);
+$t->expect('Kleckskater: Schüssel weg, Zug vorbei', $s['last']['kind'] === 'kater' && $s['last']['lost'] === ['kakao'] && $s['bowl'] === [] && $s['turn'] === 0 && $s['kettles'][1] === []);
+$kk->act($s, 11, ['type' => 'draw'], 0.0);
+$t->expect('leerer Stapel: Ablage wird gemischt', $s['last']['shuffled'] === true && $s['discard'] === []);
+$s['kettles'][0] = ['milch', 'zucker', 'kakao', 'vanille'];
+$s['bowl'] = [];
+$s['stack'] = ['nuss'];
+$kk->act($s, 11, ['type' => 'draw'], 0.0);
+$t->expect('fünfte Zutat gewinnt sofort', $s['finished'] && $s['winner'] === 0 && $s['last']['kind'] === 'sieg' && $s['last']['card'] === 'nuss');
+$t->expectError('nach dem Sieg kein Zug', 409, fn () => $kk->act($s, 22, ['type' => 'draw'], 0.0));
+
+$kr = $t->call('POST', 'rooms', ['gameId' => 'kakao'], $kidToken)['room'];
+$t->call('POST', "rooms/{$kr['code']}/join", null, $kidBToken);
+$t->call('POST', "rooms/{$kr['code']}/join", null, $omaToken);
+$g = $t->call('POST', "rooms/{$kr['code']}/start", null, $kidToken)['room']['game'];
+$t->expect('Kakao: drei Kessel, Stapel verdeckt', count($g['kettles']) === 3 && $g['stackCount'] === 44 && !isset($g['stack']));
+for ($i = 0; $i < 600 && !$g['finished']; $i++) {
+    $act = $g['bowl'] !== [] && count($g['bowl']) >= 2 ? 'bank' : 'draw';
+    $g = $t->call('POST', "rooms/{$kr['code']}/act", ['type' => $act], $tok3[$g['turnId']])['room']['game'];
+}
+$t->expect('Kakao: Partie läuft bis zum Sieg (Server zieht)', $g['finished'] && $g['winnerId'] !== null && in_array(['milch', 'zucker', 'kakao', 'vanille', 'nuss'], $g['kettles'], true));
+$t->call('POST', "rooms/{$kr['code']}/leave", null, $kidToken);
+
 $t->section('Lern-Duell online');
 $duel = new Spiele\Games\DuelEngine('rechnen');
 $s = $duel->start(['goal' => 5], [11, 22]);
