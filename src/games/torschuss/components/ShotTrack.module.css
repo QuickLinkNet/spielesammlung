@@ -1,0 +1,11 @@
+.track { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.balls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ball {
+  display: grid; place-items: center; width: clamp(30px, 6vw, 44px); height: clamp(30px, 6vw, 44px);
+  border-radius: 50%; font-size: clamp(20px, 4.2vw, 30px); transition: transform 0.3s, opacity 0.3s;
+}
+.ready { background: #fff; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12); }
+.goal { background: #3ddc97; transform: scale(1.08); box-shadow: 0 0 0 3px #1d8c5c inset; }
+.miss { background: #e8edf3; opacity: 0.45; }
+.bonus { font-size: clamp(20px, 4vw, 28px); font-weight: 800; color: #c77a00; }
+@media (prefers-reduced-motion: reduce) { .ball { transition: none; } }
