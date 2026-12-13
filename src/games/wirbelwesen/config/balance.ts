@@ -100,8 +100,11 @@ export type OwlLevel = keyof typeof OWL
 
 /** Abläufe in ms (die Pause vor dem Aufploppen ist jetzt der Plopp-Ring, siehe tricks.ts) */
 export const TIMING = {
-  /** Kampf: Werte zeigen · Sieger leuchtet · Platte vergeben */
-  battleSteps: [900, 900, 1600] as const,
+  /**
+   * Kampf-Show als Waage (model/scale.ts): intro = Grundkraft + müde stehen · dann fallen die Boni (dropLead + perDrop je Klotz,
+   * höchstens dropMax) · tip = Waage kippt, Verlierer fliegt weg. Tippen aufs Kampf-Fenster springt zum nächsten Schritt.
+   */
+  battle: { intro: 900, dropLead: 350, perDrop: 260, dropMax: 1900, tip: 1600 },
   /** Eule denkt nach · zeigt ihre Drall-Stufe (so lange vor dem Greifen) · zielt sichtbar (mindestens so lange, dann loslassen beim Blitz) */
   owlThink: 900,
   owlSpin: 700,

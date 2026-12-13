@@ -5,16 +5,18 @@ import { DEFAULT_TEAMS } from '../config/creatures'
 import type { TrickLevel } from '../config/tricks'
 import { abilityEvent } from '../model/abilities'
 import { advanceBattle, canThrow, newMatch, nextTurn, plopp, select, setSpin, settle, throwBall } from '../model/match'
-import { finalePlates } from '../model/finale'
 import { planMiss, planOwlThrow } from '../model/owl'
 import { halt, isMoving, maxRollSteps, step } from '../model/physics'
 import { freshSeed, seeded } from '../model/seed'
 import type { Rng } from '../model/seed'
+import { battleStepDelay } from '../model/scale'
 import { isClose } from '../model/slowmo'
 import type { Team } from '../model/teams'
 import { nearestStep, owlPloppTap, owlStartHold, ploppDeadline, ploppGrade, spinOf, startGrade, startRing } from '../model/tricks'
-import type { AbilityEvent, Aim, Grade, Hit, MatchEvent, MatchState, OverReason, Plate, Rules, Side, ThrowInput } from '../model/types'
+import type { AbilityEvent, Aim, Grade, Hit, MatchEvent, MatchState, Rules, Side, ThrowInput } from '../model/types'
 import type { ArenaDriver, DriverEvent, TrickView } from './driver'
+import { finaleStep, newFinale } from './finaleShow'
+import type { FinaleHost, FinaleShow } from './finaleShow'
 
 export type { ArenaDriver } from './driver'
 
@@ -72,9 +74,11 @@ export class MatchController implements ArenaDriver {
   private readonly views = new Set<() => void>()
   private readonly listeners = new Set<(e: DriverEvent) => void>()
   private readonly timers = new Set<number>()
-  /** Boccia-Finale läuft (nach dem Schlussgong): Stand, noch auszuzählende Platten (null = noch nicht begonnen), Timer geplant? */
-  private finale: { winner: Side; reason: OverReason; total: [number, number]; queue: { plate: Plate; side: Side }[] | null;
-    busy: boolean; done: boolean } | null = null
+  /** Boccia-Finale läuft (nach dem Schlussgong), siehe finaleShow.ts */
+  private finale: FinaleShow | null = null
+  private readonly finaleHost: FinaleHost = { state: () => this.state, later: (ms, fn) => this.later(ms, fn), emit: (e) => { this.emit(e); this.bump() } }
+  /** Timer des nächsten Kampf-Schritts (Tippen aufs Kampf-Fenster zieht ihn vor) */
+  private battleTimer: number | undefined
 
   constructor(starter: Side, owl: OwlLevel, mode: TrickLevel = 'leicht', teams: readonly [Team, Team] = DEFAULT_TEAMS, seed = freshSeed(),
     options: MatchOptions = {}) {
@@ -154,6 +158,14 @@ export class MatchController implements ArenaDriver {
 
   canTap(): boolean {
     return this.state.phase === 'plopp' && this.state.turn === ME && this.trick?.kind === 'plopp'
+  }
+
+  /** Tippen aufs Kampf-Fenster: nächster Schritt der Waage sofort (Klötze fallen alle, bzw. die Platte wird vergeben). */
+  hurryBattle(): void {
+    const s = this.state, t = this.battleTimer
+    if (s.phase !== 'battle' || t === undefined || !this.timers.delete(t)) return
+    window.clearTimeout(t)
+    this.run(advanceBattle(s))
   }
 
   canSpin(): boolean {
@@ -307,44 +319,19 @@ export class MatchController implements ArenaDriver {
   protected emit(e: DriverEvent): void {
     this.listeners.forEach((fn) => fn(e))
     if (e.type === 'over' && e.reason.kind === 'gong' && !this.finale) {
-      this.finale = { winner: e.winner, reason: e.reason, total: [this.state.score[0], this.state.score[1]], queue: null, busy: false, done: false }
+      this.finale = newFinale(e.winner, e.reason, this.state.score)
     }
-  }
-
-  /**
-   * Boccia-Finale als Show: Gong klingt aus → jede zählende Platte nacheinander (Ereignis count) → finaleDone (Siegerbildschirm).
-   * Die Platten werden erst nach dem Gong bestimmt (online kann bis dahin noch der gesendete Endstand übernommen sein).
-   */
-  private finaleStep(): void {
-    const f = this.finale
-    if (!f || f.busy || f.done) return
-    f.busy = true
-    const { gong, step, end } = TIMING.finale
-    this.later(f.queue === null ? gong : f.queue.length ? step : end, () => {
-      f.busy = false
-      if (f.queue === null) f.queue = finalePlates(this.state)
-      const next = f.queue.shift()
-      if (next) {
-        f.total[next.side]++
-        this.emit({ type: 'count', plate: next.plate, side: next.side, total: [f.total[0], f.total[1]] })
-      } else {
-        f.done = true
-        this.emit({ type: 'finaleDone', winner: f.winner, reason: f.reason })
-      }
-      this.bump()
-      this.finaleStep()
-    })
   }
 
   /** Was als Nächstes von selbst passiert: Plopp-Ring, Kampf weiterzeigen oder die Eule ist dran. */
   protected followUp(): void {
     const s = this.state
     if (s.phase === 'over') {
-      this.finaleStep()
+      finaleStep(this.finale, this.finaleHost)
     } else if (s.phase === 'plopp') {
       this.beginPloppRing()
     } else if (s.phase === 'battle' && s.battle) {
-      this.later(TIMING.battleSteps[s.battle.step], () => this.run(advanceBattle(s)))
+      this.battleTimer = this.later(battleStepDelay(s.battle), () => this.run(advanceBattle(s)))
     } else if (s.phase === 'aim' && s.turn !== ME && this.passive && this.misses) {
       this.later(TIMING.owlThink, () => this.owlMiss())
     } else if (s.phase === 'aim' && s.turn !== ME && this.passive) {

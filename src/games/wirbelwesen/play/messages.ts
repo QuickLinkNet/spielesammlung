@@ -1,8 +1,8 @@
-import { ELEMENTS, styleOf } from '../config/elements'
+import { styleOf } from '../config/elements'
 import { SPIN_NAMES } from '../config/tricks'
 import { starOf } from '../model/tricks'
 import { finalePlates, reasonTotal } from '../model/finale'
-import type { Body, MatchState, OverReason, Power, Side } from '../model/types'
+import type { MatchState, OverReason, Side } from '../model/types'
 import type { DriverEvent } from './driver'
 
 /** Wer spielt: Seite 0 wird mit „Du“ angesprochen, Seite 1 mit Namen. */
@@ -70,19 +70,4 @@ export function hintText(kind: 'grab' | 'ring' | 'turn', n: number): string {
   if (kind === 'turn') return 'Erst Drall wählen 🌀, dann aufs Feld und ziehen'
   if (kind === 'ring') return 'Tippen, wenn der Ring die Kugel trifft ⭐'
   return n === 0 ? 'Loslassen, wenn der Ring blitzt ⚡' : 'Zurück zum Start und loslassen = ablegen ↩️'
-}
-
-/** Bonus im Kampf in Worten, z. B. „+80 Feuer schlägt Erde“, „−60 müde“. */
-export function bonusTexts(power: Power, me: Body, foe: Body): string[] {
-  const el = ELEMENTS[me.unit.creature.element].name
-  return power.bonuses.map((b) => {
-    if (b.kind === 'plate') return `+${b.amount} ${el}-Platte`
-    if (b.kind === 'element') return `+${b.amount} ${el} schlägt ${ELEMENTS[foe.unit.creature.element].name}`
-    if (b.kind === 'star') return `+${b.amount} Plopp-Stern ⭐`
-    if (b.kind === 'tired') return `−${-b.amount} müde 😴`
-    if (b.kind === 'mutflamme') return `+${b.amount} Mutflamme 🔥`
-    if (b.kind === 'krone') return `+${b.amount} Leuchtkrone 🔆`
-    if (b.kind === 'buh') return `−${-b.amount} Buh! ❗`
-    return `+${b.amount} war zuerst da`
-  })
 }

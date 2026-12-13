@@ -54,6 +54,23 @@ Die Übungs-Eule (Übungswiese) ist unverändert passiv und nutzt keine Stufe.
 Ausweichen: jeder warf auf seine eigene Platte, eroberte still, keiner kämpfte. Jetzt bringt nur Kampf sofort eine Platte; wer allein steht,
 muss bis zum Gong stehen bleiben – das macht Rausschubsen und Draufrollen wertvoll. Das Endlos-Problem löst weiter der Wurf-Zähler.
 
+## Kampf-Show: die Waage (Dez. 2026)
+
+Kämpfe sind das Herz des Spiels – darum ist das Kampf-Fenster eine **Wippe-Waage**, die man ohne Rechnen versteht:
+links dein Wesen, rechts der Gegner, Balken in der Mitte.
+1. **Gleich zu Beginn** steht je Seite der Grundkraft-Klotz („💪 320“), Abzüge für müde hängen schon als **Luftballon** dran („😴 −30“) –
+   der Wert unten stimmt also von Anfang an.
+2. Dann **fallen die Boni einzeln** als Klötze, beide Seiten im Wechsel (feste Reihenfolge: Platte, Element, Zuerst da, ⭐ Super-Plopp, 🔥 Mutflamme,
+   🔆 Leuchtkrone), mit „Plopp“-Ton; **❗ Buh!** kommt als Luftballon (Ton „tick“). Bonus-Klötze werden breiter, je mehr sie wert sind;
+   der Grundkraft-Klotz wird höher. Der Balken neigt sich nach jedem Klotz.
+3. Am Ende **kippt** die Waage ganz zum Sieger, der jubelt, der Verlierer **ploppt weg** („Plopp!“). Element-Duell fliegt weiter darüber.
+
+**Antippen** des Kampf-Fensters springt sofort zum nächsten Schritt. Gegen die Eule, online (Wiederholung) und in der Übungswiese dieselbe Show.
+„Bewegung reduzieren“: alle Klötze auf einmal, ohne Fallen und Wegfliegen. Handy quer: kompakter, ohne Merksatz.
+Rechnung in `model/scale.ts` (`sideBlocks`, `dropOrder`, `weightAt`, `tiltOf`, `battleStepDelay`; Test: Summe der Klötze = `powerOf`),
+Anzeige in `components/battle/` (`Scale`, `Tower`, `Block`, `useScaleShow`). Takt in `config/balance.ts` → `TIMING.battle`
+(gesamt ≈ 3,4–4,4 s, vorher 3,4 s). Das Boccia-Auszählen steckt jetzt in `play/finaleShow.ts` (Platz für `hurryBattle` im `MatchController`).
+
 ## Vor der Partie: Team-Wahl (E2)
 
 - 12 Karten in 6 Element-Spalten. **Antippen = ins Team, nochmal = raus.** Platz 1 = **Anführer 👑** (Platz antippen = wird Anführer).
@@ -85,7 +102,7 @@ mit eigenem Ton; ab dem 2. Mal in der Partie nur Symbol + Name, und dieselbe hö
 | Huschel | ❗ Buh! | sein Gegner im Kampf −40 |
 | Mondpfote | 🔄 Platztausch | daneben? tauscht mit dem nächsten Gegner auf einer Platte (≤ 75 cm), der muss zurück in die Hand |
 
-Kampf-Fähigkeiten stehen als Bonus-Zeile im Kräftemessen („+20 Mutflamme 🔥“, „−40 Buh! ❗“).
+Kampf-Fähigkeiten fallen als Klotz bzw. Luftballon auf die Waage („🔥 +20“, „❗ −40“, siehe Kampf-Show).
 Die schlaue Eule bewertet Fähigkeiten: Team-Wahl nach `ABILITY_PICK`, Wurf mit `ABILITY_JUDGE` (Platztausch, Wurzelfest an umkämpfter Platte,
 Leuchtkrone zuerst legen). **Balance-Test** `model/balance.test.ts`: leichte Eule gegen leichte Eule, 400 gesäte Partien, jedes Wesen 35–65 %
 (Ziel 40–60 – Grenzen und Begründung stehen im Test). Zum Tunen: `runBalance(n, 'leicht')` aus `model/balanceSim.ts`.
@@ -197,7 +214,7 @@ Im Live-Build gibt es das nicht.
 - `scene/` – three.js-Arena in kleinen Bausteinen: Bühne, Platten, Klapp-Kugel, Wesen, Funken, Zielhilfe mit Spann-Ring, Drall-Drehung und Ablage-Zone,
   `trickLayer` (Plopp-Ring, Sterne, Schriftzüge, Vignette), `finaleLayer` (Glühen der zählenden Platten, Auszählen mit fliegendem Punkt), `oracleLayer` (Kampf-Orakel-Schilder), `sling` (Finger → Partie)
 - `art/` – Bilder/Modelle + Platzhalter-Zeichner
-- `components/` – React: Arena-Leinwand, Drall-Rad (+ Eulen-Plakette), Wesen-Karte/-Leiste, Kopfzeile, Kampf mit Element-Duell,
+- `components/` – React: Arena-Leinwand, Drall-Rad (+ Eulen-Plakette), Wesen-Karte/-Leiste, Kopfzeile, Kampf als Waage (`battle/`) mit Element-Duell,
   Spielbildschirm; `components/team/` Team-Wahl (Karten, Plätze, Element-Rad, Enthüllung)
 - `online/` – Online-Duell: `WirbelOnlineRoom` (Warteraum → Draft → Enthüllung → Arena → Sieger), `OnlineDraft`,
   `OnlineMatchScreen` (Arena + „X ist dran …“, sendet Würfe); `play/OnlineMatch.ts` ist der zweite `ArenaDriver`,

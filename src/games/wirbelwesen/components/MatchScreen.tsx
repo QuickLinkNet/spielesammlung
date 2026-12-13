@@ -92,7 +92,7 @@ export function MatchScreen({ me, owl, level, mode, teams, starter, onOver, onBa
         <CreatureTray units={s.units[0]} selected={s.selected[0]} tip={myTurn && match.hints ? tipFor(s, 0) : null} myTurn={myTurn}
           onSelect={(slot) => match.select(slot)} />
       </footer>
-      {s.battle && <BattleOverlay battle={s.battle} names={names} />}
+      {s.battle && <BattleOverlay battle={s.battle} names={names} onTap={() => match.hurryBattle()} />}
       {coach}
     </main>
   )

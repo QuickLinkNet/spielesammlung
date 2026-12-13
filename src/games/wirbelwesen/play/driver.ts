@@ -59,6 +59,8 @@ export interface ArenaDriver {
   cancelAim(): void
   release(): void
   ploppTap(): void
+  /** Tippen aufs Kampf-Fenster: nächster Kampf-Schritt sofort */
+  hurryBattle(): void
   tick(dt: number): Hit[]
   on(fn: (e: DriverEvent) => void): () => void
 }
