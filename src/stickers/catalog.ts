@@ -81,6 +81,10 @@ export const PAGES: AlbumPage[] = [
     ['ball', '⚽', 'Ball'], ['tor', '🥅', 'Tor'], ['schuh', '👟', 'Fußballschuh'], ['pfeife', '📣', 'Anfeuern'],
     ['handschuh', '🧤', 'Torwart-Handschuhe'], ['trikot', '👕', 'Trikot'], ['flagge', '🚩', 'Eckfahne'], ['jubel', '🙌', 'Jubel'], ['igel', '🦔', 'Igel-Torwart'],
   ], [['pokal', '🏆', 'Pokal'], ['medaille', '🥇', 'Goldmedaille'], ['stadion', '🏟️', 'Stadion']]),
+  page('kakao', 'Kakao-Küche', '🫕', 'kakao', [
+    ['tasse', '☕', 'Tasse'], ['keks', '🍪', 'Keks'], ['marshmallow', '🍡', 'Marshmallows'], ['loeffel', '🥄', 'Löffel'],
+    ['kanne', '🫖', 'Kanne'], ['sahne', '🍦', 'Sahnehaube'], ['erdbeere', '🍓', 'Erdbeere'], ['honig', '🍯', 'Honig'], ['kuchen', '🧁', 'Muffin'],
+  ], [['kater', '🐈‍⬛', 'Kleckskater'], ['kessel', '🫕', 'Zauberkessel'], ['torte', '🎂', 'Schokotorte']]),
   page('glitzer', 'Glitzer', '✨', null, [], [
     ['krone', '👑', 'Krone'], ['stern', '🌟', 'Glitzerstern'], ['schloss', '🏰', 'Schloss'], ['karussell', '🎠', 'Karussell'],
     ['schmetterling', '🦋', 'Schmetterling'], ['feuerwerk', '🎆', 'Feuerwerk'], ['fee', '🧚', 'Fee'], ['kleeblatt', '🍀', 'Kleeblatt'],
